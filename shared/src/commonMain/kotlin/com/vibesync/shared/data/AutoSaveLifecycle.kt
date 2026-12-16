@@ -6,6 +6,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 /** Tracks active editor sessions so native lifecycle callbacks can flush pending drafts. */
 object AutoSaveLifecycle {
@@ -29,8 +30,6 @@ object AutoSaveLifecycle {
 }
 
 /** SwiftUI scene-phase bridge; Android waits synchronously for flushAll() on an IO dispatcher. */
-fun flushAutosavesFromNativeLifecycle() {
-    CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
-        AutoSaveLifecycle.flushAll()
-    }
+fun flushAutosavesFromNativeLifecycle(): Boolean = runBlocking {
+    AutoSaveLifecycle.flushAll()
 }
