@@ -79,4 +79,5 @@ jobs:
       - name: Show Xcode toolchain
         run: xcodebuild -version
       - name: Build iOS Simulator application
-        run: xcodebuild -project apps/ios/VibeSync.xcodeproj -scheme VibeSync -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+        # Match the configured iosSimulatorArm64 KMP target; do not ask Compose resource sync to resolve x86_64.
+        run: xcodebuild -project apps/ios/VibeSync.xcodeproj -scheme VibeSync -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
