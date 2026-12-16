@@ -54,7 +54,7 @@ jobs:
         run: sdkmanager --install "platforms;android-37.1"
       - name: Assemble debug APK
         run: gradle :apps:android:assembleDebug
-      - name: Run Android SQLCipher and FTS5 smoke test
+      - name: Run Android SQLCipher and FTS5 repository tests
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
@@ -65,7 +65,7 @@ jobs:
           script: gradle :apps:android:connectedDebugAndroidTest
 
   ios:
-    name: iOS Xcode host and shared framework build
+    name: iOS SQLCipher and Xcode build
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,6 +78,9 @@ jobs:
           gradle-version: '9.8.1'
       - name: Show Xcode toolchain
         run: xcodebuild -version
+      - name: Integrate SQLCipher SwiftPM import into Xcode host
+        run: XCODEPROJ_PATH=apps/ios/VibeSync.xcodeproj gradle :shared:integrateLinkagePackage
+      - name: Run iOS simulator SQLCipher repository tests
+        run: gradle :shared:iosSimulatorArm64Test
       - name: Build iOS Simulator application
-        # Match the configured iosSimulatorArm64 KMP target; do not ask Compose resource sync to resolve x86_64.
         run: xcodebuild -project apps/ios/VibeSync.xcodeproj -scheme VibeSync -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build

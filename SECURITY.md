@@ -99,3 +99,14 @@ Before a production release, verify at minimum:
 Encryption at rest does not protect data while the device is unlocked and the app is displaying it. It also cannot protect a device compromised by malware, a hostile administrator, or physical access to an unlocked session. User-exported files may have different protection depending on the chosen destination and export format.
 
 This policy will be updated as implementation and testing establish the actual supported release versions and platform guarantees.
+
+
+## Phase 1 Step 2 encrypted-database implementation record
+
+The Android database adapter opens only the SQLCipher Community Edition database. It generates a 256-bit random database key and wraps it using an AES-256/GCM key held by Android Keystore; only the wrapped payload and IV are stored in app-private preferences. Missing or invalid protected-key material fails closed.
+
+The iOS adapter calls the SQLCipher.swift 4.21.0 C API imported into the KMP Apple target. Its random 256-bit database key is stored as a device-only generic-password item in Apple Keychain. SQLCipher open/key/version errors fail closed. No ordinary/system SQLite persistence adapter is provided.
+
+The SQLCipher database encrypts its complete on-disk pages, including the FTS5 index and revision blobs. Body and revision bytes are plaintext only while inside the unlocked application process/SQLCipher connection; column names ending in `_cipher` do not imply a second per-column encryption layer. The Desktop JVM persistence gate remains disabled until ADR 0002 receives separate explicit approval. Bundled SQLite exists only in in-memory test fixtures and is never an application persistence fallback.
+
+Automated Android and iOS runtime tests verify SQLCipher availability, FTS5 queries, database reopen, encrypted file-header/content checks, foreign-key cascade behavior, and first-query cold-open latency. The CI run and measured latency values must be included in the Phase 1 Step 2 review report; a source-level dependency or successful app build alone is not proof of encryption.

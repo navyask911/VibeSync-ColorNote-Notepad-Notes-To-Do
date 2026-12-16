@@ -11,7 +11,7 @@ VibeSync is a planned local-first notes and checklist workspace for Android, iOS
 [![Telemetry](https://img.shields.io/badge/app%20telemetry-zero-228b22)](#zero-cloud-zero-telemetry)
 [![License](https://img.shields.io/badge/license-proprietary-lightgrey)](LICENSE)
 
-> **Status: Early development (Phase 1 — Step 1 scaffolding).** The multiplatform project shells, shared UI foundation, typed design tokens, language selector, and initial database capability tests are in place. Product workflows remain unimplemented.
+> **Status: Early development (Phase 1 — Step 2 database foundation).** Android and iOS SQLCipher-backed local database adapters, schema migrations, repositories, FTS5 search, 300 ms autosave, lifecycle flush hooks, and editor-session undo/redo infrastructure are implemented. User-facing editor workflows remain deferred.
 
 ## Product at a glance
 

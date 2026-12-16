@@ -1,6 +1,6 @@
 # VibeSync Roadmap
 
-**Status:** Phase 0 foundation documentation. No application code is part of this phase.
+**Status:** Phase 1 Step 1 scaffolding is merged. Phase 1 Step 2 local SQLCipher database/repository/autosave foundation is in progress on its own branch; Desktop persistence remains blocked.
 
 > **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF were not available in the accessible files for this task. The five phases below are an implementation sequence derived from the task brief. The “implementation notes” are newly authored guardrails, not quoted or claimed to be the PDF's original wording. Reconcile them with the source pack before treating them as a verbatim roadmap.
 

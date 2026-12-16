@@ -1,0 +1,301 @@
+package com.vibesync.shared.data
+
+import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.CPointer
+import kotlinx.cinterop.CPointerVar
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArray
+import kotlinx.cinterop.cstr
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.readBytes
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.toKString
+import kotlinx.cinterop.usePinned
+import platform.CoreFoundation.CFDictionaryRef
+import platform.CoreFoundation.CFTypeRefVar
+import platform.Foundation.NSData
+import platform.Foundation.NSDictionary
+import platform.Foundation.NSMutableDictionary
+import platform.Foundation.NSLibraryDirectory
+import platform.Foundation.NSSearchPathForDirectoriesInDomains
+import platform.Foundation.NSUserDomainMask
+import platform.Security.SecItemAdd
+import platform.Security.SecItemCopyMatching
+import platform.Security.SecRandomCopyBytes
+import platform.Security.errSecDuplicateItem
+import platform.Security.errSecItemNotFound
+import platform.Security.errSecSuccess
+import platform.Security.kSecAttrAccount
+import platform.Security.kSecAttrAccessible
+import platform.Security.kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+import platform.Security.kSecAttrService
+import platform.Security.kSecClass
+import platform.Security.kSecClassGenericPassword
+import platform.Security.kSecMatchLimit
+import platform.Security.kSecMatchLimitOne
+import platform.Security.kSecRandomDefault
+import platform.Security.kSecReturnData
+import platform.Security.kSecValueData
+import swiftPMImport.vibesync.shared.SQLCipher.SQLITE_BLOB
+import swiftPMImport.vibesync.shared.SQLCipher.SQLITE_DONE
+import swiftPMImport.vibesync.shared.SQLCipher.SQLITE_FLOAT
+import swiftPMImport.vibesync.shared.SQLCipher.SQLITE_INTEGER
+import swiftPMImport.vibesync.shared.SQLCipher.SQLITE_OK
+import swiftPMImport.vibesync.shared.SQLCipher.SQLITE_OPEN_CREATE
+import swiftPMImport.vibesync.shared.SQLCipher.SQLITE_OPEN_READWRITE
+import swiftPMImport.vibesync.shared.SQLCipher.SQLITE_ROW
+import swiftPMImport.vibesync.shared.SQLCipher.SQLITE_TEXT
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_bind_blob
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_bind_double
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_bind_int64
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_bind_null
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_bind_text
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_close
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_column_blob
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_column_bytes
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_column_count
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_column_double
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_column_int64
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_column_name
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_column_text
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_column_type
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_errmsg
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_finalize
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_key
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_open_v2
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_prepare_v2
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_step
+import swiftPMImport.vibesync.shared.SQLCipher.sqlite3_stmt
+
+private const val KEYCHAIN_SERVICE = "com.vibesyncro.vibesync.database"
+private const val KEYCHAIN_ACCOUNT = "sqlcipher-256-bit-key"
+
+@OptIn(ExperimentalForeignApi::class)
+private object IosDatabaseKeyStore {
+    fun loadOrCreate(): ByteArray {
+        val query = dictionary(
+            kSecClass to kSecClassGenericPassword,
+            kSecAttrService to KEYCHAIN_SERVICE,
+            kSecAttrAccount to KEYCHAIN_ACCOUNT,
+            kSecReturnData to true,
+            kSecMatchLimit to kSecMatchLimitOne
+        )
+
+        memScoped {
+            val result = alloc<CFTypeRefVar>()
+            val status = SecItemCopyMatching(query as CFDictionaryRef, result.ptr)
+            if (status == errSecSuccess) {
+                val data = result.value as? NSData ?: error("Keychain returned invalid key data")
+                check(data.length.toInt() == 32) { "Stored database key is not 256 bits" }
+                val buffer = allocArray<ByteVar>(32)
+                data.getBytes(buffer, 32uL)
+                return ByteArray(32) { buffer[it].toByte() }
+            }
+            check(status == errSecItemNotFound) { "Keychain read failed with status $status" }
+        }
+
+        val key = ByteArray(32)
+        val randomStatus = key.usePinned { pinned ->
+            SecRandomCopyBytes(kSecRandomDefault, key.size.toULong(), pinned.addressOf(0))
+        }
+        check(randomStatus == errSecSuccess) { "Secure random key generation failed" }
+
+        val keyData = key.usePinned { pinned ->
+            NSData.create(bytes = pinned.addressOf(0), length = key.size.toULong())
+        }
+        val add = dictionary(
+            kSecClass to kSecClassGenericPassword,
+            kSecAttrService to KEYCHAIN_SERVICE,
+            kSecAttrAccount to KEYCHAIN_ACCOUNT,
+            kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+            kSecValueData to keyData
+        )
+        val addStatus = SecItemAdd(add as CFDictionaryRef, null)
+        if (addStatus == errSecDuplicateItem) {
+            key.fill(0)
+            return loadOrCreate()
+        }
+        if (addStatus != errSecSuccess) {
+            key.fill(0)
+            error("Keychain write failed with status $addStatus")
+        }
+        return key
+    }
+
+    private fun dictionary(vararg entries: Pair<Any?, Any?>): NSDictionary {
+        val values = NSMutableDictionary()
+        entries.forEach { (key, value) -> values.setObject(value, forKey = key) }
+        return values
+    }
+}
+
+/**
+ * SQLCipher.swift's public C module is imported into this Apple KMP source set through
+ * Kotlin SwiftPM import. No system sqlite3 library or unencrypted persistence driver is used.
+ */
+@OptIn(ExperimentalForeignApi::class)
+class IosEncryptedDatabase private constructor(
+    private val handle: CPointer<sqlite3>,
+    val databasePath: String
+) : SqlDatabase {
+    override fun execute(sql: String, arguments: List<SqlValue>) {
+        withStatement(sql, arguments) { statement ->
+            var code = sqlite3_step(statement)
+            while (code == SQLITE_ROW) code = sqlite3_step(statement)
+            check(code == SQLITE_DONE) { databaseError() }
+        }
+    }
+
+    override fun query(sql: String, arguments: List<SqlValue>): List<SqlRow> =
+        withStatement(sql, arguments) { statement ->
+            buildList {
+                while (true) {
+                    when (sqlite3_step(statement)) {
+                        SQLITE_ROW -> {
+                            val values = linkedMapOf<String, SqlValue>()
+                            for (index in 0 until sqlite3_column_count(statement)) {
+                                val name = sqlite3_column_name(statement, index)?.toKString().orEmpty()
+                                val value = when (sqlite3_column_type(statement, index)) {
+                                    SQLITE_INTEGER -> SqlValue.Number(sqlite3_column_int64(statement, index))
+                                    SQLITE_FLOAT -> SqlValue.Decimal(sqlite3_column_double(statement, index))
+                                    SQLITE_TEXT -> SqlValue.Text(
+                                        sqlite3_column_text(statement, index)
+                                            ?.reinterpret<ByteVar>()?.toKString().orEmpty()
+                                    )
+                                    SQLITE_BLOB -> {
+                                        val count = sqlite3_column_bytes(statement, index)
+                                        val pointer = sqlite3_column_blob(statement, index)?.reinterpret<ByteVar>()
+                                        SqlValue.Bytes(
+                                            if (pointer == null || count <= 0) byteArrayOf() else pointer.readBytes(count)
+                                        )
+                                    }
+                                    else -> SqlValue.Null
+                                }
+                                values[name] = value
+                            }
+                            add(SqlRow(values))
+                        }
+                        SQLITE_DONE -> break
+                        else -> error(databaseError())
+                    }
+                }
+            }
+        }
+
+    override fun <T> transaction(block: () -> T): T {
+        execute("BEGIN IMMEDIATE")
+        return try {
+            val result = block()
+            execute("COMMIT")
+            result
+        } catch (failure: Throwable) {
+            runCatching { execute("ROLLBACK") }
+            throw failure
+        }
+    }
+
+    override fun cipherVersion(): String =
+        query("PRAGMA cipher_version").firstOrNull()?.text("cipher_version").orEmpty()
+
+    override fun close() {
+        check(sqlite3_close(handle) == SQLITE_OK) { databaseError() }
+    }
+
+    fun hasPlaintextSqliteHeader(): Boolean {
+        val contents = NSData.dataWithContentsOfFile(databasePath) ?: return true
+        if (contents.length.toInt() < 15) return true
+        return memScoped {
+            val header = allocArray<ByteVar>(15)
+            contents.getBytes(header, 15uL)
+            ByteArray(15) { header[it].toByte() }.decodeToString() == "SQLite format 3"
+        }
+    }
+
+    private fun databaseError(): String =
+        sqlite3_errmsg(handle)?.toKString() ?: "SQLCipher operation failed"
+
+    private inline fun <T> withStatement(
+        sql: String,
+        arguments: List<SqlValue>,
+        block: (CPointer<sqlite3_stmt>) -> T
+    ): T = memScoped {
+        val statementRef = alloc<CPointerVar<sqlite3_stmt>>()
+        val prepareCode = sqlite3_prepare_v2(handle, sql.cstr.ptr, -1, statementRef.ptr, null)
+        check(prepareCode == SQLITE_OK && statementRef.value != null) { databaseError() }
+        val statement = statementRef.value!!
+        try {
+            for ((offset, value) in arguments.withIndex()) {
+                val index = offset + 1
+                when (value) {
+                    is SqlValue.Text -> {
+                        val text = value.value.cstr
+                        check(sqlite3_bind_text(statement, index, text.ptr, -1, null) == SQLITE_OK) {
+                            databaseError()
+                        }
+                    }
+                    is SqlValue.Number -> check(
+                        sqlite3_bind_int64(statement, index, value.value) == SQLITE_OK
+                    ) { databaseError() }
+                    is SqlValue.Decimal -> check(
+                        sqlite3_bind_double(statement, index, value.value) == SQLITE_OK
+                    ) { databaseError() }
+                    is SqlValue.Bytes -> {
+                        val buffer = allocArray<ByteVar>(maxOf(1, value.value.size))
+                        value.value.forEachIndexed { byteIndex, byte -> buffer[byteIndex] = byte }
+                        check(
+                            sqlite3_bind_blob(statement, index, buffer, value.value.size, null) == SQLITE_OK
+                        ) { databaseError() }
+                    }
+                    SqlValue.Null -> check(sqlite3_bind_null(statement, index) == SQLITE_OK) {
+                        databaseError()
+                    }
+                }
+            }
+            block(statement)
+        } finally {
+            sqlite3_finalize(statement)
+        }
+    }
+
+    companion object {
+        fun open(databaseName: String = "vibesync.db"): IosEncryptedDatabase {
+            require(databaseName.endsWith(".db"))
+            val directory = NSSearchPathForDirectoriesInDomains(
+                NSLibraryDirectory, NSUserDomainMask, true
+            ).firstOrNull() as? String ?: error("Application Library directory unavailable")
+            val path = "$directory/$databaseName"
+            val key = IosDatabaseKeyStore.loadOrCreate()
+            val database = memScoped {
+                val output = alloc<CPointerVar<sqlite3>>()
+                val openCode = sqlite3_open_v2(
+                    path.cstr.ptr,
+                    output.ptr,
+                    SQLITE_OPEN_READWRITE or SQLITE_OPEN_CREATE,
+                    null
+                )
+                check(openCode == SQLITE_OK && output.value != null) {
+                    "Unable to open SQLCipher database (code $openCode)"
+                }
+                val handle = output.value!!
+                val keyCode = key.usePinned { sqlite3_key(handle, it.addressOf(0), key.size) }
+                key.fill(0)
+                if (keyCode != SQLITE_OK) {
+                    sqlite3_close(handle)
+                    error("Unable to apply SQLCipher key")
+                }
+                IosEncryptedDatabase(handle, path)
+            }
+            if (database.cipherVersion().isBlank()) {
+                database.close()
+                error("SQLCipher is not active; refusing database access")
+            }
+            database.execute("PRAGMA foreign_keys = ON")
+            NotesSchema.migrate(database)
+            return database
+        }
+    }
+}
