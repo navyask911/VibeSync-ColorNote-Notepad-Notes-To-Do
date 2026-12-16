@@ -22,9 +22,9 @@ import com.vibesync.shared.editor.DetectedEntityKind
 import com.vibesync.shared.editor.EditorTextRules
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import com.vibesync.android.navigation.VibeSyncNavigationShell
 import com.vibesync.shared.LanguageCatalog
 import com.vibesync.shared.ThemeCatalog
@@ -160,7 +160,8 @@ class EditorWorkflowTest {
                     repository.listChecklistItems(note.id).all { !it.isChecked }
             }
         } finally {
-            composeRule.runOnIdle { composeRule.setContent {} }
+            composeRule.setContent {}
+            Thread.sleep(350)
             database.close()
             context.deleteDatabase(databaseName)
         }
