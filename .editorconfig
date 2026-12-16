@@ -1,0 +1,33 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.md]
+max_line_length = 100
+trim_trailing_whitespace = false
+
+[*.{yml,yaml,json,jsonc,toml}]
+indent_style = space
+indent_size = 2
+
+[*.{kt,kts,java,swift,dart}]
+indent_style = space
+indent_size = 4
+
+[*.{xml,gradle,properties}]
+indent_style = space
+indent_size = 4
+
+[*.{sh,bash}]
+indent_style = space
+indent_size = 2
+
+[Makefile]
+indent_style = tab
+
+[*.bat]
+end_of_line = crlf
