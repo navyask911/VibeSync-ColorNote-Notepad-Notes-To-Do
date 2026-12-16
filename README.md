@@ -98,17 +98,20 @@ These are release requirements, not claims of already-verified runtime behavior.
 │   ├── ios/
 │   └── desktop/
 ├── shared/
+├── branding/
 ├── docs/
 │   ├── adr/
 │   │   └── 0001-multiplatform-framework.md
 │   ├── ARCHITECTURE.md
-    ├── PRODUCT.md
-    ├── ROADMAP.md
-    ├── MONETIZATION.md
-    ├── FAQ.md
-    └── pages/
-        ├── index.md
-        └── app-ads.txt.example
+│   ├── PRODUCT.md
+│   ├── ROADMAP.md
+│   ├── MONETIZATION.md
+│   ├── FAQ.md
+│   └── pages/
+│       ├── index.md
+│       └── app-ads.txt.example
+└── .github/
+    └── workflows/
 ~~~
 
 The `apps/` and `shared/` directories now contain Phase 1 Step 1 scaffolding. Feature implementation is deliberately deferred to later roadmap phases.
