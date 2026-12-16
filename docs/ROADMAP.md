@@ -2,7 +2,7 @@
 
 **Status:** Phase 0 foundation documentation. No application code is part of this phase.
 
-> **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF were not available in the accessible files for this task. The five phases below are an implementation sequence derived from the task brief. The “vibecoding prompt tips” are newly authored guardrails, not quoted or claimed to be the PDF's original wording. Reconcile them with the source pack before treating this as a verbatim roadmap.
+> **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF were not available in the accessible files for this task. The five phases below are an implementation sequence derived from the task brief. The “implementation notes” are newly authored guardrails, not quoted or claimed to be the PDF's original wording. Reconcile them with the source pack before treating this as a verbatim roadmap.
 
 ## Phase 1 — Scaffolding and architecture
 
@@ -21,7 +21,7 @@
 - Localization catalog with English fallback and runtime locale-switching foundation.
 - Documentation for development setup, supported OS versions, and test commands.
 
-### Vibecoding prompt tips
+### Implementation notes
 - Start by inspecting the actual repository and installed toolchains; report the baseline before scaffolding.
 - Ask for one architecture ADR before generating application modules. Do not mix Flutter and Compose Multiplatform code.
 - Prove encrypted database creation, reopen, and FTS5 search on each target with a small spike before committing to the storage abstraction.
@@ -45,7 +45,7 @@
 - 30-day Trash retention and migration-safe purge logic.
 - Unit and repository tests for save failure, process restart, index synchronization, and deletion.
 
-### Vibecoding prompt tips
+### Implementation notes
 - Implement in vertical slices: model → migration → repository → state → UI → tests.
 - Treat “saved” as a storage result, not a button animation. Simulate process death and file/database failure.
 - Keep FTS5 changes in the same transaction as note and checklist edits; test rebuild and restore paths.
@@ -68,7 +68,7 @@
 - Local revision snapshots and retention machinery for Premium's 90-day history.
 - Security tests for key lifecycle, migrations, encrypted backup restore, and deletion.
 
-### Vibecoding prompt tips
+### Implementation notes
 - Verify the native API on each OS; do not simulate a widget or notification where the platform cannot provide it.
 - Ask for a threat model and key lifecycle before implementing the Vault UI.
 - Never store a database key beside the encrypted database or introduce a plaintext fallback.
@@ -93,7 +93,7 @@
 - Runtime language switching for 52 languages with English fallback.
 - Updated Privacy Policy, store privacy disclosures, and Data Safety / Privacy Nutrition Label review.
 
-### Vibecoding prompt tips
+### Implementation notes
 - Mock store APIs in tests; never fabricate purchase success or hardcode localized prices.
 - Treat store purchase state as authoritative and the local protected cache as an offline usability aid, not as a substitute for transaction validation.
 - Assert the Premium branch runs before any advertising SDK initialization. A hidden banner is not sufficient.
@@ -117,7 +117,7 @@
 - Final store disclosures, landing page, app-ads.txt with the real publisher ID, and release notes.
 - Updated supported-version and security-reporting policy.
 
-### Vibecoding prompt tips
+### Implementation notes
 - Ask the agent to inspect the real code and report current state before changing anything.
 - Do not accept compilation as proof of feature correctness; request tests of real persistence, notifications, restore, and entitlement transitions.
 - Separate “implemented”, “automated-tested”, “device-tested”, and “not tested” in the final report.

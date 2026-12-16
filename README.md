@@ -125,7 +125,7 @@ The platform and shared directories contain only directory markers at this stage
 |---|---|
 | [Product specification](docs/PRODUCT.md) | Feature scope, palette, themes, localization, and Free/Premium target |
 | [Architecture](docs/ARCHITECTURE.md) | Stack, local database, key-management flow, and ad-gating sequence |
-| [Roadmap](docs/ROADMAP.md) | Phase 1–5 objectives, deliverables, and vibecoding prompt tips |
+| [Roadmap](docs/ROADMAP.md) | Phase 1–5 objectives, deliverables, and implementation guidance |
 | [Monetization](docs/MONETIZATION.md) | Subscription entitlement design and ad policy |
 | [FAQ](docs/FAQ.md) | Common user questions |
 | [Landing page draft](docs/pages/index.md) | Static-site-ready content for vibesyncro.com/vibesync |

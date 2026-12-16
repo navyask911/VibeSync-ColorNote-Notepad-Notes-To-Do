@@ -63,10 +63,10 @@ Premium is planned at **₹299 per annum in India**, with localized storefront p
 
 VibeSync is published by **VibeSyncro Technologies Pvt Ltd**.  
 Website: [vibesyncro.com](https://vibesyncro.com)  
-Privacy: privacy@vibesyncro.com  
-Security: security@vibesyncro.com
+Privacy: admin@vibesyncro.com  
+Security: admin@vibesyncro.com
 
-The email addresses are placeholders and must be activated before public release.
+The contact address is a placeholder and must be activated before public release.
 
 ## app-ads.txt
 
