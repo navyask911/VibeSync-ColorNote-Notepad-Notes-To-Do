@@ -18,7 +18,7 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 ### Changed
 - Selected Kotlin Multiplatform + Compose Multiplatform as the Phase 1 foundation.
 - Added Android, iOS, and Compose Desktop application shells, typed design tokens, and 52-language runtime locale selection.
-- Added SQLCipher-only Android/iOS database adapters, the exact local schema, repository CRUD/FTS5 indexing, autosave and lifecycle flush support, and undo/redo infrastructure. Desktop persistence remains blocked pending an approved integration.
+- Added SQLCipher-only Android/iOS database adapters, the exact local schema, repository CRUD/FTS5 indexing, autosave and lifecycle flush support, and undo/redo infrastructure. Desktop is a future option and is out of scope for this step.
 - Verified branding assets and connected supplied Android/iOS app-icon resources.
 
 ### Phase 1 Step 2 (pending PR review)
