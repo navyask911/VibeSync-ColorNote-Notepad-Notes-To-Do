@@ -65,6 +65,8 @@ data class ShellRoute(
                     ShellRoute(destination)
                 destination == ShellDestination.NOTES_FEED && segments.size == 2 ->
                     runCatching { ShellRoute(destination, segments[1]) }.getOrNull()
+                segments.size == 1 ->
+                    ShellRoute(destination)
                 else -> null
             }
         }
