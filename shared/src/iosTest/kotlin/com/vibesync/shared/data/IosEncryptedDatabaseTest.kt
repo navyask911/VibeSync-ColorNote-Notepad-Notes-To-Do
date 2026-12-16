@@ -1,12 +1,25 @@
 package com.vibesync.shared.data
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import platform.Foundation.NSProcessInfo
+import platform.Foundation.NSMutableDictionary
+import platform.Foundation.NSData
+import platform.CoreFoundation.CFDictionaryRef
+import platform.Security.SecItemAdd
+import platform.Security.SecItemDelete
+import platform.Security.kSecAttrAccount
+import platform.Security.kSecAttrService
+import platform.Security.kSecClass
+import platform.Security.kSecClassGenericPassword
+import platform.Security.kSecValueData
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.test.assertFailsWith
 
 @OptIn(ExperimentalForeignApi::class)
 class IosEncryptedDatabaseTest {
@@ -53,5 +66,28 @@ class IosEncryptedDatabaseTest {
         } finally {
             reopened.close()
         }
+
+        // Existing encrypted files must not cause a replacement Keychain key to be minted.
+        // Exercise both a missing item and malformed key bytes against the same database.
+        val keyQuery = NSMutableDictionary().apply {
+            setObject("com.vibesyncro.vibesync.database", forKey = kSecAttrService)
+            setObject("sqlcipher-256-bit-key", forKey = kSecAttrAccount)
+            setObject(kSecClassGenericPassword, forKey = kSecClass)
+        }
+        assertEquals(0, SecItemDelete(keyQuery as CFDictionaryRef))
+        assertFailsWith<IllegalStateException> { IosEncryptedDatabase.open(databaseName) }
+
+        val malformedKey = ByteArray(16) { 0x5a }
+        val malformedData = malformedKey.usePinned { pinned ->
+            NSData.create(bytes = pinned.addressOf(0), length = malformedKey.size.toULong())
+        }
+        val invalidKeyQuery = NSMutableDictionary().apply {
+            setObject("com.vibesyncro.vibesync.database", forKey = kSecAttrService)
+            setObject("sqlcipher-256-bit-key", forKey = kSecAttrAccount)
+            setObject(kSecClassGenericPassword, forKey = kSecClass)
+            setObject(malformedData, forKey = kSecValueData)
+        }
+        assertEquals(0, SecItemAdd(invalidKeyQuery as CFDictionaryRef, null))
+        assertFailsWith<IllegalStateException> { IosEncryptedDatabase.open(databaseName) }
     }
 }
