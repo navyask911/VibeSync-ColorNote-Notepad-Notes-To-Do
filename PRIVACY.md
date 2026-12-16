@@ -1,0 +1,107 @@
+# VibeSync Privacy Policy
+
+**VibeSync: ColorNote Notepad, Notes & To-Do**  
+**Publisher:** VibeSyncro Technologies Pvt Ltd  
+**Website:** https://vibesyncro.com  
+**Contact:** privacy@vibesyncro.com  
+**Last updated:** 16 December 2026
+
+> **Policy status:** This is the intended consumer policy for the product being developed. It must be checked against the final app binaries, SDK configuration, and store disclosures before the first public release. It becomes effective when VibeSync is made available to users.
+
+## At a glance
+
+- **No account is required.**
+- **No cloud note storage:** notes and checklists are designed to remain on your device.
+- **No app analytics or usage telemetry.**
+- **Free tier:** Google AdMob may process advertising identifiers and ad-request information. Google UMP is used to manage consent where required. Non-Personalized Ads are the default configuration.
+- **Premium tier:** no advertising SDK initialization and no ad-network requests. The intended Premium privacy disclosure is **Data Not Collected** by VibeSync.
+
+## 1. Information VibeSync does not collect
+
+VibeSync is designed not to collect, upload, or maintain publisher-side records of:
+
+- Note titles, note text, checklist content, tags, colors, or attachments.
+- Reminder titles, reminder schedules, or widget content.
+- A personal profile, account credentials, or contact list.
+- Location, contacts, microphone, camera, or photo-library data for advertising or analytics.
+- App interaction analytics, behavioral profiles, crash analytics, or usage telemetry.
+- A remotely stored copy of your notes or backups.
+
+VibeSync does not require an account to create or use local notes.
+
+## 2. Information stored on your device
+
+The app's local database is intended to store notes, checklist items, tags, reminders, note colors, local revisions, and settings. The database is designed to use SQLCipher AES-256 encryption at rest, with its key protected using the native security facilities available on the device.
+
+Your operating system may separately store notification schedules, widget snapshots, or application preferences needed to provide those operating-system features. Those remain under the device's local security and backup settings.
+
+## 3. Free version: advertising and consent
+
+The Free version is supported by a single adaptive banner displayed at the bottom of the main feed.
+
+The Free version uses:
+
+- **Google AdMob** to request and display the banner.
+- **Google User Messaging Platform (UMP)** to present and manage consent choices where applicable.
+- **Non-Personalized Ads (NPA) as the default ad configuration.**
+
+An ad request may involve an advertising identifier and technical request information processed by Google to deliver, limit, measure, and protect advertising. The exact data and processing depend on the device, operating-system settings, region, consent status, and current Google SDK behavior. Google processes such information under its own terms and privacy documentation.
+
+The ad integration must not send note text, checklist items, reminder content, tags, filenames, or backup contents to an advertising service. The app does not use ad interactions as product analytics.
+
+You can review or change available consent choices through the in-app privacy options when provided. You can also use your device's advertising privacy controls.
+
+## 4. Premium version
+
+Premium is designed to be ad-free:
+
+- The advertising SDK is not initialized for a Premium entitlement.
+- No advertising request is sent to an ad network by the Premium app experience.
+- VibeSync does not collect note or usage data for Premium.
+
+**Premium privacy nutrition label target: Data Not Collected.**
+
+The annual purchase is processed by the relevant app store using Google Play Billing or Apple StoreKit. The store handles payment credentials and its purchase records under its own privacy terms. VibeSync is designed to retain only the local entitlement state needed to unlock Premium features; no publisher billing backend is part of this product design.
+
+## 5. Local reminders and widgets
+
+Reminders are scheduled using the operating system's local notification facilities. They do not require a remote scheduler. Widgets read the local app data made available to the widget extension or platform process.
+
+Notification delivery and widget refresh behavior depend on operating-system permissions, background execution rules, and device settings.
+
+## 6. Backups, restore, and export
+
+Backups and exports are user-controlled. VibeSync does not automatically upload notes or backups. A user may choose a destination outside the app when exporting or sharing a file; the privacy and security of that destination are then governed by the selected destination and any third-party service used by the user.
+
+Keep backup files secure. Anyone who obtains an unencrypted export may be able to read its contents.
+
+## 7. Retention and deletion
+
+- Notes remain on the device until the user deletes them or removes the app and its data.
+- Deleted notes are intended to remain in Trash for **30 days**, after which the app may permanently purge them.
+- Premium local version history is intended to retain revisions for **90 days**.
+- The user can delete notes, revisions, and local backups through the app's supported controls. A backup previously exported to another location must be deleted from that location separately.
+
+Operating-system backups may have their own retention and restore behavior outside VibeSync's control.
+
+## 8. Children's privacy
+
+VibeSync is a general productivity product and is not designed to collect personal information from children. The Free advertising experience must comply with applicable platform policies and the publisher's approved audience configuration. Parents and guardians should supervise device-level advertising and privacy settings.
+
+## 9. Security
+
+The product's security target includes SQLCipher AES-256 database encryption and platform-protected key storage. No software can guarantee absolute security. Device compromise, malware, weak device credentials, insecure exports, or access by someone who can unlock the device may expose locally stored information.
+
+See [SECURITY.md](SECURITY.md) for the security contact and reporting process.
+
+## 10. Changes to this policy
+
+Material changes will be reflected in this document and, where appropriate, communicated through the app or the product website. A change to advertising, local storage, or data handling must be reviewed before release.
+
+## 11. Contact
+
+Privacy questions and requests: **privacy@vibesyncro.com**  
+Publisher: **VibeSyncro Technologies Pvt Ltd**  
+Website: https://vibesyncro.com
+
+The email address is a launch placeholder and must be activated and monitored before public release.
