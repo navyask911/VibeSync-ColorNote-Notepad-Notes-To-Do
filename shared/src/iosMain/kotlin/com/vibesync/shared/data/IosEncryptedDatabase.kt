@@ -271,6 +271,16 @@ class IosEncryptedDatabase private constructor(
         return bytes.reinterpret<ByteVar>().readBytes(15).decodeToString() == "SQLite format 3"
     }
 
+    fun containsPlaintext(value: String): Boolean {
+        val contents = NSFileManager.defaultManager.contentsAtPath(databasePath) ?: return true
+        val data = contents as CFDataRef
+        val length = CFDataGetLength(data).toInt()
+        val bytes = CFDataGetBytePtr(data) ?: return true
+        return bytes.reinterpret<ByteVar>().readBytes(length)
+            .decodeToString(throwOnInvalidSequence = false)
+            .contains(value)
+    }
+
     private fun databaseError(): String =
         sqlite3_errmsg(handle)?.toKString() ?: "SQLCipher operation failed"
 
