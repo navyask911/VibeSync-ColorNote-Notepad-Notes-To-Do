@@ -1,6 +1,7 @@
 package com.vibesync.android
 
 import android.os.SystemClock
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vibesync.shared.data.AndroidEncryptedDatabase
@@ -29,19 +30,33 @@ class EncryptedRepositoryTest {
         file.delete()
 
         AndroidEncryptedDatabase.open(context, databaseName).close()
+        // The inclusive interval covers Keystore access, SQLCipher open/keying,
+        // cipher verification, foreign-key setup, migration, and the first repository query.
         val openAndQueryStartedAt = SystemClock.elapsedRealtimeNanos()
         val database = AndroidEncryptedDatabase.open(context, databaseName)
         try {
-            assertTrue("SQLCipher cipher_version must be available", database.cipherVersion().isNotBlank())
+            // open() already verifies cipher_version; avoid adding a separate PRAGMA query
+            // to the measured interval.
             val queryStartedAt = SystemClock.elapsedRealtimeNanos()
             NotesRepository(database) { System.currentTimeMillis() }.listNotes()
-            val coldBootQueryNs = SystemClock.elapsedRealtimeNanos() - queryStartedAt
-            val coldBootOpenAndQueryNs = SystemClock.elapsedRealtimeNanos() - openAndQueryStartedAt
-            println("ANDROID_COLD_BOOT_QUERY_NS=$coldBootQueryNs")
-            println("ANDROID_COLD_BOOT_OPEN_AND_QUERY_NS=$coldBootOpenAndQueryNs")
+            val measuredAt = SystemClock.elapsedRealtimeNanos()
+            val queryOnlyNs = measuredAt - queryStartedAt
+            val openAndQueryNs = measuredAt - openAndQueryStartedAt
+            println("ANDROID_COLD_BOOT_QUERY_ONLY_NS=$queryOnlyNs")
+            println("ANDROID_COLD_BOOT_QUERY_ONLY_MS=${queryOnlyNs.toDouble() / 1_000_000.0}")
+            println("ANDROID_COLD_BOOT_OPEN_AND_QUERY_NS=$openAndQueryNs")
+            println("ANDROID_COLD_BOOT_OPEN_AND_QUERY_MS=${openAndQueryNs.toDouble() / 1_000_000.0}")
+            Log.i("VibeSyncLatency", "ANDROID_COLD_BOOT_QUERY_ONLY_NS=$queryOnlyNs")
+            Log.i("VibeSyncLatency", "ANDROID_COLD_BOOT_QUERY_ONLY_MS=${queryOnlyNs.toDouble() / 1_000_000.0}")
+            Log.i("VibeSyncLatency", "ANDROID_COLD_BOOT_OPEN_AND_QUERY_NS=$openAndQueryNs")
+            Log.i("VibeSyncLatency", "ANDROID_COLD_BOOT_OPEN_AND_QUERY_MS=${openAndQueryNs.toDouble() / 1_000_000.0}")
             assertTrue(
-                "Cold SQLCipher database open/init + first query must stay below 300 ms; measured $coldBootOpenAndQueryNs ns",
-                coldBootOpenAndQueryNs < 300_000_000L
+                "First repository query after SQLCipher open must stay below 300 ms; measured $queryOnlyNs ns",
+                queryOnlyNs < 300_000_000L
+            )
+            assertTrue(
+                "Cold SQLCipher database open/init + first query must stay below 300 ms; measured $openAndQueryNs ns",
+                openAndQueryNs < 300_000_000L
             )
         } finally {
             database.close()

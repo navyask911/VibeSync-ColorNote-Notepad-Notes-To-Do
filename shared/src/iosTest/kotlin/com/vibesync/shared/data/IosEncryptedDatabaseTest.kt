@@ -16,19 +16,29 @@ class IosEncryptedDatabaseTest {
         val databaseName = "vibesync-ios-latency-${Random.Default.nextLong()}.db"
         IosEncryptedDatabase.open(databaseName).close()
 
+        // The inclusive interval covers Keychain retrieval, SQLCipher open/keying,
+        // cipher verification, foreign-key setup, migration, and the first repository query.
         val openAndQueryStartedAt = uptimeNanos()
         val database = IosEncryptedDatabase.open(databaseName)
         try {
-            assertTrue(database.cipherVersion().isNotBlank())
+            // open() already verifies cipher_version; avoid adding a separate PRAGMA query
+            // to the measured interval.
             val queryStartedAt = uptimeNanos()
             NotesRepository(database) { uptimeNanos() / 1_000_000L }.listNotes()
-            val coldBootQueryNs = uptimeNanos() - queryStartedAt
-            val coldBootOpenAndQueryNs = uptimeNanos() - openAndQueryStartedAt
-            println("IOS_COLD_BOOT_QUERY_NS=$coldBootQueryNs")
-            println("IOS_COLD_BOOT_OPEN_AND_QUERY_NS=$coldBootOpenAndQueryNs")
+            val measuredAt = uptimeNanos()
+            val queryOnlyNs = measuredAt - queryStartedAt
+            val openAndQueryNs = measuredAt - openAndQueryStartedAt
+            println("IOS_COLD_BOOT_QUERY_ONLY_NS=$queryOnlyNs")
+            println("IOS_COLD_BOOT_QUERY_ONLY_MS=${queryOnlyNs.toDouble() / 1_000_000.0}")
+            println("IOS_COLD_BOOT_OPEN_AND_QUERY_NS=$openAndQueryNs")
+            println("IOS_COLD_BOOT_OPEN_AND_QUERY_MS=${openAndQueryNs.toDouble() / 1_000_000.0}")
             assertTrue(
-                coldBootOpenAndQueryNs < 300_000_000L,
-                "iOS SQLCipher database open/init + first query must be below 300 ms; measured $coldBootOpenAndQueryNs ns"
+                queryOnlyNs < 300_000_000L,
+                "iOS first repository query after SQLCipher open must be below 300 ms; measured $queryOnlyNs ns"
+            )
+            assertTrue(
+                openAndQueryNs < 300_000_000L,
+                "iOS SQLCipher open/init + first query must be below 300 ms; measured $openAndQueryNs ns"
             )
         } finally {
             database.close()
