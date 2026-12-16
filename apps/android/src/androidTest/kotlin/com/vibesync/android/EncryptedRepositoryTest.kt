@@ -16,6 +16,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.security.KeyStore
+import org.junit.Assert.assertThrows
 
 @RunWith(AndroidJUnit4::class)
 class EncryptedRepositoryTest {
@@ -85,6 +87,34 @@ class EncryptedRepositoryTest {
                 "SELECT COUNT(*) AS count FROM note_tags WHERE note_id = ?",
                 listOf(SqlValue.Text(note.id))
             ).single().long("count"))
+
+            // Existing encrypted files must fail closed if the wrapped key record is missing
+            // or inconsistent. Restore the original preference after each negative check.
+            database.close()
+            val preferences = context.getSharedPreferences(
+                "vibesync.protected.database.key",
+                android.content.Context.MODE_PRIVATE
+            )
+            val originalWrappedKey = preferences.getString("wrapped_key", null)
+                ?: error("Expected a wrapped database key after initial open")
+            assertThrows(IllegalStateException::class.java) {
+                preferences.edit().remove("wrapped_key").commit()
+                AndroidEncryptedDatabase.open(context, databaseName)
+            }
+            assertTrue("Existing Android Keystore alias must not be replaced", KeyStore.getInstance("AndroidKeyStore").run {
+                load(null)
+                containsAlias("vibesync.database.wrap.v1")
+            })
+            assertFalse(
+                "Fail-closed database must remain encrypted",
+                file.readBytes().copyOfRange(0, 15).contentEquals("SQLite format 3".toByteArray())
+            )
+            preferences.edit().putString("wrapped_key", originalWrappedKey).commit()
+            assertThrows(IllegalStateException::class.java) {
+                preferences.edit().putString("wrapped_key", "invalid-wrapped-key").commit()
+                AndroidEncryptedDatabase.open(context, databaseName)
+            }
+            preferences.edit().putString("wrapped_key", originalWrappedKey).commit()
         } finally {
             runCatching { database.close() }
             file.delete()
