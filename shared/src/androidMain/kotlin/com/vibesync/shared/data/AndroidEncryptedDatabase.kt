@@ -29,7 +29,7 @@ object AndroidEncryptedDatabase {
         file.parentFile?.let { parent ->
             if (!parent.exists() && !parent.mkdirs()) error("Cannot create database directory")
         }
-        val key = AndroidDatabaseKeyStore(appContext).loadOrCreate()
+        val key = AndroidDatabaseKeyStore(appContext).loadOrCreate(databaseExists = file.exists())
         try {
             val database = SQLiteDatabase.openOrCreateDatabase(file, key, null, null, null)
             val connection = AndroidSqlDatabase(database)
@@ -45,7 +45,7 @@ object AndroidEncryptedDatabase {
     }
 
     private class AndroidDatabaseKeyStore(private val context: Context) {
-        fun loadOrCreate(): ByteArray {
+        fun loadOrCreate(databaseExists: Boolean): ByteArray {
             val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val wrapped = preferences.getString(PREF_KEY, null)
             val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -68,8 +68,9 @@ object AndroidEncryptedDatabase {
                 }
             }
 
-            // An orphaned Keystore alias without its wrapped key is a recovery error.
+            // Never mint a replacement key for an existing encrypted database.
             check(!aliasExists) { "Wrapped database key is missing; refusing to replace it" }
+            check(!databaseExists) { "Encrypted database exists but its protected key is missing; refusing key replacement" }
             val generator = KeyGenerator.getInstance("AES", "AndroidKeyStore")
             generator.init(
                 KeyGenParameterSpec.Builder(
