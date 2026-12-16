@@ -15,11 +15,15 @@ val copyBrandingLauncherIcons = tasks.register<Copy>("copyBrandingLauncherIcons"
 
 android {
     namespace = "com.vibesync.android"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.vibesync.android"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
