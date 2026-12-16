@@ -263,7 +263,7 @@ The project depends on AndroidX SQLite 2.7.1 and sqlite-bundled. Google's KMP dr
 | Platform | Configured integration | Verification state |
 |---|---|---|
 | Android | Official Community Edition net.zetetic:sqlcipher-android:4.22.0 AAR; instrumentation smoke test creates an encrypted database and exercises FTS5 | Test is in the scaffold; CI result pending |
-| iOS | Official SQLCipher.swift Swift Package, starting at 4.22.0 | Package/project build is pending CI; encrypted runtime test still required |
+| iOS | Official SQLCipher.swift Swift Package at 4.21.0 (latest stable Swift package tag observed) | Package/project build is pending CI; encrypted runtime test still required |
 | Windows / macOS / Linux Desktop (JVM) | No SQLCipher JVM Community Edition driver is selected | Blocked pending an approved native/JVM bridge and distribution/licensing decision |
 
 SQLCipher's official integration matrix lists Android Community Edition and Apple Community Edition integrations. It documents native Windows C/C++ and Linux shared/static library integration paths, while the Java JDBC integration is marked Enterprise Only. A Compose Desktop JVM process therefore needs a supported native bridge or an approved Enterprise JDBC license; the current scaffold does not claim that a Community Edition JVM adapter is available.
