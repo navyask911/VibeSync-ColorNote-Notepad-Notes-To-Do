@@ -1,0 +1,93 @@
+# OS and file-manager artifacts
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Thumbs.db:*
+Desktop.ini
+$RECYCLE.BIN/
+.Spotlight-V100/
+.Trashes/
+
+# IDEs and editors
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig
+
+# Kotlin / Gradle
+.gradle/
+.kotlin/
+**/build/
+out/
+local.properties
+gradle-app.setting
+captures/
+.kotlin-build/
+
+# Android
+.cxx/
+.externalNativeBuild/
+*.hprof
+.navigation/
+
+# Apple / Xcode / Swift
+DerivedData/
+.build/
+.swiftpm/
+*.xcuserstate
+xcuserdata/
+*.moved-aside
+*.xccheckout
+*.xcscmblueprint
+Carthage/
+Pods/
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+.flutter/
+
+# Desktop packaging outputs
+dist/
+release/
+target/
+*.msi
+*.msix
+*.appx
+*.dmg
+*.pkg
+*.exe
+*.app/
+
+# Signing material and secrets — never commit these
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
+*.pem
+*.key
+secrets.properties
+.env
+.env.*
+!.env.example
