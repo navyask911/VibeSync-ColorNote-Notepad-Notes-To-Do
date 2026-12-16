@@ -20,19 +20,27 @@ kotlin {
 
     val iosTargets = listOf(iosArm64(), iosSimulatorArm64())
     iosTargets.forEach { target ->
+        val sqlcipherFrameworkSearchPath = when (target.name) {
+            "iosSimulatorArm64" -> providers.environmentVariable("SQLCIPHER_SIMULATOR_FRAMEWORK_DIR").orNull
+            "iosArm64" -> providers.environmentVariable("SQLCIPHER_DEVICE_FRAMEWORK_DIR").orNull
+            else -> null
+        }
         target.compilations.getByName("main") {
             val sqlcipher by cinterops.creating {
                 definitionFile.set(
                     project.file("src/iosMain/nativeInterop/cinterop/sqlcipher.def")
                 )
+                // SwiftPM resolves the binary XCFramework first; CI exports the exact
+                // framework slice directory for this target before invoking cinterop.
+                sqlcipherFrameworkSearchPath?.let { frameworkDir ->
+                    compilerOpts("-F$frameworkDir")
+                    linkerOpts("-F$frameworkDir")
+                }
             }
         }
         target.binaries.framework {
             baseName = "VibeSyncShared"
             isStatic = true
-            // SQLCipher is supplied by the SQLCipher.swift 4.21.0 SwiftPM binary
-            // framework; the cinterop definition links that exact framework product.
-            linkerOpts("-framework", "SQLCipher")
         }
     }
 
