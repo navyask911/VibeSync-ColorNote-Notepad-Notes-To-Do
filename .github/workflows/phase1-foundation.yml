@@ -33,8 +33,17 @@ jobs:
         uses: android-actions/setup-android@v4
       - name: Install Android API 37 platform (minor API 37.1)
         run: sdkmanager --install "platforms;android-37.1"
-      - name: Assemble debug APK
-        run: gradle :apps:android:assembleDebug
+      - name: Assemble debug APK (retry transient repository throttling)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            gradle :apps:android:assembleDebug && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle dependency resolution failed; retrying in $((attempt * 20)) seconds (attempt $attempt/3)."
+              sleep $((attempt * 20))
+            fi
+          done
+          exit 1
       - name: Run Android SQLCipher and FTS5 repository tests
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -43,7 +52,15 @@ jobs:
           api-level: 35
           arch: x86_64
           emulator-boot-timeout: 900
-          script: gradle :apps:android:connectedDebugAndroidTest
+          script: |
+            for attempt in 1 2 3; do
+              gradle :apps:android:connectedDebugAndroidTest && exit 0
+              if [ "$attempt" -lt 3 ]; then
+                echo "Gradle instrumentation invocation failed; retrying in $((attempt * 20)) seconds (attempt $attempt/3)."
+                sleep $((attempt * 20))
+              fi
+            done
+            exit 1
 
   ios:
     name: iOS SQLCipher and Xcode build
@@ -59,9 +76,27 @@ jobs:
           gradle-version: '9.8.1'
       - name: Show Xcode toolchain
         run: xcodebuild -version
-      - name: Integrate SQLCipher SwiftPM import into Xcode host
-        run: XCODEPROJ_PATH=apps/ios/VibeSync.xcodeproj gradle :shared:integrateLinkagePackage
-      - name: Run iOS simulator SQLCipher repository tests
-        run: gradle :shared:iosSimulatorArm64Test
+      - name: Integrate SQLCipher SwiftPM import into Xcode host (retry transient repository throttling)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            XCODEPROJ_PATH=apps/ios/VibeSync.xcodeproj gradle :shared:integrateLinkagePackage && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle dependency resolution failed; retrying in $((attempt * 20)) seconds (attempt $attempt/3)."
+              sleep $((attempt * 20))
+            fi
+          done
+          exit 1
+      - name: Run iOS simulator SQLCipher repository tests (retry transient repository throttling)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            gradle :shared:iosSimulatorArm64Test && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle test invocation failed; retrying in $((attempt * 20)) seconds (attempt $attempt/3)."
+              sleep $((attempt * 20))
+            fi
+          done
+          exit 1
       - name: Build iOS Simulator application
         run: xcodebuild -project apps/ios/VibeSync.xcodeproj -scheme VibeSync -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
