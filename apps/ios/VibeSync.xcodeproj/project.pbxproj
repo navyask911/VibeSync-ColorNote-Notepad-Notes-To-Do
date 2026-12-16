@@ -6,15 +6,22 @@
   objects = {
     A10000000000000000000001 /* VibeSyncApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* VibeSyncApp.swift */; };
     A10000000000000000000002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* Assets.xcassets */; };
+    A10000000000000000000003 /* SqlCipherHostedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* SqlCipherHostedTests.swift */; };
     A20000000000000000000001 /* VibeSyncApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VibeSyncApp.swift; sourceTree = "<group>"; };
     A20000000000000000000002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = ../../branding/ios/Assets.xcassets; sourceTree = "<group>"; };
     A20000000000000000000003 /* VibeSync.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VibeSync.app; sourceTree = BUILT_PRODUCTS_DIR; };
+    A20000000000000000000004 /* VibeSyncTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VibeSyncTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+    A20000000000000000000005 /* SqlCipherHostedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SqlCipherHostedTests.swift; sourceTree = "<group>"; };
     A30000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
     A30000000000000000000002 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001 /* VibeSyncApp.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
     A30000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000002 /* Assets.xcassets in Resources */,); runOnlyForDeploymentPostprocessing = 0; };
-    A40000000000000000000001 = {isa = PBXGroup; children = (A40000000000000000000002 /* App */, A20000000000000000000002 /* Assets.xcassets */, A40000000000000000000003 /* Products */,); sourceTree = "<group>"; };
+    A30000000000000000000004 /* Hosted XCTest Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000003 /* SqlCipherHostedTests.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
+    A30000000000000000000005 /* Hosted XCTest Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+    A30000000000000000000006 /* Hosted XCTest Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+    A40000000000000000000001 = {isa = PBXGroup; children = (A40000000000000000000002 /* App */, A40000000000000000000004 /* Tests */, A20000000000000000000002 /* Assets.xcassets */, A40000000000000000000003 /* Products */,); sourceTree = "<group>"; };
     A40000000000000000000002 /* App */ = {isa = PBXGroup; children = (A20000000000000000000001 /* VibeSyncApp.swift */,); path = App; sourceTree = "<group>"; };
-    A40000000000000000000003 /* Products */ = {isa = PBXGroup; children = (A20000000000000000000003 /* VibeSync.app */,); name = Products; sourceTree = "<group>"; };
+    A40000000000000000000003 /* Products */ = {isa = PBXGroup; children = (A20000000000000000000003 /* VibeSync.app */, A20000000000000000000004 /* VibeSyncTests.xctest */,); name = Products; sourceTree = "<group>"; };
+    A40000000000000000000004 /* Tests */ = {isa = PBXGroup; children = (A20000000000000000000005 /* SqlCipherHostedTests.swift */,); path = Tests; sourceTree = "<group>"; };
     A50000000000000000000001 /* VibeSync */ = {
       isa = PBXNativeTarget;
       buildConfigurationList = A70000000000000000000002 /* Target Configurations */;
@@ -27,9 +34,21 @@
       productReference = A20000000000000000000003 /* VibeSync.app */;
       productType = "com.apple.product-type.application";
     };
+    A50000000000000000000002 /* VibeSyncTests */ = {
+      isa = PBXNativeTarget;
+      buildConfigurationList = A70000000000000000000003 /* Hosted XCTest Configurations */;
+      buildPhases = (A30000000000000000000004 /* Hosted XCTest Sources */, A30000000000000000000005 /* Hosted XCTest Frameworks */, A30000000000000000000006 /* Hosted XCTest Resources */,);
+      buildRules = ();
+      dependencies = (AA0000000000000000000001 /* Host app target dependency */,);
+      name = VibeSyncTests;
+      packageProductDependencies = ();
+      productName = VibeSyncTests;
+      productReference = A20000000000000000000004 /* VibeSyncTests.xctest */;
+      productType = "com.apple.product-type.bundle.unit-test";
+    };
     A60000000000000000000001 /* Project object */ = {
       isa = PBXProject;
-      attributes = {BuildIndependentTargetsInParallel = YES; LastUpgradeCheck = 2700; TargetAttributes = {A50000000000000000000001 = {CreatedOnToolsVersion = 27.0;};};};
+      attributes = {BuildIndependentTargetsInParallel = YES; LastUpgradeCheck = 2700; TargetAttributes = {A50000000000000000000001 = {CreatedOnToolsVersion = 27.0;}; A50000000000000000000002 = {CreatedOnToolsVersion = 27.0; TestTargetID = A50000000000000000000001;};};};
       buildConfigurationList = A70000000000000000000001 /* Project Configurations */;
       compatibilityVersion = "Xcode 15.0";
       developmentRegion = en;
@@ -40,8 +59,10 @@
       productRefGroup = A40000000000000000000003 /* Products */;
       projectDirPath = "";
       projectRoot = "";
-      targets = (A50000000000000000000001 /* VibeSync */,);
+      targets = (A50000000000000000000001 /* VibeSync */, A50000000000000000000002 /* VibeSyncTests */,);
     };
+    A90000000000000000000001 /* Host app container proxy */ = {isa = PBXContainerItemProxy; containerPortal = A60000000000000000000001 /* Project object */; proxyType = 1; remoteGlobalIDString = A50000000000000000000001; remoteInfo = VibeSync; };
+    AA0000000000000000000001 /* Host app target dependency */ = {isa = PBXTargetDependency; target = A50000000000000000000001 /* VibeSync */; targetProxy = A90000000000000000000001 /* Host app container proxy */; };
     A80000000000000000000001 /* Build Shared Kotlin Framework */ = {
       isa = PBXShellScriptBuildPhase;
       alwaysOutOfDate = 1;
@@ -56,10 +77,13 @@
     };
     A71000000000000000000001 /* Project Debug */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; IPHONEOS_DEPLOYMENT_TARGET = 14.0; SDKROOT = iphoneos;}; name = Debug;};
     A71000000000000000000002 /* Project Release */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; IPHONEOS_DEPLOYMENT_TARGET = 14.0; SDKROOT = iphoneos;}; name = Release;};
-    A71000000000000000000003 /* Target Debug */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGNING_ALLOWED = NO; FRAMEWORK_SEARCH_PATHS = "$(inherited) $(SRCROOT)/../../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"; GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) SQLITE_HAS_CODEC=1"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = VibeSync; INFOPLIST_KEY_UILaunchScreen_Generation = YES; IPHONEOS_DEPLOYMENT_TARGET = 14.0; OTHER_CFLAGS = "$(inherited) -DSQLITE_HAS_CODEC=1"; OTHER_LDFLAGS = "$(inherited) -framework VibeSyncShared"; PRODUCT_BUNDLE_IDENTIFIER = com.vibesync.ios; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; SWIFT_EMIT_LOC_STRINGS = YES; TARGETED_DEVICE_FAMILY = "1,2";}; name = Debug;};
-    A71000000000000000000004 /* Target Release */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGNING_ALLOWED = NO; FRAMEWORK_SEARCH_PATHS = "$(inherited) $(SRCROOT)/../../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"; GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) SQLITE_HAS_CODEC=1"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = VibeSync; INFOPLIST_KEY_UILaunchScreen_Generation = YES; IPHONEOS_DEPLOYMENT_TARGET = 14.0; OTHER_CFLAGS = "$(inherited) -DSQLITE_HAS_CODEC=1"; OTHER_LDFLAGS = "$(inherited) -framework VibeSyncShared"; PRODUCT_BUNDLE_IDENTIFIER = com.vibesync.ios; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; SWIFT_EMIT_LOC_STRINGS = YES; TARGETED_DEVICE_FAMILY = "1,2";}; name = Release;};
+    A71000000000000000000003 /* Target Debug */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGNING_ALLOWED = NO; CODE_SIGNING_ALLOWED[sdk=iphonesimulator*] = YES; CODE_SIGN_IDENTITY[sdk=iphonesimulator*] = "-"; CODE_SIGN_STYLE = Manual; FRAMEWORK_SEARCH_PATHS = "$(inherited) $(SRCROOT)/../../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"; GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) SQLITE_HAS_CODEC=1"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = VibeSync; INFOPLIST_KEY_UILaunchScreen_Generation = YES; IPHONEOS_DEPLOYMENT_TARGET = 14.0; OTHER_CFLAGS = "$(inherited) -DSQLITE_HAS_CODEC=1"; OTHER_LDFLAGS = "$(inherited) -framework VibeSyncShared"; PRODUCT_BUNDLE_IDENTIFIER = com.vibesync.ios; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; SWIFT_EMIT_LOC_STRINGS = YES; TARGETED_DEVICE_FAMILY = "1,2";}; name = Debug;};
+    A71000000000000000000004 /* Target Release */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGNING_ALLOWED = NO; CODE_SIGNING_ALLOWED[sdk=iphonesimulator*] = YES; CODE_SIGN_IDENTITY[sdk=iphonesimulator*] = "-"; CODE_SIGN_STYLE = Manual; FRAMEWORK_SEARCH_PATHS = "$(inherited) $(SRCROOT)/../../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"; GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) SQLITE_HAS_CODEC=1"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = VibeSync; INFOPLIST_KEY_UILaunchScreen_Generation = YES; IPHONEOS_DEPLOYMENT_TARGET = 14.0; OTHER_CFLAGS = "$(inherited) -DSQLITE_HAS_CODEC=1"; OTHER_LDFLAGS = "$(inherited) -framework VibeSyncShared"; PRODUCT_BUNDLE_IDENTIFIER = com.vibesync.ios; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; SWIFT_EMIT_LOC_STRINGS = YES; TARGETED_DEVICE_FAMILY = "1,2";}; name = Release;};
+    A71000000000000000000005 /* Hosted XCTest Debug */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; BUNDLE_LOADER = "$(TEST_HOST)"; CODE_SIGNING_ALLOWED = NO; CODE_SIGNING_ALLOWED[sdk=iphonesimulator*] = YES; CODE_SIGN_IDENTITY[sdk=iphonesimulator*] = "-"; CODE_SIGN_STYLE = Manual; ENABLE_TESTABILITY = YES; FRAMEWORK_SEARCH_PATHS = "$(inherited) $(SRCROOT)/../../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 14.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks"; OTHER_LDFLAGS = "$(inherited) -framework VibeSyncShared"; PRODUCT_BUNDLE_IDENTIFIER = com.vibesync.ios.tests; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/VibeSync.app/VibeSync"; TARGETED_DEVICE_FAMILY = "1,2";}; name = Debug;};
+    A71000000000000000000006 /* Hosted XCTest Release */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; BUNDLE_LOADER = "$(TEST_HOST)"; CODE_SIGNING_ALLOWED = NO; CODE_SIGNING_ALLOWED[sdk=iphonesimulator*] = YES; CODE_SIGN_IDENTITY[sdk=iphonesimulator*] = "-"; CODE_SIGN_STYLE = Manual; ENABLE_TESTABILITY = YES; FRAMEWORK_SEARCH_PATHS = "$(inherited) $(SRCROOT)/../../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 14.0; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @loader_path/Frameworks"; OTHER_LDFLAGS = "$(inherited) -framework VibeSyncShared"; PRODUCT_BUNDLE_IDENTIFIER = com.vibesync.ios.tests; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/VibeSync.app/VibeSync"; TARGETED_DEVICE_FAMILY = "1,2";}; name = Release;};
     A70000000000000000000001 /* Project Configurations */ = {isa = XCConfigurationList; buildConfigurations = (A71000000000000000000001 /* Project Debug */, A71000000000000000000002 /* Project Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
     A70000000000000000000002 /* Target Configurations */ = {isa = XCConfigurationList; buildConfigurations = (A71000000000000000000003 /* Target Debug */, A71000000000000000000004 /* Target Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
+    A70000000000000000000003 /* Hosted XCTest Configurations */ = {isa = XCConfigurationList; buildConfigurations = (A71000000000000000000005 /* Hosted XCTest Debug */, A71000000000000000000006 /* Hosted XCTest Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
   };
   rootObject = A60000000000000000000001 /* Project object */;
 }

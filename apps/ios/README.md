@@ -19,6 +19,6 @@ To link the generated SwiftPM package into the Xcode project after dependency ch
 XCODEPROJ_PATH=apps/ios/VibeSync.xcodeproj gradle :shared:integrateLinkagePackage
 ~~~
 
-The iOS simulator test opens and reopens a SQLCipher database, exercises FTS5, checks the encrypted file header, and records cold-open query latency. A project build alone is not a substitute for the runtime test.
+The iOS test gate is split by process entitlement context. `gradle :shared:iosSimulatorArm64Test` runs only the bare Kotlin/Native Keychain-unavailable refusal test and expects `errSecNotAvailable` (-25291) to fail closed without creating a database or replacement key. The `VibeSyncTests` XCTest bundle is hosted by the signed `VibeSync.app` target and runs through `xcodebuild test`; it exercises the real Keychain-backed SQLCipher round trip, FTS5 persistence, encrypted-at-rest checks, missing/malformed-key fail-closed behavior, and both cold-open latency measurements. CI ad-hoc signs the simulator host with `CODE_SIGN_IDENTITY=-`, requiring no developer account. A project build alone is not a substitute for the hosted runtime tests.
 
 Desktop icon configuration is not part of this project because the design archive did not include a desktop icon export.
