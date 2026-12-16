@@ -1,6 +1,6 @@
 # VibeSync Roadmap
 
-**Status:** Phase 1 Step 1 scaffolding is merged. Phase 1 Step 2 local SQLCipher database/repository/autosave foundation is in progress on its own branch; Desktop is deferred as a future option.
+**Status:** Phase 1 Step 1 scaffolding is merged. Phase 1 Step 2 Android database/repository/autosave verification is complete; iOS verification is deferred to a later pass pending macOS runner availability. Desktop is deferred as a future option.
 
 > **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF were not available in the accessible files for this task. The five phases below are an implementation sequence derived from the task brief. The “implementation notes” are newly authored guardrails, not quoted or claimed to be the PDF's original wording. Reconcile them with the source pack before treating them as a verbatim roadmap.
 
@@ -36,6 +36,14 @@
 ### Current Phase 1 execution scope
 
 Phase 1 Step 2 implements the encrypted local SQLite/FTS5 database and auto-save engine for **Android and iOS only**. Desktop (Windows, macOS, and Linux) is deferred as a future option: no Desktop target is built, tested, or used as a CI gate in this step, and Desktop persistent notes are out of scope. ADR 0002 remains Proposed and untouched. The no-plaintext-persistence-fallback rule applies to every platform and component that exists.
+
+### Phase 1 Step 2 — verification status
+
+- **Android verified:** debug APK assembly and SQLCipher instrumentation completed successfully. The instrumentation suite reported 4 tests, 0 failures, 0 errors, and 0 skipped. Runtime checks covered Keystore-backed encrypted persistence/reopen, FTS5 search, fail-closed handling for missing/malformed keys, and encryption-at-rest.
+- **Android cold-boot latency verified:** both measured definitions were below the 300 ms requirement. On the Android push run for commit `ab1fa8ec31aab198a07ffc7948cd392788cf83c4`, query-only (database open/initialization excluded) measured **0.192007 ms**; open + initialization + first query measured **2.955958 ms**.
+- **iOS verification deferred to a later pass.** The iOS implementation and tests remain in the branch, but they are **unverified**. A prior macOS run reported a `project.pbxproj` parse error; a syntax correction and an explicit `plutil -lint` CI step are now committed, but have not yet been validated by a macOS run. The bare Keychain `-25291` refusal test and hosted XCTest Keychain round-trip (including encryption-at-rest, fail-closed checks, and iOS latency) have not executed successfully and are not claimed as passing.
+- **Required PR gate:** Android only. The iOS job remains in this workflow and can be run manually via `workflow_dispatch` when macOS runner availability permits.
+
 
 ## Phase 2 — Core notes and organization
 

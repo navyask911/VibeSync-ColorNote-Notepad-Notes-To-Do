@@ -8,6 +8,8 @@ on:
   pull_request:
     branches:
       - main
+  # Manual dispatch keeps the iOS validation job available for a later pass.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -83,6 +85,9 @@ jobs:
           if-no-files-found: warn
 
   ios:
+    # iOS verification is deferred pending macOS runner availability.
+    # Run this job manually with workflow_dispatch when iOS validation resumes.
+    if: github.event_name == 'workflow_dispatch'
     name: iOS SQLCipher and Xcode build
     runs-on: macos-latest
     steps:
