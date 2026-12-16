@@ -39,7 +39,7 @@ import platform.Security.kSecMatchLimitOne
 import platform.Security.kSecRandomDefault
 import platform.Security.kSecReturnData
 import platform.Security.kSecValueData
-import swiftPMImport.vibesync.shared.SQLCipher.SQLITE_BLOB
+import swiftPMImport.vibesync.shared.SQLITE_BLOB
 import swiftPMImport.vibesync.shared.SQLCipher.SQLITE_DONE
 import swiftPMImport.vibesync.shared.SQLCipher.SQLITE_FLOAT
 import swiftPMImport.vibesync.shared.SQLCipher.SQLITE_INTEGER
