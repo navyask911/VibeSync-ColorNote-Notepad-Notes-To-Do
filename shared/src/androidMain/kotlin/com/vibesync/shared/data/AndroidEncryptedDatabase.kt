@@ -4,7 +4,9 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import net.zetetic.database.sqlcipher.SQLiteConnection
 import net.zetetic.database.sqlcipher.SQLiteDatabase
+import net.zetetic.database.sqlcipher.SQLiteDatabaseHook
 import java.io.File
 import java.security.KeyStore
 import java.security.SecureRandom
@@ -31,7 +33,26 @@ object AndroidEncryptedDatabase {
         }
         val key = AndroidDatabaseKeyStore(appContext).loadOrCreate(databaseExists = file.exists())
         try {
-            val database = SQLiteDatabase.openOrCreateDatabase(file, key, null, null, null)
+            // The secret is a uniformly random 256-bit key, not a human passphrase.
+            // Feed it as SQLCipher's raw-key BLOB via the pre-key hook to avoid PBKDF2
+            // passphrase stretching on every open. The iOS adapter uses the same key form.
+            val keyHex = key.joinToString(separator = "") {
+                it.toUByte().toString(16).padStart(2, '0')
+            }
+            val keyHook = object : SQLiteDatabaseHook {
+                override fun preKey(connection: SQLiteConnection) {
+                    connection.execute("PRAGMA key = \"x'$keyHex'\"", null, null)
+                }
+
+                override fun postKey(connection: SQLiteConnection) = Unit
+            }
+            val database = SQLiteDatabase.openOrCreateDatabase(
+                file,
+                null as ByteArray?,
+                null,
+                null,
+                keyHook
+            )
             val connection = AndroidSqlDatabase(database)
             check(connection.cipherVersion().isNotBlank()) {
                 "SQLCipher is not active; refusing database access"
