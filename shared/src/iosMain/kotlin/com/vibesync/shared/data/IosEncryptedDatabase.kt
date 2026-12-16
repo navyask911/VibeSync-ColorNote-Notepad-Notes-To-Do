@@ -17,6 +17,11 @@ import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.set
 import kotlinx.cinterop.value
+import platform.CoreFoundation.CFDataCreate
+import platform.CoreFoundation.CFDataGetBytePtr
+import platform.CoreFoundation.CFDataGetLength
+import platform.CoreFoundation.CFDataRef
+import platform.CoreFoundation.kCFAllocatorDefault
 import platform.CoreFoundation.CFDictionaryRef
 import platform.CoreFoundation.CFTypeRefVar
 import platform.Foundation.NSData
@@ -93,10 +98,9 @@ private object IosDatabaseKeyStore {
             val result = alloc<CFTypeRefVar>()
             val status = SecItemCopyMatching(query as CFDictionaryRef, result.ptr)
             if (status == errSecSuccess) {
-                val data = result.value as? NSData ?: error("Keychain returned invalid key data")
-                check(data.length.toInt() == 32) { "Stored database key is not 256 bits" }
-                val buffer = allocArray<ByteVar>(32)
-                return data.bytes!!.reinterpret<ByteVar>().readBytes(32)
+                val data = result.value as? CFDataRef ?: error("Keychain returned invalid key data")
+                check(CFDataGetLength(data).toInt() == 32) { "Stored database key is not 256 bits" }
+                return CFDataGetBytePtr(data)!!.reinterpret<ByteVar>().readBytes(32)
             }
             check(status == errSecItemNotFound) { "Keychain read failed with status $status" }
             check(!databaseExists) { "Encrypted database exists but its Keychain key is missing; refusing key replacement" }
@@ -109,7 +113,7 @@ private object IosDatabaseKeyStore {
         check(randomStatus == errSecSuccess) { "Secure random key generation failed" }
 
         val keyData = key.usePinned { pinned ->
-            NSData.alloc().initWithBytes(pinned.addressOf(0), key.size.toULong())!!
+            CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret(), key.size.toLong()) ?: error("Unable to create Keychain key data")
         }
         val add = dictionary(
             kSecClass to kSecClassGenericPassword,
@@ -130,9 +134,9 @@ private object IosDatabaseKeyStore {
         return key
     }
 
-    private fun dictionary(vararg entries: Pair<NSCopyingProtocol, Any?>): NSDictionary {
+    private fun dictionary(vararg entries: Pair<Any?, Any?>): NSDictionary {
         val values = NSMutableDictionary()
-        entries.forEach { (key, value) -> values.setObject(value, forKey = key) }
+        entries.forEach { (key, value) -> values.setObject(value, forKey = key as NSCopyingProtocol) }
         return values
     }
 }
