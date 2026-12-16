@@ -21,6 +21,7 @@ import kotlinx.cinterop.value
 import platform.CoreFoundation.CFDataCreate
 import platform.CoreFoundation.CFDataGetBytePtr
 import platform.CoreFoundation.CFDataGetLength
+import platform.CoreFoundation.CFDataGetLength
 import platform.CoreFoundation.CFDataRef
 import platform.CoreFoundation.kCFAllocatorDefault
 import platform.CoreFoundation.CFDictionaryRef
@@ -34,10 +35,12 @@ import platform.Foundation.NSLibraryDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
 import platform.Security.SecItemAdd
+import platform.Security.SecItemDelete
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecRandomCopyBytes
 import platform.Security.errSecDuplicateItem
 import platform.Security.errSecItemNotFound
+import platform.Security.errSecSuccess
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccount
 import platform.Security.kSecAttrAccessible
@@ -50,42 +53,42 @@ import platform.Security.kSecMatchLimitOne
 import platform.Security.kSecRandomDefault
 import platform.Security.kSecReturnData
 import platform.Security.kSecValueData
-import swiftPMImport.vibesync.shared.SQLITE_BLOB
-import swiftPMImport.vibesync.shared.SQLITE_DONE
-import swiftPMImport.vibesync.shared.SQLITE_FLOAT
-import swiftPMImport.vibesync.shared.SQLITE_INTEGER
-import swiftPMImport.vibesync.shared.SQLITE_OK
-import swiftPMImport.vibesync.shared.SQLITE_OPEN_CREATE
-import swiftPMImport.vibesync.shared.SQLITE_OPEN_READWRITE
-import swiftPMImport.vibesync.shared.SQLITE_ROW
-import swiftPMImport.vibesync.shared.SQLITE_TEXT
+import com.vibesync.sqlcipher.SQLITE_BLOB
+import com.vibesync.sqlcipher.SQLITE_DONE
+import com.vibesync.sqlcipher.SQLITE_FLOAT
+import com.vibesync.sqlcipher.SQLITE_INTEGER
+import com.vibesync.sqlcipher.SQLITE_OK
+import com.vibesync.sqlcipher.SQLITE_OPEN_CREATE
+import com.vibesync.sqlcipher.SQLITE_OPEN_READWRITE
+import com.vibesync.sqlcipher.SQLITE_ROW
+import com.vibesync.sqlcipher.SQLITE_TEXT
 import cnames.structs.sqlite3
-import swiftPMImport.vibesync.shared.sqlite3_bind_blob
-import swiftPMImport.vibesync.shared.sqlite3_bind_double
-import swiftPMImport.vibesync.shared.sqlite3_bind_int64
-import swiftPMImport.vibesync.shared.sqlite3_bind_null
-import swiftPMImport.vibesync.shared.sqlite3_bind_text
-import swiftPMImport.vibesync.shared.sqlite3_close
-import swiftPMImport.vibesync.shared.sqlite3_column_blob
-import swiftPMImport.vibesync.shared.sqlite3_column_bytes
-import swiftPMImport.vibesync.shared.sqlite3_column_count
-import swiftPMImport.vibesync.shared.sqlite3_column_double
-import swiftPMImport.vibesync.shared.sqlite3_column_int64
-import swiftPMImport.vibesync.shared.sqlite3_column_name
-import swiftPMImport.vibesync.shared.sqlite3_column_text
-import swiftPMImport.vibesync.shared.sqlite3_column_type
-import swiftPMImport.vibesync.shared.sqlite3_errmsg
-import swiftPMImport.vibesync.shared.sqlite3_finalize
-import swiftPMImport.vibesync.shared.sqlite3_open_v2
-import swiftPMImport.vibesync.shared.sqlite3_prepare_v2
-import swiftPMImport.vibesync.shared.sqlite3_step
+import com.vibesync.sqlcipher.sqlite3_bind_blob
+import com.vibesync.sqlcipher.sqlite3_bind_double
+import com.vibesync.sqlcipher.sqlite3_bind_int64
+import com.vibesync.sqlcipher.sqlite3_bind_null
+import com.vibesync.sqlcipher.sqlite3_bind_text
+import com.vibesync.sqlcipher.sqlite3_close
+import com.vibesync.sqlcipher.sqlite3_column_blob
+import com.vibesync.sqlcipher.sqlite3_column_bytes
+import com.vibesync.sqlcipher.sqlite3_column_count
+import com.vibesync.sqlcipher.sqlite3_column_double
+import com.vibesync.sqlcipher.sqlite3_column_int64
+import com.vibesync.sqlcipher.sqlite3_column_name
+import com.vibesync.sqlcipher.sqlite3_column_text
+import com.vibesync.sqlcipher.sqlite3_column_type
+import com.vibesync.sqlcipher.sqlite3_errmsg
+import com.vibesync.sqlcipher.sqlite3_finalize
+import com.vibesync.sqlcipher.sqlite3_open_v2
+import com.vibesync.sqlcipher.sqlite3_prepare_v2
+import com.vibesync.sqlcipher.sqlite3_step
 import cnames.structs.sqlite3_stmt
 
 private const val KEYCHAIN_SERVICE = "com.vibesyncro.vibesync.database"
 private const val KEYCHAIN_ACCOUNT = "sqlcipher-256-bit-key"
 
 @OptIn(ExperimentalForeignApi::class)
-private object IosDatabaseKeyStore {
+internal object IosDatabaseKeyStore {
     fun loadOrCreate(databaseExists: Boolean): ByteArray {
         val query = dictionary(
             kSecClass to kSecClassGenericPassword,
@@ -133,6 +136,54 @@ private object IosDatabaseKeyStore {
             error("Keychain write failed with status $addStatus")
         }
         return key
+    }
+
+
+    internal fun readKeyForTest(): ByteArray {
+        val query = dictionary(
+            kSecClass to kSecClassGenericPassword,
+            kSecAttrService to KEYCHAIN_SERVICE,
+            kSecAttrAccount to KEYCHAIN_ACCOUNT,
+            kSecReturnData to true,
+            kSecMatchLimit to kSecMatchLimitOne
+        )
+        memScoped {
+            val result = alloc<CFTypeRefVar>()
+            check(SecItemCopyMatching(query as CFDictionaryRef, result.ptr) == errSecSuccess) {
+                "Unable to read test Keychain key"
+            }
+            val data = result.value as? CFDataRef ?: error("Keychain returned invalid test key data")
+            val length = CFDataGetLength(data).toInt()
+            return CFDataGetBytePtr(data)!!.reinterpret<ByteVar>().readBytes(length)
+        }
+    }
+
+    internal fun deleteKeyForTest() {
+        val query = dictionary(
+            kSecClass to kSecClassGenericPassword,
+            kSecAttrService to KEYCHAIN_SERVICE,
+            kSecAttrAccount to KEYCHAIN_ACCOUNT
+        )
+        check(SecItemDelete(query as CFDictionaryRef) == errSecSuccess) {
+            "Unable to delete test Keychain key"
+        }
+    }
+
+    internal fun addKeyForTest(bytes: ByteArray) {
+        val data = bytes.usePinned { pinned ->
+            CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret<UByteVar>(), bytes.size.toLong())
+                ?: error("Unable to create test Keychain data")
+        }
+        val query = dictionary(
+            kSecClass to kSecClassGenericPassword,
+            kSecAttrService to KEYCHAIN_SERVICE,
+            kSecAttrAccount to KEYCHAIN_ACCOUNT,
+            kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+            kSecValueData to data
+        )
+        check(SecItemAdd(query as CFDictionaryRef, null) == errSecSuccess) {
+            "Unable to add test Keychain key"
+        }
     }
 
     private fun dictionary(vararg entries: Pair<Any?, Any?>): NSDictionary {
@@ -216,10 +267,10 @@ class IosEncryptedDatabase private constructor(
 
     fun hasPlaintextSqliteHeader(): Boolean {
         val contents = NSFileManager.defaultManager.contentsAtPath(databasePath) ?: return true
-        if (contents.length.toInt() < 15) return true
-        return memScoped {
-            contents.bytes!!.reinterpret<ByteVar>().readBytes(15).decodeToString() == "SQLite format 3"
-        }
+        val data = contents as CFDataRef
+        if (CFDataGetLength(data).toInt() < 15) return true
+        val bytes = CFDataGetBytePtr(data) ?: return true
+        return bytes.reinterpret<ByteVar>().readBytes(15).decodeToString() == "SQLite format 3"
     }
 
     private fun databaseError(): String =
