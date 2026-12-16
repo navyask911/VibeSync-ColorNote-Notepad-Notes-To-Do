@@ -4,7 +4,7 @@
 **Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
 **Security contact:** admin@vibesyncro.com
 
-> **Development status:** Phase 0 documentation. Version 1.0 is a support-policy placeholder; it does not indicate that an application build has shipped.
+> **Development status:** Phase 1 Step 2 implementation. Version 1.0 remains a support-policy placeholder; it does not indicate that a production application has shipped.
 
 ## Supported versions
 
@@ -49,7 +49,7 @@ The product has no publisher-operated note-storage service in its design. Report
 ### Encryption at rest
 
 - The local relational database is designed to be encrypted with **SQLCipher using AES-256**.
-- SQLCipher must be configured and validated on every supported target; the presence of the library alone is not proof that the database is encrypted.
+- SQLCipher must be configured and validated on the Android and iOS targets; the presence of the library alone is not proof that the database is encrypted.
 - Plaintext fallback is not permitted when encryption initialization fails.
 - Temporary plaintext files, debug database dumps, and sensitive logs are prohibited.
 - Migrations and backups must preserve encryption and must not silently replace an encrypted database with an unencrypted copy.
@@ -85,7 +85,7 @@ If a platform cannot provide the required protected-key behavior, the implementa
 
 Before a production release, verify at minimum:
 
-1. SQLCipher is active on all platforms and a raw database inspection does not reveal note content.
+1. SQLCipher is active on Android and iOS and a raw database inspection does not reveal note content.
 2. Key material is protected by the intended platform API and never appears in logs or source control.
 3. Incorrect unlock attempts do not corrupt data or leak secrets.
 4. Database migrations, backup restore, and app upgrades preserve encrypted data.
@@ -107,6 +107,6 @@ The Android database adapter opens only the SQLCipher Community Edition database
 
 The iOS adapter calls the SQLCipher.swift 4.21.0 C API imported into the KMP Apple target. Its random 256-bit database key is stored as a device-only generic-password item in Apple Keychain. SQLCipher open/key/version errors fail closed. No ordinary/system SQLite persistence adapter is provided.
 
-The SQLCipher database encrypts its complete on-disk pages, including the FTS5 index and revision blobs. Body and revision bytes are plaintext only while inside the unlocked application process/SQLCipher connection; column names ending in `_cipher` do not imply a second per-column encryption layer. The Desktop JVM persistence gate remains disabled until ADR 0002 receives separate explicit approval. Bundled SQLite exists only in in-memory test fixtures and is never an application persistence fallback.
+The SQLCipher database encrypts its complete on-disk pages, including the FTS5 index and revision blobs. Body and revision bytes are plaintext only while inside the unlocked application process/SQLCipher connection; column names ending in `_cipher` do not imply a second per-column encryption layer. Desktop persistent notes are out of scope in this step; no Desktop persistence implementation is present. Bundled SQLite exists only in in-memory test fixtures and is never an application persistence fallback.
 
 Automated Android and iOS runtime tests verify SQLCipher availability, FTS5 queries, database reopen, encrypted file-header/content checks, foreign-key cascade behavior, and first-query cold-open latency. The CI run and measured latency values must be included in the Phase 1 Step 2 review report; a source-level dependency or successful app build alone is not proof of encryption.
