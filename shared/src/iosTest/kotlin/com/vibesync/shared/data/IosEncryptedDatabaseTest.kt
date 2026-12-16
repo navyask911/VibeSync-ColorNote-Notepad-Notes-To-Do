@@ -1,11 +1,13 @@
 package com.vibesync.shared.data
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.UByteVar
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSMutableDictionary
-import platform.Foundation.NSData
+import platform.CoreFoundation.CFDataCreate
+import platform.CoreFoundation.kCFAllocatorDefault
 import platform.CoreFoundation.CFDictionaryRef
 import platform.Security.SecItemAdd
 import platform.Security.SecItemDelete
@@ -79,7 +81,7 @@ class IosEncryptedDatabaseTest {
 
         val malformedKey = ByteArray(16) { 0x5a }
         val malformedData = malformedKey.usePinned { pinned ->
-            NSData.alloc().initWithBytes(pinned.addressOf(0), malformedKey.size.toULong())!!
+            CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret<UByteVar>(), malformedKey.size.toLong()) ?: error("Unable to create malformed Keychain data")
         }
         val invalidKeyQuery = NSMutableDictionary().apply {
             setObject("com.vibesyncro.vibesync.database", forKey = kSecAttrService)
