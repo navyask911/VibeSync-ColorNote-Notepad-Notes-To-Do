@@ -38,7 +38,7 @@
       knownRegions = (en, Base,);
       mainGroup = A40000000000000000000001;
       packageReferences = (AA0000000000000000000001 /* SQLCipher.swift */,);
-      productRefGroup = A40000000000000000000000003 /* Products */;
+      productRefGroup = A40000000000000000000003 /* Products */;
       projectDirPath = "";
       projectRoot = "";
       targets = (A50000000000000000000001 /* VibeSync */,);
@@ -61,7 +61,7 @@
     A71000000000000000000004 /* Target Release */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGNING_ALLOWED = NO; FRAMEWORK_SEARCH_PATHS = "$(inherited) $(SRCROOT)/../../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"; GCC_PREPROCESSOR_DEFINITIONS = "$(inherited) SQLITE_HAS_CODEC=1"; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = VibeSync; INFOPLIST_KEY_UILaunchScreen_Generation = YES; IPHONEOS_DEPLOYMENT_TARGET = 14.0; OTHER_CFLAGS = "$(inherited) -DSQLITE_HAS_CODEC=1"; OTHER_LDFLAGS = "$(inherited) -framework VibeSyncShared"; PRODUCT_BUNDLE_IDENTIFIER = com.vibesync.ios; PRODUCT_NAME = "$(TARGET_NAME)"; SWIFT_VERSION = 5.0; SWIFT_EMIT_LOC_STRINGS = YES; TARGETED_DEVICE_FAMILY = "1,2";}; name = Release;};
     A70000000000000000000001 /* Project Configurations */ = {isa = XCConfigurationList; buildConfigurations = (A71000000000000000000001 /* Project Debug */, A71000000000000000000002 /* Project Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
     A70000000000000000000002 /* Target Configurations */ = {isa = XCConfigurationList; buildConfigurations = (A71000000000000000000003 /* Target Debug */, A71000000000000000000004 /* Target Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release;};
-    AA0000000000000000000001 /* SQLCipher.swift */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/sqlcipher/SQLCipher.swift"; requirement = {kind = upToNextMajorVersion; minimumVersion = 4.22.0;};};
+    AA0000000000000000000001 /* SQLCipher.swift */ = {isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/sqlcipher/SQLCipher.swift"; requirement = {kind = upToNextMajorVersion; minimumVersion = 4.21.0;};};
     A90000000000000000000001 /* SQLCipher */ = {isa = XCSwiftPackageProductDependency; package = AA0000000000000000000001 /* SQLCipher.swift */; productName = SQLCipher;};
   };
   rootObject = A60000000000000000000001 /* Project object */;
