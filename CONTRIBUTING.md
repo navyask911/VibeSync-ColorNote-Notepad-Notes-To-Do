@@ -54,7 +54,7 @@ When application code is introduced:
 
 ## Non-negotiable privacy rule
 
-**No app telemetry and no cloud note storage. No analytics, tracking, remote note-sync, or general-purpose cloud SDKs may be introduced.**
+**No app telemetry and no cloud note storage. No analytics, tracking, or remote note synchronization may be introduced.**
 
 The only planned network-facing product integrations are the explicitly disclosed store purchase flows and the Free-tier AdMob/UMP advertising path. These integrations must remain isolated from note content. Premium must not initialize AdMob or send ad requests. Do not add any other network integration without explicit product-owner approval and a corresponding policy review.
 
