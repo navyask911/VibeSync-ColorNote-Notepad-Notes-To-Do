@@ -120,7 +120,7 @@ Provide predictable sorting options such as recently updated, created date, titl
 ### User-controlled backups and exports
 
 - Provide deliberate backup and restore actions.
-- A backup is generated locally; the app does not upload it.
+- A backup is generated locally and should be encrypted before export; the final backup key/passphrase model is a Phase 1 security decision. The app does not upload it.
 - Preserve the original note library during export and sharing.
 - Validate backup version, integrity, and import conflicts before applying changes.
 - Explain that a user-selected external destination is outside the app's storage boundary.
