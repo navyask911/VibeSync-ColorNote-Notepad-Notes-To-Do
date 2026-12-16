@@ -17,7 +17,7 @@ Once releases begin, this table will identify the maintained production line and
 
 ## Reporting a vulnerability
 
-Please report suspected vulnerabilities privately to **security@vibesyncro.com**.
+Please report suspected vulnerabilities privately to **admin@vibesyncro.com**.
 
 Include, where possible:
 
