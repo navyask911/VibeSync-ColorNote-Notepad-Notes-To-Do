@@ -6,12 +6,11 @@ plugins {
     alias(libs.plugins.kotlin.compose.compiler)
 }
 
-val generatedBrandingResources = layout.buildDirectory.dir("generated/branding/res")
 val copyBrandingLauncherIcons = tasks.register<Copy>("copyBrandingLauncherIcons") {
     from(rootProject.file("branding/android")) {
         include("mipmap-*/*.png")
     }
-    into(generatedBrandingResources)
+    destinationDirectory.set(layout.buildDirectory.dir("generated/branding/res"))
 }
 
 android {
@@ -26,12 +25,15 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-
-    sourceSets.getByName("main").res.srcDir(generatedBrandingResources)
 }
 
-tasks.named("preBuild").configure {
-    dependsOn(copyBrandingLauncherIcons)
+androidComponents {
+    onVariants { variant ->
+        variant.sources.res?.addGeneratedSourceDirectory(
+            copyBrandingLauncherIcons,
+            Copy::destinationDirectory
+        )
+    }
 }
 
 dependencies {
