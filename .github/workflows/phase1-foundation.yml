@@ -44,6 +44,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.8.1'
+      - name: Install Android API 37.1 platform
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager --install "platforms;android-37.1"
       - name: Assemble debug APK
         run: gradle :apps:android:assembleDebug
       - name: Run Android SQLCipher and FTS5 smoke test
