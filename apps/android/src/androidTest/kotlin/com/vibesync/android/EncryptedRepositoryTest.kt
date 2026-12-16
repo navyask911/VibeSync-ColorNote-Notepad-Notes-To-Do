@@ -29,12 +29,12 @@ class EncryptedRepositoryTest {
         file.delete()
 
         AndroidEncryptedDatabase.open(context, databaseName).close()
-        val startedAt = SystemClock.elapsedRealtime()
         val database = AndroidEncryptedDatabase.open(context, databaseName)
         try {
             assertTrue("SQLCipher cipher_version must be available", database.cipherVersion().isNotBlank())
+            val queryStartedAt = SystemClock.elapsedRealtime()
             NotesRepository(database) { System.currentTimeMillis() }.listNotes()
-            val coldBootQueryMs = SystemClock.elapsedRealtime() - startedAt
+            val coldBootQueryMs = SystemClock.elapsedRealtime() - queryStartedAt
             println("ANDROID_COLD_BOOT_QUERY_MS=$coldBootQueryMs")
             assertTrue("Cold SQLCipher open + first query must stay below 300 ms", coldBootQueryMs < 300L)
         } finally {

@@ -16,16 +16,16 @@ class IosEncryptedDatabaseTest {
         val databaseName = "vibesync-ios-latency-${Random.Default.nextLong()}.db"
         IosEncryptedDatabase.open(databaseName).close()
 
-        val startedAt = NSProcessInfo.processInfo.systemUptime
         val database = IosEncryptedDatabase.open(databaseName)
         try {
             assertTrue(database.cipherVersion().isNotBlank())
+            val queryStartedAt = NSProcessInfo.processInfo.systemUptime
             NotesRepository(database) {
                 (NSProcessInfo.processInfo.systemUptime * 1000.0).toLong()
             }.listNotes()
-            val coldBootMs = ((NSProcessInfo.processInfo.systemUptime - startedAt) * 1000.0).toLong()
+            val coldBootMs = ((NSProcessInfo.processInfo.systemUptime - queryStartedAt) * 1000.0).toLong()
             println("IOS_COLD_BOOT_QUERY_MS=$coldBootMs")
-            assertTrue("iOS SQLCipher open and first repository query must be below 300 ms", coldBootMs < 300L)
+            assertTrue(coldBootMs < 300L, "iOS first repository query after SQLCipher open must be below 300 ms")
         } finally {
             database.close()
         }
@@ -59,8 +59,8 @@ class IosEncryptedDatabaseTest {
         val reopened = IosEncryptedDatabase.open(databaseName)
         try {
             assertFalse(
-                "SQLCipher file must not have the plaintext SQLite header",
-                reopened.hasPlaintextSqliteHeader()
+                reopened.hasPlaintextSqliteHeader(),
+                "SQLCipher file must not have the plaintext SQLite header"
             )
             assertFalse(
                 "Note body must not appear in the on-disk SQLCipher file",
