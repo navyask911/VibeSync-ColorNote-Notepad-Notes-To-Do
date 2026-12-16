@@ -31,7 +31,7 @@ androidComponents {
     onVariants { variant ->
         variant.sources.res?.addGeneratedSourceDirectory(
             copyBrandingLauncherIcons,
-            Copy::destinationDirectory
+            Copy::getDestinationDirectory
         )
     }
 }
