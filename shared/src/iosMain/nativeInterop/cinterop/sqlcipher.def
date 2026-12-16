@@ -1,0 +1,5 @@
+language = Objective-C
+modules = SQLCipher
+package = com.vibesync.sqlcipher
+compilerOpts = -DSQLITE_HAS_CODEC=1
+linkerOpts = -framework SQLCipher
