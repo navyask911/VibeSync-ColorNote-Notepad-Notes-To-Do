@@ -52,7 +52,7 @@ class NavigationShellRenderTest {
 
         ShellDestination.entries.forEach { destination ->
             composeRule.onNodeWithTag("nav-tab-${destination.routeSegment}").performClick()
-            composeRule.onNodeWithTag("shell-screen-${destination.routeSegment}").assertExists()
+            composeRule.onNodeWithTag("shell-screen-${destination.routeSegment}").fetchSemanticsNode()
         }
     }
 
@@ -81,11 +81,11 @@ class NavigationShellRenderTest {
                 composeRule.onAllNodesWithTag("notes-feed-list").fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithTag("notes-feed-list").performScrollToNode(hasText("Saved row 00"))
-            composeRule.onNodeWithText("Saved row 00").assertExists()
+            composeRule.onNodeWithText("Saved row 00").fetchSemanticsNode()
 
             composeRule.onNodeWithTag("nav-tab-calendar").performClick()
             composeRule.onNodeWithTag("nav-tab-notes").performClick()
-            composeRule.onNodeWithText("Saved row 00").assertExists()
+            composeRule.onNodeWithText("Saved row 00").fetchSemanticsNode()
         } finally {
             database.close()
             context.deleteDatabase(databaseName)
