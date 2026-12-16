@@ -1,0 +1,83 @@
+name: Phase 1 Foundation
+
+on:
+  push:
+    branches:
+      - main
+      - 'phase1/**'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase1-foundation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shared-and-desktop:
+    name: Shared tests and Desktop compile
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.1'
+      - name: Run shared unit tests and Desktop compile
+        run: gradle :shared:jvmTest :apps:desktop:compileKotlin
+
+  android:
+    name: Android assemble and SQLCipher instrumentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.1'
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@v4
+      - name: Install Android API 37 platform (minor API 37.1)
+        run: sdkmanager --install "platforms;android-37.1"
+      - name: Assemble debug APK
+        run: gradle :apps:android:assembleDebug
+      - name: Run Android SQLCipher and FTS5 smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 35
+          arch: x86_64
+          emulator-boot-timeout: 900
+          script: gradle :apps:android:connectedDebugAndroidTest
+
+  ios:
+    name: iOS Xcode host and shared framework build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.1'
+      - name: Show Xcode toolchain
+        run: xcodebuild -version
+      - name: Build iOS Simulator application
+        # Match the configured iosSimulatorArm64 KMP target; do not ask Compose resource sync to resolve x86_64.
+        run: xcodebuild -project apps/ios/VibeSync.xcodeproj -scheme VibeSync -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build

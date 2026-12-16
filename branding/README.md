@@ -1,6 +1,6 @@
 # VibeSync Branding & Icon Assets
 
-This directory is an intake of the supplied `AppIcons.zip`. Image files are copied byte-for-byte; no icon was generated, resized, recolored, or otherwise modified.
+This directory contains the official icon artwork supplied in `AppIcons.zip`. All binary assets are present in the repository and have been verified against the SHA-256 values in [INTAKE-MANIFEST.md](INTAKE-MANIFEST.md). Image files are copied byte-for-byte; no icon was generated, resized, recolored, or otherwise modified.
 
 ## Master artwork
 
@@ -19,7 +19,7 @@ No adaptive background image, background-color resource/declaration, or monochro
 
 ## iOS exports
 
-- `ios/Assets.xcassets/AppIcon.appiconset/Contents.json` — supplied asset-catalog metadata. Every filename referenced by its `images` array exists in this intake.
+- `ios/Assets.xcassets/AppIcon.appiconset/Contents.json` — supplied asset-catalog metadata. Every filename referenced by its `images` array exists in this repository.
 - `ios/Assets.xcassets/AppIcon.appiconset/` — 19 PNG exports, including the 1024×1024 `ios-marketing` image.
 - `ios/AppIcon.icon/icon.json` and `ios/AppIcon.icon/Assets/icon.png` — Apple Icon Composer package supplied in the archive; the contained icon is PNG, 2048×2048 RGBA.
 
@@ -47,7 +47,7 @@ No adaptive background image, background-color resource/declaration, or monochro
 | `180.png` | PNG, 180x180, RGBA |
 | `1024.png` | PNG, 1024x1024, RGBA |
 
-The asset catalog metadata is preserved as supplied. It has not yet been validated by an Xcode build; there is no iOS project scaffold in this phase.
+The asset catalog metadata is preserved as supplied. The Phase 1 Xcode project now references this catalog; CI build validation is pending.
 
 ## Store artwork
 
@@ -63,9 +63,12 @@ The asset catalog metadata is preserved as supplied. It has not yet been validat
 
 No `desktop/` directory has been created because the archive contains no Windows, macOS, or Linux desktop-specific icon exports.
 
-## Intake inventory
+## Verified repository inventory
 
 - Archive integrity: ZIP CRC check passed.
+- All 29 binary destination files and both JSON metadata files are present in the repository.
+- SHA-256 verification: all 31 files match the recorded values in `INTAKE-MANIFEST.md`.
+- iOS asset-catalog JSON parses and all referenced image paths exist.
 - Archive files copied into platform/master folders: 30 (the archive README was reviewed but not copied).
 - The 2048×2048 master is retained in both the master directory and its original Apple Icon Composer package.
 - iOS asset-catalog image references checked: 25; missing references: 0.
@@ -105,4 +108,4 @@ No `desktop/` directory has been created because the archive contains no Windows
 | `icon-master/vibesync-icon-master-2048.png` | PNG, 2048x2048, RGBA |
 ## Build integration status
 
-Asset intake only. No Android resource references, iOS project/asset-catalog wiring, or desktop icon configuration has been added. Platform wiring is deferred until Phase 1 scaffolding exists.
+Android mipmap density assets are referenced through a generated Gradle resource-copy task. The iOS Xcode host references the supplied AppIcon asset catalog. The adaptive Android foreground is not used without its design-approved background. Desktop icon configuration remains absent until desktop-specific exports are supplied.

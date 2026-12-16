@@ -11,7 +11,7 @@ VibeSync is a planned local-first notes and checklist workspace for Android, iOS
 [![Telemetry](https://img.shields.io/badge/app%20telemetry-zero-228b22)](#zero-cloud-zero-telemetry)
 [![License](https://img.shields.io/badge/license-proprietary-lightgrey)](LICENSE)
 
-> **Status: Early development (Phase 0 — documentation).** No application implementation is included in this phase. Feature descriptions below are the product target, not a claim that a released app already implements them.
+> **Status: Early development (Phase 1 — Step 1 scaffolding).** The multiplatform project shells, shared UI foundation, typed design tokens, language selector, and initial database capability tests are in place. Product workflows remain unimplemented.
 
 ## Product at a glance
 
@@ -66,7 +66,7 @@ VibeSync is a planned local-first notes and checklist workspace for Android, iOS
 | Purchases | Google Play Billing on Android; StoreKit 2 on Apple platforms |
 | Shared domain | Local repositories, typed models, migration-aware database access, and platform adapters for OS capabilities |
 
-See [Architecture](docs/ARCHITECTURE.md) for the proposed boundaries and local schema.
+See [Architecture](docs/ARCHITECTURE.md) and [ADR 0001](docs/adr/0001-multiplatform-framework.md) for the selected stack, module boundaries, database capability assessment, and remaining blockers.
 
 ## Zero-Cloud, Zero-Telemetry
 
@@ -98,18 +98,23 @@ These are release requirements, not claims of already-verified runtime behavior.
 │   ├── ios/
 │   └── desktop/
 ├── shared/
-└── docs/
-    ├── ARCHITECTURE.md
-    ├── PRODUCT.md
-    ├── ROADMAP.md
-    ├── MONETIZATION.md
-    ├── FAQ.md
-    └── pages/
-        ├── index.md
-        └── app-ads.txt.example
+├── branding/
+├── docs/
+│   ├── adr/
+│   │   └── 0001-multiplatform-framework.md
+│   ├── ARCHITECTURE.md
+│   ├── PRODUCT.md
+│   ├── ROADMAP.md
+│   ├── MONETIZATION.md
+│   ├── FAQ.md
+│   └── pages/
+│       ├── index.md
+│       └── app-ads.txt.example
+└── .github/
+    └── workflows/
 ~~~
 
-The platform and shared directories contain only directory markers at this stage. No app source code is created in Phase 0.
+The `apps/` and `shared/` directories now contain Phase 1 Step 1 scaffolding. Feature implementation is deliberately deferred to later roadmap phases.
 
 ## Roadmap
 
@@ -124,7 +129,8 @@ The platform and shared directories contain only directory markers at this stage
 | Document | Purpose |
 |---|---|
 | [Product specification](docs/PRODUCT.md) | Feature scope, palette, themes, localization, and Free/Premium target |
-| [Architecture](docs/ARCHITECTURE.md) | Stack, local database, key-management flow, and ad-gating sequence |
+| [Architecture](docs/ARCHITECTURE.md) | Selected stack, module boundaries, database compatibility, key management, and ad gating |
+| [ADR 0001](docs/adr/0001-multiplatform-framework.md) | Formal KMP/Compose Multiplatform decision and platform compatibility findings |
 | [Roadmap](docs/ROADMAP.md) | Phase 1–5 objectives, deliverables, and implementation guidance |
 | [Monetization](docs/MONETIZATION.md) | Subscription entitlement design and ad policy |
 | [FAQ](docs/FAQ.md) | Common user questions |
@@ -137,7 +143,7 @@ The platform and shared directories contain only directory markers at this stage
 
 ## Branding & Icon Assets
 
-The official supplied icon artwork and platform exports are catalogued under [`branding/`](branding/). See [branding/README.md](branding/README.md) for the source inventory, platform mappings, and any remaining design exports needed. These files are not wired into build configuration; platform integration is deferred until Phase 1 scaffolding.
+The official supplied icon artwork is verified under [`branding/`](branding/). Android launcher density PNGs are copied into generated build resources, and the iOS Xcode project references the supplied `AppIcon.appiconset`. Desktop icon configuration remains deferred because no desktop icon exports were supplied. See [branding/README.md](branding/README.md).
 
 ## Licensing
 
