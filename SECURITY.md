@@ -1,0 +1,101 @@
+# Security Policy
+
+**Publisher:** VibeSyncro Technologies Pvt Ltd  
+**Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
+**Security contact:** security@vibesyncro.com
+
+> **Development status:** Phase 0 documentation. Version 1.0 is a support-policy placeholder; it does not indicate that an application build has shipped.
+
+## Supported versions
+
+| Version | Support status | Notes |
+|---|---|---|
+| v1.0.x | Planned / placeholder | Security support begins when the first production release is published. |
+| Pre-release builds | Best effort | Report vulnerabilities promptly; development builds may change without notice. |
+
+Once releases begin, this table will identify the maintained production line and the final date for older versions.
+
+## Reporting a vulnerability
+
+Please report suspected vulnerabilities privately to **security@vibesyncro.com**.
+
+Include, where possible:
+
+- A concise description and the affected platform/build.
+- Steps to reproduce and the expected versus observed behavior.
+- Impact assessment and any proof-of-concept needed to validate the issue.
+- Whether the report involves local data exposure, backup handling, key storage, reminders/widgets, or the advertising boundary.
+
+Do not include real private notes, passwords, recovery secrets, purchase tokens, or other personal information in a report. Use synthetic test data.
+
+Please do not publish exploit details before the publisher has had a reasonable opportunity to investigate and prepare a fix. The security contact is a placeholder and must be activated before public launch.
+
+## Scope
+
+In-scope components include:
+
+- VibeSync application code and local data repositories.
+- SQLCipher configuration, database migrations, and FTS indexes.
+- Key generation, key wrapping, unlock flows, biometric integration, and platform secure-storage adapters.
+- Local reminder scheduling and widget data exposure.
+- Backup, restore, import, export, and deletion workflows.
+- AdMob / UMP integration boundaries and Premium ad suppression.
+- Play Billing and StoreKit 2 entitlement handling.
+
+The product has no publisher-operated note-storage service in its design. Reports about third-party operating systems or store services should identify the VibeSync behavior that exposes or mishandles data, if any.
+
+## Security design requirements
+
+### Encryption at rest
+
+- The local relational database is designed to be encrypted with **SQLCipher using AES-256**.
+- SQLCipher must be configured and validated on every supported target; the presence of the library alone is not proof that the database is encrypted.
+- Plaintext fallback is not permitted when encryption initialization fails.
+- Temporary plaintext files, debug database dumps, and sensitive logs are prohibited.
+- Migrations and backups must preserve encryption and must not silently replace an encrypted database with an unencrypted copy.
+
+### Key protection
+
+The database key must not be hard-coded, committed, logged, or stored beside the database in plaintext.
+
+| Platform | Native protection | Important qualification |
+|---|---|---|
+| Android | Android Keystore | Use hardware-backed key storage when the device supports it; detect and report the actual security level. |
+| iOS / macOS | Apple Keychain; Secure Enclave-backed key operations where supported by the design | Do not claim that every Keychain item is Secure Enclave-backed. |
+| Windows | Windows DPAPI | DPAPI provides OS/user-bound protection; it is not a guarantee of dedicated hardware-backed storage. |
+| Linux | Secret Service / KWallet or another approved native secret store | Availability and protection vary by desktop environment; do not silently fall back to plaintext. |
+
+If a platform cannot provide the required protected-key behavior, the implementation must define a deliberate secure fallback or disable the affected protected feature with a clear explanation. It must never silently weaken protection.
+
+### Local-only operation
+
+- Notes, checklists, tags, reminders, revisions, and backups must not be transmitted by the app to a publisher-operated storage service.
+- App analytics and usage telemetry are prohibited.
+- Premium must be gated before advertising SDK initialization and must generate no ad-network requests.
+- Free ad requests must be isolated from note content and limited to the approved banner placement.
+
+### Data lifecycle
+
+- Trash retention is 30 days.
+- Premium local version history retention is 90 days.
+- Delete and purge operations must be transaction-safe and must not leave orphaned FTS records, attachments, or revisions.
+- Export and backup operations must not delete or mutate the saved original.
+
+## Security verification expectations
+
+Before a production release, verify at minimum:
+
+1. SQLCipher is active on all platforms and a raw database inspection does not reveal note content.
+2. Key material is protected by the intended platform API and never appears in logs or source control.
+3. Incorrect unlock attempts do not corrupt data or leak secrets.
+4. Database migrations, backup restore, and app upgrades preserve encrypted data.
+5. Trash purge and revision cleanup follow the documented retention limits.
+6. Network inspection confirms that note and checklist content are not sent to advertising endpoints.
+7. Premium entitlement suppresses AdMob initialization and all ad requests.
+8. Dependency and release-artifact reviews match the actual shipped binaries.
+
+## Limitations
+
+Encryption at rest does not protect data while the device is unlocked and the app is displaying it. It also cannot protect a device compromised by malware, a hostile administrator, or physical access to an unlocked session. User-exported files may have different protection depending on the chosen destination and export format.
+
+This policy will be updated as implementation and testing establish the actual supported release versions and platform guarantees.
