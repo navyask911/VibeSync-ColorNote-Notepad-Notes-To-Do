@@ -62,6 +62,10 @@ class IosEncryptedDatabaseTest {
                 "SQLCipher file must not have the plaintext SQLite header",
                 reopened.hasPlaintextSqliteHeader()
             )
+            assertFalse(
+                "Note body must not appear in the on-disk SQLCipher file",
+                reopened.containsPlaintext("Confidential content")
+            )
             val reopenedRepository = NotesRepository(reopened) {
                 (NSProcessInfo.processInfo.systemUptime * 1000.0).toLong()
             }
