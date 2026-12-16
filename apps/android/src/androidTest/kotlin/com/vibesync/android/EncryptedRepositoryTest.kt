@@ -111,7 +111,7 @@ class EncryptedRepositoryTest {
             )
             preferences.edit().putString("wrapped_key", originalWrappedKey).commit()
             assertThrows(IllegalStateException::class.java) {
-                preferences.edit().putString("wrapped_key", "invalid-wrapped-key").commit()
+                preferences.edit().putString("wrapped_key", "AA==").commit()
                 AndroidEncryptedDatabase.open(context, databaseName)
             }
             preferences.edit().putString("wrapped_key", originalWrappedKey).commit()
