@@ -1,0 +1,135 @@
+# VibeSync Roadmap
+
+**Status:** Phase 0 foundation documentation. No application code is part of this phase.
+
+> **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF were not available in the accessible files for this task. The five phases below are an implementation sequence derived from the task brief. The “vibecoding prompt tips” are newly authored guardrails, not quoted or claimed to be the PDF's original wording. Reconcile them with the source pack before treating this as a verbatim roadmap.
+
+## Phase 1 — Scaffolding and architecture
+
+### Objectives
+- Establish a maintainable multiplatform foundation for Android, iOS, and Desktop (Windows, macOS, Linux).
+- Approve one UI/runtime strategy and define shared domain, persistence, and platform-service boundaries.
+- Prove SQLCipher AES-256 and FTS5 support on every target before implementing product features.
+- Establish the design system, three themes, nine palette tokens, localization framework, and migration discipline.
+
+### Deliverables
+- Architecture decision record comparing Kotlin Multiplatform + Compose Multiplatform with Flutter and recording the selected option.
+- Buildable empty platform shells and shared module boundaries.
+- Local SQLite/SQLCipher database bootstrap, migration framework, and FTS5 smoke tests.
+- Platform secure-key interfaces and capability matrix.
+- Design tokens for Privacy Clarity, Cyber Secure, Safety Warmth, and the nine-color sticky palette.
+- Localization catalog with English fallback and runtime locale-switching foundation.
+- Documentation for development setup, supported OS versions, and test commands.
+
+### Vibecoding prompt tips
+- Start by inspecting the actual repository and installed toolchains; report the baseline before scaffolding.
+- Ask for one architecture ADR before generating application modules. Do not mix Flutter and Compose Multiplatform code.
+- Prove encrypted database creation, reopen, and FTS5 search on each target with a small spike before committing to the storage abstraction.
+- Keep OS services behind interfaces. Do not build fake reminder, widget, billing, or ad controls in the scaffold.
+- Require exact file paths, migration tests, build output, and a list of platform-specific limitations.
+
+## Phase 2 — Core notes and organization
+
+### Objectives
+- Deliver reliable text-note and checklist workflows.
+- Make editing and search local and responsive.
+- Provide useful organization tools without compromising privacy or accessibility.
+
+### Deliverables
+- Text-note and checklist data models and repositories.
+- Create, edit, reorder, pin, archive, Trash, restore, and permanent-delete flows.
+- 300 ms debounced local auto-save with saved/pending/error states.
+- Nine-color sticky palette and the three theme implementations.
+- Main feed, checklist, pinned, archived, tags, and grid/list views.
+- SQLite FTS5 search across note content and checklist text.
+- 30-day Trash retention and migration-safe purge logic.
+- Unit and repository tests for save failure, process restart, index synchronization, and deletion.
+
+### Vibecoding prompt tips
+- Implement in vertical slices: model → migration → repository → state → UI → tests.
+- Treat “saved” as a storage result, not a button animation. Simulate process death and file/database failure.
+- Keep FTS5 changes in the same transaction as note and checklist edits; test rebuild and restore paths.
+- Test all three themes, all nine palette colors, long text, large font scaling, keyboard navigation, and localization overflow.
+- Do not add networking to solve local search or persistence.
+
+## Phase 3 — Reminders, widgets, and protection
+
+### Objectives
+- Add reliable OS-local productivity features.
+- Secure the local data boundary.
+- Give users explicit control over backup, restore, and revision recovery.
+
+### Deliverables
+- Local notification scheduling, repeat rules, timezone changes, permission-denied states, and cancellation.
+- Platform widgets where supported, with Vault-aware content handling.
+- SQLCipher AES-256 validation and platform key-protection adapters.
+- Vault lock and native authentication/biometric integration where available.
+- User-controlled local backup, export, restore, and import validation.
+- Local revision snapshots and retention machinery for Premium's 90-day history.
+- Security tests for key lifecycle, migrations, encrypted backup restore, and deletion.
+
+### Vibecoding prompt tips
+- Verify the native API on each OS; do not simulate a widget or notification where the platform cannot provide it.
+- Ask for a threat model and key lifecycle before implementing the Vault UI.
+- Never store a database key beside the encrypted database or introduce a plaintext fallback.
+- Exercise timezone and daylight-saving boundaries with deterministic clocks.
+- Use corrupted, old-version, incomplete, and duplicate backup fixtures; preserve the existing library on failed restore.
+
+## Phase 4 — Monetization, localization, and ColorNote import
+
+### Objectives
+- Monetize without disrupting note-taking or weakening privacy.
+- Implement a restore-safe annual Premium entitlement.
+- Complete the target localization scope and offline migration from ColorNote.
+
+### Deliverables
+- Entitlement manager for SKU vibesync_premium_annual.
+- India reference price ₹299/year and store-provided localized storefront tiers elsewhere.
+- Play Billing on Android and StoreKit 2 on Apple platforms, including purchase restore.
+- Protected offline entitlement cache with validity and refresh rules.
+- AdMob + UMP for Free only, Non-Personalized Ads by default, and bottom-feed adaptive banner only.
+- Premium-first startup gate: resolve isPremium before any AdMob initialization; Premium results in zero ad SDK initialization and zero ad requests.
+- One-click offline ColorNote importer with preview, conflict reporting, and rollback-safe commit.
+- Runtime language switching for 52 languages with English fallback.
+- Updated Privacy Policy, store privacy disclosures, and Data Safety / Privacy Nutrition Label review.
+
+### Vibecoding prompt tips
+- Mock store APIs in tests; never fabricate purchase success or hardcode localized prices.
+- Treat store purchase state as authoritative and the local protected cache as an offline usability aid, not as a substitute for transaction validation.
+- Assert the Premium branch runs before any advertising SDK initialization. A hidden banner is not sufficient.
+- Test pending, cancelled, expired, restored, duplicate, and unavailable-product states.
+- Keep the ColorNote importer entirely local; use synthetic export fixtures and prove source files are not modified.
+- Audit every language for overflow and fallback behavior; do not label English fallback as a completed translation.
+
+## Phase 5 — Cross-platform hardening and release readiness
+
+### Objectives
+- Verify behavior and privacy on every supported target.
+- Complete accessibility, performance, resilience, and release documentation.
+- Ensure public claims match tested implementation.
+
+### Deliverables
+- Automated test matrix for Android, iOS, Windows, macOS, and Linux where supported by available CI runners.
+- Manual device/desktop QA checklist and evidence-backed results.
+- Database migration, backup/restore, Trash purge, and revision retention regression coverage.
+- Accessibility, keyboard, screen-reader, dynamic type, RTL, and 52-language QA.
+- Dependency, license, encryption, network-traffic, and release-artifact audits.
+- Final store disclosures, landing page, app-ads.txt with the real publisher ID, and release notes.
+- Updated supported-version and security-reporting policy.
+
+### Vibecoding prompt tips
+- Ask the agent to inspect the real code and report current state before changing anything.
+- Do not accept compilation as proof of feature correctness; request tests of real persistence, notifications, restore, and entitlement transitions.
+- Separate “implemented”, “automated-tested”, “device-tested”, and “not tested” in the final report.
+- Capture actual network evidence for the local-first promise and Premium ad suppression.
+- Never weaken tests, remove features, or change encryption formats just to obtain a green build.
+- Do not merge, publish, or claim release readiness without owner approval and verified artifacts.
+
+## Cross-phase rules
+
+- No application telemetry, analytics, tracking, or cloud note storage.
+- Notes and checklist content must never be passed to AdMob, UMP, billing, or unrelated platform services.
+- Premium must not initialize AdMob or make ad-network requests.
+- Free ads remain a single adaptive banner at the bottom of the main feed; no interstitials during editing or alarms.
+- Retention requirements remain 30-day Trash and 90-day Premium local version history.
+- Auto-save debounce remains 300 ms.
