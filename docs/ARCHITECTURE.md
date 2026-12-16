@@ -235,7 +235,7 @@ AndroidX SQLite 2.7.1 and `sqlite-bundled` are test-only dependencies. The share
 | iOS | SQLCipher.swift 4.21.0 SwiftPM package imported into the KMP Apple target; key stored in a device-only Apple Keychain item | Simulator runtime test opens/reopens the encrypted DB, exercises FTS5, checks the file header, and records cold-open timing |
 | Windows / macOS / Linux Desktop (JVM) | No SQLCipher JVM Community Edition driver is selected | Blocked pending an approved native/JVM bridge and distribution/licensing decision |
 
-SQLCipher's official integration matrix lists Android Community Edition and Apple Community Edition integrations. It documents native Windows C/C++ and Linux shared/static library integration paths, while the Java JDBC integration is marked Enterprise Only. A Compose Desktop JVM process therefore needs a supported native bridge or an approved Enterprise JDBC license; the current scaffold does not claim that a Community Edition JVM adapter is available.
+The current implementation uses the supported Android and Apple SQLCipher integration paths only. Desktop persistence is deferred and is not part of this step's implementation or CI.
 
 SQLCipher 4.22.0 is the selected evaluation baseline. SQLCipher 5.0.0-rc.1 is a release candidate and is not used in this scaffold. Actual FTS5 availability must be verified inside each SQLCipher binary with the platform smoke tests; a build flag in upstream source is not proof that a packaged binary includes FTS5.
 
@@ -245,7 +245,7 @@ SQLCipher 4.22.0 is the selected evaluation baseline. SQLCipher 5.0.0-rc.1 is a 
 - Android persistence uses SQLCipher and a random 256-bit database key wrapped with AES/GCM by Android Keystore. Missing Keystore keys or invalid wrapped payloads fail closed.
 - iOS persistence calls the SQLCipher.swift C API through Kotlin SwiftPM import and stores the 256-bit database key in a device-only Keychain item. SQLCipher initialization or key errors fail closed.
 - Android and iOS runtime tests inspect the encrypted file header/content, reopen the database, and measure cold-open query latency.
-- **Desktop persistent notes remain blocked.** The JVM persistence gate throws until ADR 0002 is explicitly approved; no bridge, JDBC driver, or plaintext fallback is present.
+- Desktop persistent notes are out of scope for this step. No Desktop target, persistence gate, bridge, JDBC driver, or plaintext fallback is built or tested.
 - Windows DPAPI and Linux secure-secret adapters are not implemented in this step.
 
 ## Design tokens and localization foundation
