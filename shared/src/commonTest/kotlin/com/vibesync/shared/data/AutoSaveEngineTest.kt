@@ -96,13 +96,42 @@ class AutoSaveEngineTest {
         assertFalse(stack.canUndo)
     }
 
-    private fun snapshot(title: String) = EditorSnapshot(
+    @Test
+    fun undoRedoEditorDraftsAreDebouncedAndPersistTheRestoredSnapshot() = runTest {
+        val database = TestSqlDatabase()
+        try {
+            NotesSchema.migrate(database)
+            val repository = NotesRepository(database) { 100L }
+            val engine = AutoSaveEngine(repository, backgroundScope, 300L)
+            val initial = snapshot("Before")
+            val history = UndoRedoStack(initial.copy(bodyFormat = "b"))
+            history.push(snapshot("After", "bi"))
+            engine.schedule(history.current)
+            advanceTimeBy(300L)
+            runCurrent()
+            assertEquals("After", repository.getNote("autosave-note")?.title)
+            assertEquals("bi", repository.getNote("autosave-note")?.bodyFormat)
+            val restored = history.undo()
+            assertEquals("Before", restored?.title)
+            engine.schedule(restored!!)
+            assertTrue(engine.flushNow())
+            assertEquals("Before", repository.getNote("autosave-note")?.title)
+            assertEquals("b", repository.getNote("autosave-note")?.bodyFormat)
+            assertEquals("After", history.redo()?.title)
+            engine.close()
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun snapshot(title: String, bodyFormat: String = "") = EditorSnapshot(
         noteId = "autosave-note",
         type = NoteType.TEXT,
         title = title,
         body = "Draft body",
         colorId = "yellow",
         isPinned = false,
-        isLocked = false
+        isLocked = false,
+        bodyFormat = bodyFormat
     )
 }

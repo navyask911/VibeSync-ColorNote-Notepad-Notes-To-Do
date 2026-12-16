@@ -53,17 +53,31 @@ interface SqlDatabase : AutoCloseable {
 }
 
 object NotesSchema {
-    const val VERSION = 1
+    const val VERSION = 3
 
     fun migrate(database: SqlDatabase) {
         database.execute("PRAGMA foreign_keys = ON")
-        val currentVersion = database.query("PRAGMA user_version")
+        var currentVersion = database.query("PRAGMA user_version")
             .firstOrNull()?.long("user_version") ?: 0L
         check(currentVersion <= VERSION.toLong()) {
             "Database schema version $currentVersion is newer than supported version $VERSION"
         }
-        // A current encrypted database needs no DDL on every open. Keeping this fast path
-        // avoids replaying CREATE TABLE/INDEX/FTS statements during cold reopen.
+        // Apply additive migrations sequentially to preserve all existing encrypted records.
+        if (currentVersion == 1L) {
+            database.transaction {
+                database.execute("ALTER TABLE notes ADD COLUMN is_complete INTEGER NOT NULL DEFAULT 0 CHECK(is_complete IN (0, 1))")
+                database.execute("PRAGMA user_version = 2")
+            }
+            currentVersion = 2L
+        }
+        if (currentVersion == 2L) {
+            database.transaction {
+                database.execute("ALTER TABLE notes ADD COLUMN body_format TEXT NOT NULL DEFAULT ''")
+                database.execute("PRAGMA user_version = $VERSION")
+            }
+            currentVersion = VERSION.toLong()
+        }
+        // A current encrypted database needs no DDL on every open.
         if (currentVersion == VERSION.toLong()) return
 
         database.transaction {
@@ -77,6 +91,8 @@ object NotesSchema {
                     color_id TEXT NOT NULL,
                     is_pinned INTEGER NOT NULL DEFAULT 0 CHECK(is_pinned IN (0, 1)),
                     is_locked INTEGER NOT NULL DEFAULT 0 CHECK(is_locked IN (0, 1)),
+                    is_complete INTEGER NOT NULL DEFAULT 0 CHECK(is_complete IN (0, 1)),
+                    body_format TEXT NOT NULL DEFAULT '',
                     status TEXT NOT NULL DEFAULT 'ACTIVE'
                         CHECK(status IN ('ACTIVE', 'ARCHIVED', 'TRASH')),
                     created_at INTEGER NOT NULL,

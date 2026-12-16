@@ -78,6 +78,18 @@ Phase 1 Step 2 implements the encrypted local SQLite/FTS5 database and auto-save
 - Make editing and search local and responsive.
 - Provide useful organization tools without compromising privacy or accessibility.
 
+### Phase 2 Step 1 — Ruled Text Editor and Smart Checklist Editor (Android)
+
+**Status:** Implementation on branch `phase2/step1-core-editors`; final Android CI and PR review pending. iOS code is preserved but deferred/unverified, and Desktop remains out of scope.
+
+- Build the ruled text editor on the existing note-detail route, with title/body editing, live word/character counts, Undo/Redo, formatting actions, find bar, color selection, pin, reminder-record, lock-record, and view-mode entity links.
+- Build the smart checklist editor with rapid next-row focus, edit-mode reorder/delete and bulk actions, view-mode completion toggles/haptics, and a persisted `is_complete` state once every non-empty checklist is checked.
+- Save editor snapshots through the existing `NotesRepository` and 300 ms `AutoSaveEngine`; flush on note exit and app background. No separate persistence path is introduced.
+- Extend the existing encrypted schema additively: v1→v2 adds checklist completion state, and v2→v3 adds text formatting flags. Existing SQLCipher records are migrated in place.
+- Reminder and lock are persistence-only affordances in this step. No alarm engine, notification scheduler, Vault authentication, or biometric unlock is added.
+- Validate editor logic, autosave/Undo/Redo, checklist operations, entity detection, create/detail navigation, note colors, and all three themes with Android tests. iOS remains skipped/manual and is not counted as verified.
+- Keep Phase 2 Step 2 feed layouts, color filters, and search; Phase 2 Step 3 wiki-links and voice; and all Phase 3+ behavior outside this implementation.
+
 ### Deliverables
 - Text-note and checklist data models and repositories.
 - Create, edit, reorder, pin, archive, Trash, restore, and permanent-delete flows.

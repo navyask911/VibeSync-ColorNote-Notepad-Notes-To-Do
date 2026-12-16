@@ -1,6 +1,6 @@
 # VibeSync Architecture
 
-**Status:** Phase 1 Step 2 database foundation on the Phase 1 Step 1 KMP/Compose baseline. Kotlin Multiplatform + Compose Multiplatform is selected; compatibility conditions and the SQLCipher desktop blocker are recorded in [ADR 0001](adr/0001-multiplatform-framework.md).
+**Status:** Phase 2 Step 1 Android editor implementation on the Phase 1 KMP/Compose baseline. Kotlin Multiplatform + Compose Multiplatform is selected; compatibility conditions and the SQLCipher desktop blocker are recorded in [ADR 0001](adr/0001-multiplatform-framework.md). This pass uses Android SQLCipher only; iOS is deferred/unverified and Desktop remains out of scope.
 
 ## Architectural principles
 
@@ -302,3 +302,14 @@ A specific note is addressable at `vibesync://notes/{noteId}`. The Android activ
 Only Notes Feed queries the existing local repository, and it does so read-only. Locked notes are rendered as “Locked note” rather than exposing their title. Calendar, Archive, Trash, Backup & Vault, and note-detail destinations contain placeholder content only. This step does not add editor controls, reminder scheduling, widgets, backup/restore, Vault, billing, ads, cloud storage, account services, telemetry, analytics, or crash reporting.
 
 The shell applies the currently selected Privacy Clarity, Cyber Secure, or Safety Warmth theme. Note cards reuse the existing nine sticky-note color tokens. The Settings destination keeps the current runtime language selector; strings without supplied translations continue to fall back to English.
+
+
+## Phase 2 Step 1 — Android editor boundary
+
+The Android note-detail route `vibesync://notes/{noteId}` now opens the ruled text or smart checklist editor selected by the existing note record. The Notes Feed exposes create-new entry points for both note types. Both editors read and save through the existing `NotesRepository`; `AutoSaveEngine` remains the single 300 ms debounce/flush path.
+
+The editor snapshot writes note fields, persisted text-format flags, checklist rows, checklist completion state, and the FTS projection in the existing SQLCipher transaction. Schema migration is additive: v1→v2 adds the checklist completion flag and v2→v3 adds the text-format field. Existing encrypted note content is not copied to an ordinary SQLite database.
+
+Reminder and lock controls only write existing reminder records and the stored lock flag. No alarm scheduler, notification engine, Vault authentication, biometric gate, or background protection flow is implemented in this step. The rich feed presentation of checklist completion is left for Phase 2 Step 2. The multi-layout feed, color filters, search, wiki-links, voice, Desktop, cloud, telemetry, analytics, advertising, and purchases are not added here.
+
+The Android editor uses the current three-theme and nine-color catalogs and receives the shell's runtime language selection. iOS source is preserved but not built or tested in this pass; the iOS workflow remains manual-only.
