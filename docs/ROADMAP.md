@@ -45,6 +45,32 @@ Phase 1 Step 2 implements the encrypted local SQLite/FTS5 database and auto-save
 - **Required PR gate:** Android only. The iOS job remains in this workflow and can be run manually via `workflow_dispatch` when macOS runner availability permits.
 
 
+### Phase 1 Step 3 — Navigation Shell (Android)
+
+**Status:** Android-verified on final head `bff20cf84994d0660937f38d0c0746b76a32c2d3`; iOS deferred/unverified. The iOS source and its manual-only CI job remain untouched and unverified. Desktop remains deferred.
+
+**Scope:** Android only.
+
+- Implement the six top-level destinations: Notes Feed, Calendar View, Archive, Trash Bin, Backup & Vault, and Settings.
+- Use a bottom navigation bar below 600 dp and a navigation rail at tablet/expanded widths.
+- Preserve each destination's saveable screen state while switching tabs; Back returns through visited routes and exits normally when no route remains.
+- Support stable `vibesync://` routes for all destinations and `vibesync://notes/{noteId}` for note-specific entry points.
+- Bind Notes Feed to a read-only observation of the Step 2 encrypted `NotesRepository`; use existing 3-theme, 9-color, and runtime language catalogs.
+- Keep Calendar, Archive, Trash, Backup & Vault, and note detail as placeholders. Do not implement Phase 2 editors, Phase 3 reminders/widgets/Vault, or Phase 4 backup/monetization work.
+
+### Phase 1 Step 3 — Android verification
+
+- **Final Android instrumentation on `bff20cf8`: 12/12 passed, 0 failures, 0 errors, 0 skipped.**
+  - Encrypted repository/Keystore: **3/3 passed**.
+  - Navigation routing: **6/6 passed** on the final head.
+  - Three-theme shell smoke and tab-state: **2/2 passed**.
+  - SQLCipher FTS5 smoke: **1/1 passed**.
+- **Route-parser correction:** an earlier route-parser defect was found and corrected. The navigation suite, including saved navigation-state restoration and stable deep-link reachability, passed on the final head.
+- **Cold-start measurements on the final head:** both push and PR measurements were below the 300 ms requirement:
+  - Push workflow #49885611402: query-only **0.218937 ms**; database open + first query **3.130787 ms**.
+  - PR workflow #49885627820: query-only **0.218491 ms**; database open + first query **3.344476 ms**.
+- Both workflow runs completed successfully. Android assembly and SQLCipher instrumentation passed in both. The iOS job was skipped/manual-only and is **not** counted as passed.
+- **iOS verification remains deferred/unverified.** No iOS build or test result is claimed for Step 3. Keep the iOS job manual-only via `workflow_dispatch`; Android remains the only automatic required gate.
 ## Phase 2 — Core notes and organization
 
 ### Objectives

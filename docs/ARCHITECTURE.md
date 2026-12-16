@@ -271,3 +271,34 @@ The bounded undo/redo command stack is per active editor session. No text/checkl
 ## Current implementation scope — Phase 1 Step 2
 
 The active implementation and CI scope is **Android and iOS only**. The shared Kotlin Multiplatform module builds only Android and iOS targets; Desktop (Windows, macOS, and Linux) is a future option and is not built, tested, or gated in this step. Desktop persistent notes are out of scope, not a current blocker. ADR 0002 remains Proposed and untouched; no Desktop SQLCipher bridge or commercial integration is selected. The no-plaintext-persistence-fallback rule remains universal.
+
+
+## Phase 1 Step 3 — Android navigation shell
+
+The Android application entry point hosts an Android-scoped Compose navigation shell. It reuses the existing shared theme catalog, 9-color sticky-note tokens, 52-entry language catalog, and Step 2 `NotesRepository`; iOS files and the iOS CI condition are not changed by this step.
+
+### Top-level route map
+
+| Destination | Stable route | Step 3 behavior |
+|---|---|---|
+| Notes Feed | `vibesync://notes` | Read-only list from `NotesRepository.observeNotes(ACTIVE)`; tapping a row opens a note-specific placeholder route |
+| Calendar View | `vibesync://calendar` | Placeholder |
+| Archive | `vibesync://archive` | Placeholder |
+| Trash Bin | `vibesync://trash` | Placeholder |
+| Backup & Vault | `vibesync://backup-vault` | Placeholder; no backup, restore, Vault, or biometric feature |
+| Settings | `vibesync://settings` | Runtime theme and language selectors |
+
+A specific note is addressable at `vibesync://notes/{noteId}`. The Android activity accepts the `vibesync` custom URI scheme and forwards the route to the shell. The route model is platform-neutral so later Android entry points can construct a route without depending on the UI implementation.
+
+### Adaptive navigation and state
+
+- Widths below 600 dp use a Material 3 bottom navigation bar; wider phone/tablet windows use a navigation rail.
+- The selected destination and visited-route history are stored in a saveable navigation state. System Back pops a previously visited route; when there is no prior route, the shell leaves Back unhandled so Android exits normally.
+- A `rememberSaveableStateHolder` provider is keyed by destination, preserving each tab's saveable screen state, including the Notes Feed scroll position, while another tab is visible.
+- The current tab remains selected when a note-specific route is open. A note deep link starts with Notes Feed as its Back parent.
+
+### Placeholder boundary
+
+Only Notes Feed queries the existing local repository, and it does so read-only. Locked notes are rendered as “Locked note” rather than exposing their title. Calendar, Archive, Trash, Backup & Vault, and note-detail destinations contain placeholder content only. This step does not add editor controls, reminder scheduling, widgets, backup/restore, Vault, billing, ads, cloud storage, account services, telemetry, analytics, or crash reporting.
+
+The shell applies the currently selected Privacy Clarity, Cyber Secure, or Safety Warmth theme. Note cards reuse the existing nine sticky-note color tokens. The Settings destination keeps the current runtime language selector; strings without supplied translations continue to fall back to English.
