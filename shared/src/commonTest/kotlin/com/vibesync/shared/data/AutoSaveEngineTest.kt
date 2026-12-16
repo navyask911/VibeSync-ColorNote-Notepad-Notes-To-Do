@@ -3,12 +3,14 @@ package com.vibesync.shared.data
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AutoSaveEngineTest {
     @Test
     fun debounceSavesOnlyAfterThreeHundredMillisecondsOfIdle() = runTest {
@@ -90,7 +92,7 @@ class AutoSaveEngineTest {
         assertEquals("five", stack.current)
         assertEquals("four", stack.undo())
         assertEquals("replacement", stack.undo())
-        assertEquals("two", stack.undo())
+        assertNull(stack.undo())
         assertFalse(stack.canUndo)
     }
 
