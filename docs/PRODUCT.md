@@ -1,0 +1,182 @@
+# VibeSync Product Specification
+
+**Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
+**Publisher:** VibeSyncro Technologies Pvt Ltd  
+**Positioning:** Useful by design. Private by principle.  
+**Status:** Phase 0 target specification; implementation has not started.
+
+> **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF referenced in the task were not available in the accessible files. This document organizes the requirements in the task brief into Sections A–D. It is not a verbatim transcription of the PDF's original Sections A–D, and the Free/Premium matrix must be reconciled against PDF page 7 before store listing or implementation sign-off.
+
+## Product promise
+
+VibeSync is a local-first notes and checklist product for Android, iOS, and Desktop (Windows, macOS, Linux). Notes, checklists, tags, reminders, revisions, and working backups are stored on the user's device. No account is required. The product does not include app analytics or usage telemetry. Free-tier advertising is separately disclosed and must remain isolated from note content.
+
+## Section A — Notes and checklist editors
+
+### Text notes
+
+- Create, open, edit, duplicate, pin, archive, move to Trash, restore, and permanently delete notes.
+- Support a title and editable body with reliable cursor and selection behavior.
+- Auto-save after **300 ms** of inactivity following the most recent edit.
+- Show clear saving, saved, and failed-save states; never display “saved” before the local transaction succeeds.
+- Preserve the last saved version if an edit or process is interrupted.
+- Provide user-initiated share and export actions. Sharing must not remove or mutate the saved original.
+
+### Checklist notes
+
+- Create checklists and add, edit, reorder, check, and uncheck items.
+- Preserve item order and completion state across process restarts.
+- Support a useful empty state and large lists without blocking the UI.
+- Keep checklist content in the same local encrypted data boundary as notes.
+- Searchable checklist text must be included in the local search projection.
+
+### Editing behavior
+
+- Editing must remain available offline.
+- Keyboard, touch, accessibility, and desktop pointer/keyboard behavior must be considered on each platform.
+- Destructive actions must have clear confirmation or a recoverable Trash path.
+- Autosave is local database persistence, not a background upload.
+
+## Section B — Organization, themes, views, and search
+
+### Three VibeSyncro themes
+
+| Theme | Intended character | Design direction |
+|---|---|---|
+| Privacy Clarity | Calm, transparent, distraction-light | Clear surfaces, legible contrast, restrained emphasis, privacy-forward status language |
+| Cyber Secure | Focused, precise, technology-forward | Deep neutral surfaces, crisp accents, deliberate security-state indicators |
+| Safety Warmth | Friendly, reassuring, accessible | Warm surfaces, soft contrast, approachable reminders and confirmation states |
+
+Theme selection changes the app chrome and component styling. It does not rewrite a note's stored color token.
+
+### Nine-color sticky palette
+
+The following are working semantic names for the nine palette slots. Final color values, token names, and contrast pairs must be approved in the Phase 1 design-token review.
+
+| Slot | Color name | Intended use |
+|---:|---|---|
+| 1 | Yellow | General notes and quick capture |
+| 2 | Orange | Time-sensitive or active items |
+| 3 | Red | High-attention notes |
+| 4 | Pink | Personal or people-related grouping |
+| 5 | Purple | Ideas and creative notes |
+| 6 | Blue | Work and reference notes |
+| 7 | Teal | Planning and coordination |
+| 8 | Green | Completed, positive, or growth-related notes |
+| 9 | Gray | Neutral archive or low-emphasis notes |
+
+Color is an aid, not the only way to convey status. Important states must also have text, icons, or accessible labels. Palette colors must maintain readable contrast in all three themes.
+
+### Views and organization
+
+Target views include:
+
+- Main notes feed with grid/list presentation.
+- Checklist view.
+- Pinned notes.
+- Archived notes.
+- Tags and tag-filtered results.
+- Trash with a **30-day** retention window.
+
+Provide predictable sorting options such as recently updated, created date, title, and pinned-first. A note should have one canonical local record even when it appears in multiple filtered views.
+
+### Search
+
+- Use local SQLite FTS5 indexing.
+- Search note titles, bodies, and checklist text through a maintained local search projection.
+- Keep the index synchronized with note edits, checklist edits, restore, import, and deletion.
+- Search must work offline and must never send a query or result to an external service.
+- Test Unicode, mixed scripts, punctuation, diacritics, and long queries.
+
+## Section C — Local reminders and widgets
+
+### Reminders
+
+- Attach one or more local reminders to a note or checklist where supported by the product UI.
+- Support date/time, repeat behavior, enable/disable, reschedule, and delete.
+- Schedule using native OS notification facilities; no remote scheduler.
+- Explain notification permission requirements and show a useful fallback when permission is denied.
+- Handle timezone changes and daylight-saving transitions without silently changing the user's intended local time.
+- Never interrupt editing with an interstitial or full-screen advertisement.
+
+### Widgets
+
+- Provide platform-native home-screen widgets where the OS supports them.
+- Widgets read only locally available data and show user-selected notes or checklist summaries.
+- Respect locked-note and Vault privacy rules; protected content must not appear in an unlocked widget by default.
+- Provide sensible refresh and stale-data behavior according to OS limits.
+- Document platforms where a widget capability is unavailable rather than shipping a fake control.
+
+## Section D — Vault, backups, revisions, monetization, and language
+
+### Vault security
+
+- Encrypt the local database using SQLCipher AES-256.
+- Protect the database key using the platform's native secure-key facility.
+- Support device authentication/biometric unlock where available and explicitly enabled by the user.
+- Keep key handling out of logs and source control.
+- Do not silently fall back to plaintext if key protection fails.
+
+### User-controlled backups and exports
+
+- Provide deliberate backup and restore actions.
+- A backup is generated locally; the app does not upload it.
+- Preserve the original note library during export and sharing.
+- Validate backup version, integrity, and import conflicts before applying changes.
+- Explain that a user-selected external destination is outside the app's storage boundary.
+
+### Trash and local version history
+
+- Trash retention: **30 days**, followed by permanent local purge.
+- Premium local version history: **90 days**.
+- Revision creation, restore, and pruning must be local and transactional.
+- A restored revision must not erase the current version without a clear user action.
+
+### Localization
+
+- Target **52 languages**.
+- English is the fallback when a translation is missing.
+- Support runtime language switching without requiring app reinstall.
+- Persist the user's selected language locally.
+- Test layout expansion, text scaling, pluralization, dates, times, right-to-left scripts, and mixed-language search.
+
+### Import compatibility
+
+- Phase 4 target: a **one-click offline ColorNote importer**.
+- Import must operate on a user-selected local export/file, never by asking for a ColorNote account or sending its contents elsewhere.
+- Preview counts and conflicts before committing; preserve existing VibeSync notes.
+- Report skipped, unsupported, or malformed records rather than silently dropping them.
+
+## Free and Premium target comparison
+
+The table below captures the commercial rules explicitly supplied in the task brief. The exact Pro utility rows and page-7 matrix have not been verified against the missing PDF and must be confirmed before implementation scope and store copy are frozen.
+
+| Capability | Free | Premium |
+|---|---|---|
+| Text notes and checklists | Included | Included |
+| Three app themes | Included | Included |
+| Nine-color sticky palette | Included | Included |
+| Notes/checklist views, tags, and local search | Included | Included |
+| Local reminders and supported widgets | Included | Included |
+| Local database encryption and core privacy protections | Included | Included |
+| User-controlled local backup/export | Included | Included |
+| Trash retention | 30 days | 30 days |
+| Local version history | Standard current-note behavior; exact Free history policy to confirm | 90-day local history |
+| Advertising | One adaptive banner at bottom of the main feed | No ads; no ad SDK initialization or ad requests |
+| Pro utilities | Core utility set | Premium Pro utilities; exact list to reconcile against PDF page 7 |
+| Annual price | Free | ₹299/year in India; localized storefront pricing elsewhere |
+| Account / cloud note storage | Not required / not provided | Not required / not provided |
+
+## Monetization and ad experience
+
+- Free advertising is limited to a bottom-feed adaptive banner on the main notes feed.
+- No interstitials, full-screen ads, rewarded ads, or ad interruptions during editing, checklist actions, reminders/alarms, backup, restore, or import.
+- Non-Personalized Ads are the default.
+- UMP consent requirements and user choices must be honored.
+- Premium entitlement is resolved before advertising SDK initialization.
+- Premium does not initialize AdMob and makes zero ad-network requests.
+- Store-provided localized subscription prices must be displayed; ₹299/year is the India reference price, not a hardcoded conversion for other storefronts.
+
+## Acceptance criteria for the product promise
+
+A release must not claim “Zero-Cloud, Zero-Telemetry” solely because the UI contains no sync button. Verify database location, SDK inventory, network traffic, backup behavior, ad payloads, logs, and platform integrations. A privacy review and platform-by-platform test report are required before first publication.
