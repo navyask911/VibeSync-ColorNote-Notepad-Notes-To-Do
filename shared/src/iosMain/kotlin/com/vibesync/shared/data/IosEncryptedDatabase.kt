@@ -23,6 +23,7 @@ import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSDictionary
 import platform.Foundation.NSMutableDictionary
+import platform.Foundation.NSCopyingProtocol
 import platform.Foundation.NSLibraryDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
@@ -52,7 +53,7 @@ import swiftPMImport.vibesync.shared.SQLITE_OPEN_CREATE
 import swiftPMImport.vibesync.shared.SQLITE_OPEN_READWRITE
 import swiftPMImport.vibesync.shared.SQLITE_ROW
 import swiftPMImport.vibesync.shared.SQLITE_TEXT
-import swiftPMImport.vibesync.shared.sqlite3
+import cnames.structs.sqlite3
 import swiftPMImport.vibesync.shared.sqlite3_bind_blob
 import swiftPMImport.vibesync.shared.sqlite3_bind_double
 import swiftPMImport.vibesync.shared.sqlite3_bind_int64
@@ -69,11 +70,10 @@ import swiftPMImport.vibesync.shared.sqlite3_column_text
 import swiftPMImport.vibesync.shared.sqlite3_column_type
 import swiftPMImport.vibesync.shared.sqlite3_errmsg
 import swiftPMImport.vibesync.shared.sqlite3_finalize
-import swiftPMImport.vibesync.shared.sqlite3_key
 import swiftPMImport.vibesync.shared.sqlite3_open_v2
 import swiftPMImport.vibesync.shared.sqlite3_prepare_v2
 import swiftPMImport.vibesync.shared.sqlite3_step
-import swiftPMImport.vibesync.shared.sqlite3_stmt
+import cnames.structs.sqlite3_stmt
 
 private const val KEYCHAIN_SERVICE = "com.vibesyncro.vibesync.database"
 private const val KEYCHAIN_ACCOUNT = "sqlcipher-256-bit-key"
@@ -96,8 +96,7 @@ private object IosDatabaseKeyStore {
                 val data = result.value as? NSData ?: error("Keychain returned invalid key data")
                 check(data.length.toInt() == 32) { "Stored database key is not 256 bits" }
                 val buffer = allocArray<ByteVar>(32)
-                data.getBytes(buffer, 32uL)
-                return ByteArray(32) { buffer[it].toByte() }
+                return data.bytes!!.reinterpret<ByteVar>().readBytes(32)
             }
             check(status == errSecItemNotFound) { "Keychain read failed with status $status" }
             check(!databaseExists) { "Encrypted database exists but its Keychain key is missing; refusing key replacement" }
@@ -110,7 +109,7 @@ private object IosDatabaseKeyStore {
         check(randomStatus == errSecSuccess) { "Secure random key generation failed" }
 
         val keyData = key.usePinned { pinned ->
-            NSData.create(bytes = pinned.addressOf(0), length = key.size.toULong())
+            NSData.alloc().initWithBytes(pinned.addressOf(0), key.size.toULong())!!
         }
         val add = dictionary(
             kSecClass to kSecClassGenericPassword,
@@ -131,7 +130,7 @@ private object IosDatabaseKeyStore {
         return key
     }
 
-    private fun dictionary(vararg entries: Pair<Any?, Any?>): NSDictionary {
+    private fun dictionary(vararg entries: Pair<NSCopyingProtocol, Any?>): NSDictionary {
         val values = NSMutableDictionary()
         entries.forEach { (key, value) -> values.setObject(value, forKey = key) }
         return values
@@ -211,12 +210,10 @@ class IosEncryptedDatabase private constructor(
     }
 
     fun hasPlaintextSqliteHeader(): Boolean {
-        val contents = NSData.dataWithContentsOfFile(databasePath) ?: return true
+        val contents = NSFileManager.defaultManager.contentsAtPath(databasePath) ?: return true
         if (contents.length.toInt() < 15) return true
         return memScoped {
-            val header = allocArray<ByteVar>(15)
-            contents.getBytes(header, 15uL)
-            ByteArray(15) { header[it].toByte() }.decodeToString() == "SQLite format 3"
+            contents.bytes!!.reinterpret<ByteVar>().readBytes(15).decodeToString() == "SQLite format 3"
         }
     }
 
@@ -287,11 +284,20 @@ class IosEncryptedDatabase private constructor(
                     "Unable to open SQLCipher database (code $openCode)"
                 }
                 val handle = output.value!!
-                val keyCode = key.usePinned { sqlite3_key(handle, it.addressOf(0), key.size) }
+                val keyHex = key.joinToString(separator = "") { it.toUByte().toString(16).padStart(2, '0') }
                 key.fill(0)
-                if (keyCode != SQLITE_OK) {
+                val keyStatement = alloc<CPointerVar<sqlite3_stmt>>()
+                val keySql = "PRAGMA key = \"x'$keyHex'\""
+                val prepareKeyCode = sqlite3_prepare_v2(handle, keySql.cstr.ptr, -1, keyStatement.ptr, null)
+                if (prepareKeyCode != SQLITE_OK || keyStatement.value == null) {
                     sqlite3_close(handle)
-                    error("Unable to apply SQLCipher key")
+                    error("Unable to prepare SQLCipher key")
+                }
+                val keyCode = sqlite3_step(keyStatement.value!!)
+                sqlite3_finalize(keyStatement.value!!)
+                if (keyCode != SQLITE_DONE) {
+                    sqlite3_close(handle)
+                    error("Unable to apply SQLCipher key (code $keyCode)")
                 }
                 IosEncryptedDatabase(handle, path)
             }
