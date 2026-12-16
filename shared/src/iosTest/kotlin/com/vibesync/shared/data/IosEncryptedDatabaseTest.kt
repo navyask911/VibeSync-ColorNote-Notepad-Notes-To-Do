@@ -79,7 +79,7 @@ class IosEncryptedDatabaseTest {
 
         val malformedKey = ByteArray(16) { 0x5a }
         val malformedData = malformedKey.usePinned { pinned ->
-            NSData.create(bytes = pinned.addressOf(0), length = malformedKey.size.toULong())
+            NSData.alloc().initWithBytes(pinned.addressOf(0), malformedKey.size.toULong())!!
         }
         val invalidKeyQuery = NSMutableDictionary().apply {
             setObject("com.vibesyncro.vibesync.database", forKey = kSecAttrService)
