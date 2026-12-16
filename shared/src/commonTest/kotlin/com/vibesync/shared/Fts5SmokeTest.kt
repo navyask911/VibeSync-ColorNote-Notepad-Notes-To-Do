@@ -10,9 +10,12 @@ class Fts5SmokeTest {
     fun bundledSqliteCreatesAndQueriesFts5Index() {
         val connection = BundledSQLiteDriver().open(":memory:")
         try {
-            connection.execSQL(
+            connection.prepare(
                 "CREATE VIRTUAL TABLE notes_fts USING fts5(title, body)"
-            )
+            ).use { statement ->
+                statement.step()
+            }
+
             connection.prepare(
                 "INSERT INTO notes_fts(title, body) VALUES (?, ?)"
             ).use { statement ->
@@ -20,6 +23,7 @@ class Fts5SmokeTest {
                 statement.bindText(2, "private local notes")
                 statement.step()
             }
+
             connection.prepare(
                 "SELECT COUNT(*) FROM notes_fts WHERE notes_fts MATCH ?"
             ).use { statement ->
