@@ -96,6 +96,8 @@ jobs:
           gradle-version: '9.8.1'
       - name: Show Xcode toolchain
         run: xcodebuild -version
+      - name: Lint Xcode project property list before SwiftPM integration
+        run: plutil -lint apps/ios/VibeSync.xcodeproj/project.pbxproj
       - name: Integrate SQLCipher SwiftPM import into Xcode host (retry transient repository throttling)
         shell: bash
         run: |
