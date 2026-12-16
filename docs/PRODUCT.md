@@ -9,7 +9,7 @@
 
 ## Product promise
 
-VibeSync is a local-first notes and checklist product for Android, iOS, and Desktop (Windows, macOS, Linux). Notes, checklists, tags, reminders, revisions, and working backups are stored on the user's device. No account is required. The product does not include app analytics or usage telemetry. Free-tier advertising is separately disclosed and must remain isolated from note content.
+VibeSync is a local-first notes and checklist product for Android and iOS. Desktop is a future option and is deferred from the current implementation scope. Notes, checklists, tags, reminders, revisions, and working backups are stored on the user's device. No account is required. The product does not include app analytics or usage telemetry. Free-tier advertising is separately disclosed and must remain isolated from note content.
 
 ## Section A — Notes and checklist editors
 
