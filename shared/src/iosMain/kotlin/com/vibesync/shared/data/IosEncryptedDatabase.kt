@@ -20,6 +20,7 @@ import kotlinx.cinterop.value
 import platform.CoreFoundation.CFDictionaryRef
 import platform.CoreFoundation.CFTypeRefVar
 import platform.Foundation.NSData
+import platform.Foundation.NSFileManager
 import platform.Foundation.NSDictionary
 import platform.Foundation.NSMutableDictionary
 import platform.Foundation.NSLibraryDirectory
@@ -79,7 +80,7 @@ private const val KEYCHAIN_ACCOUNT = "sqlcipher-256-bit-key"
 
 @OptIn(ExperimentalForeignApi::class)
 private object IosDatabaseKeyStore {
-    fun loadOrCreate(): ByteArray {
+    fun loadOrCreate(databaseExists: Boolean): ByteArray {
         val query = dictionary(
             kSecClass to kSecClassGenericPassword,
             kSecAttrService to KEYCHAIN_SERVICE,
@@ -99,6 +100,7 @@ private object IosDatabaseKeyStore {
                 return ByteArray(32) { buffer[it].toByte() }
             }
             check(status == errSecItemNotFound) { "Keychain read failed with status $status" }
+            check(!databaseExists) { "Encrypted database exists but its Keychain key is missing; refusing key replacement" }
         }
 
         val key = ByteArray(32)
@@ -120,7 +122,7 @@ private object IosDatabaseKeyStore {
         val addStatus = SecItemAdd(add as CFDictionaryRef, null)
         if (addStatus == errSecDuplicateItem) {
             key.fill(0)
-            return loadOrCreate()
+            return loadOrCreate(databaseExists)
         }
         if (addStatus != errSecSuccess) {
             key.fill(0)
@@ -271,7 +273,8 @@ class IosEncryptedDatabase private constructor(
                 NSLibraryDirectory, NSUserDomainMask, true
             ).firstOrNull() as? String ?: error("Application Library directory unavailable")
             val path = "$directory/$databaseName"
-            val key = IosDatabaseKeyStore.loadOrCreate()
+            val databaseExists = NSFileManager.defaultManager.fileExistsAtPath(path)
+            val key = IosDatabaseKeyStore.loadOrCreate(databaseExists)
             val database = memScoped {
                 val output = alloc<CPointerVar<sqlite3>>()
                 val openCode = sqlite3_open_v2(
