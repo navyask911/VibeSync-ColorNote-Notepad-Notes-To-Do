@@ -45,6 +45,18 @@ Phase 1 Step 2 implements the encrypted local SQLite/FTS5 database and auto-save
 - **Required PR gate:** Android only. The iOS job remains in this workflow and can be run manually via `workflow_dispatch` when macOS runner availability permits.
 
 
+### Phase 1 Step 3 — Navigation Shell (Android)
+
+**Scope:** Android only. iOS source and its manual-only CI job remain untouched and unverified. Desktop remains deferred.
+
+- Implement the six top-level destinations: Notes Feed, Calendar View, Archive, Trash Bin, Backup & Vault, and Settings.
+- Use a bottom navigation bar below 600 dp and a navigation rail at tablet/expanded widths.
+- Preserve each destination's saveable screen state while switching tabs; Back returns through visited routes and exits normally when no route remains.
+- Support stable `vibesync://` routes for all destinations and `vibesync://notes/{noteId}` for note-specific entry points.
+- Bind Notes Feed to a read-only observation of the Step 2 encrypted `NotesRepository`; use existing 3-theme, 9-color, and runtime language catalogs.
+- Keep Calendar, Archive, Trash, Backup & Vault, and note detail as placeholders. Do not implement Phase 2 editors, Phase 3 reminders/widgets/Vault, or Phase 4 backup/monetization work.
+- Android navigation routing, Back-stack, saveable-tab-state, and all-theme shell smoke tests are part of the Android instrumentation gate. Record the exact CI result on the PR head before review.
+
 ## Phase 2 — Core notes and organization
 
 ### Objectives

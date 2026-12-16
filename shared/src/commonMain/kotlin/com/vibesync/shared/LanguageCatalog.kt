@@ -74,7 +74,20 @@ object StringCatalog {
         "app.subtitle" to "Useful by design. Private by principle.",
         "settings.theme" to "Theme",
         "settings.language" to "Language",
-        "status.foundation" to "Multiplatform foundation"
+        "status.foundation" to "Multiplatform foundation",
+        "navigation.notes" to "Notes Feed",
+        "navigation.calendar" to "Calendar View",
+        "navigation.archive" to "Archive",
+        "navigation.trash" to "Trash Bin",
+        "navigation.backupVault" to "Backup & Vault",
+        "navigation.settings" to "Settings",
+        "navigation.emptyNotes" to "Your local notes will appear here.",
+        "navigation.noteRoutePlaceholder" to "This note route is ready for later note-detail navigation. Editing is outside Phase 1 Step 3.",
+        "navigation.placeholder" to "This area is a navigation placeholder. Its feature is outside Phase 1 Step 3.",
+        "navigation.databaseLoading" to "Opening your encrypted local notes database…",
+        "navigation.databaseFailure" to "The encrypted local database is unavailable. No unencrypted fallback was opened.",
+        "settings.appearance" to "Appearance",
+        "settings.languageHelp" to "The language selector changes at runtime. English is used when a translation is not yet available."
     )
 
     // Additional language maps are added as reviewed translations become available.

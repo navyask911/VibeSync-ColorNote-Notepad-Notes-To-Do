@@ -11,7 +11,7 @@ VibeSync is a planned local-first notes and checklist workspace for Android and 
 [![Telemetry](https://img.shields.io/badge/app%20telemetry-zero-228b22)](#zero-cloud-zero-telemetry)
 [![License](https://img.shields.io/badge/license-proprietary-lightgrey)](LICENSE)
 
-> **Status: Early development (Phase 1 — Step 2 database foundation).** Android and iOS SQLCipher-backed local database adapters, schema migrations, repositories, FTS5 search, 300 ms autosave, lifecycle flush hooks, and editor-session undo/redo infrastructure are implemented. User-facing editor workflows remain deferred.
+> **Status: Early development (Phase 1 — Step 3 Android navigation shell).** The encrypted local database and repository foundation is in place, and the Android shell provides six adaptive destinations, deep-linkable routes, saveable tab state, and a read-only Notes Feed. iOS verification remains deferred; Desktop is out of scope.
 
 ## Product at a glance
 
@@ -118,7 +118,7 @@ The Android and iOS application shells and shared module contain Phase 1 scaffol
 
 ## Roadmap
 
-- **Phase 1 — Scaffolding:** agree the multiplatform architecture, create the app shells, shared domain boundaries, database foundation, design tokens, and localization framework.
+- **Phase 1 — Scaffolding:** agree the multiplatform architecture, create the app shells, shared domain boundaries, database foundation, design tokens, localization framework, and Android navigation shell.
 - **Phase 2 — Core notes:** implement text notes, checklists, auto-save, colors, themes, views, tags, search, and Trash.
 - **Phase 3 — Productivity and protection:** add local reminders, widgets, Vault, encrypted user-controlled backups, and local version history.
 - **Phase 4 — Premium and migration:** add purchase entitlements, strict ad gating, localized storefront pricing, 52-language runtime switching, and the one-click offline ColorNote importer.
