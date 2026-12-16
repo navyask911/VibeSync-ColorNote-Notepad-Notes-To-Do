@@ -40,7 +40,6 @@ import platform.Security.SecRandomCopyBytes
 import platform.Security.errSecDuplicateItem
 import platform.Security.errSecItemNotFound
 import platform.Security.errSecSuccess
-import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccount
 import platform.Security.kSecAttrAccessible
 import platform.Security.kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
@@ -194,7 +193,7 @@ internal object IosDatabaseKeyStore {
 
 /**
  * SQLCipher.swift's public C module is imported into this Apple KMP source set through
- * Kotlin SwiftPM import. No system sqlite3 library or unencrypted persistence driver is used.
+ * the Kotlin/Native SQLCipher cinterop definition. No system sqlite3 library or unencrypted persistence driver is used.
  */
 @OptIn(ExperimentalForeignApi::class)
 class IosEncryptedDatabase private constructor(
