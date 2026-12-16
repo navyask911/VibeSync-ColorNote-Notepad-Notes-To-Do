@@ -18,11 +18,11 @@ For Phase 0, contributions must be limited to documentation, licensing, and poli
 
 Use short-lived branches from the current default branch:
 
-- **docs/<topic>** for documentation and policy work.
-- **feature/<area>-<short-description>** for product features.
-- **fix/<area>-<short-description>** for bug fixes.
-- **test/<area>-<short-description>** for test-only changes.
-- **build/<area>-<short-description>** for build and tooling changes.
+- **docs/topic** for documentation and policy work.
+- **feature/area-summary** for product features.
+- **fix/area-summary** for bug fixes.
+- **test/area-summary** for test-only changes.
+- **build/area-summary** for build and tooling changes.
 
 Do not work directly on the default branch unless the repository owner explicitly requests it. Keep each branch focused and rebase or update it against the latest default branch before requesting review.
 
