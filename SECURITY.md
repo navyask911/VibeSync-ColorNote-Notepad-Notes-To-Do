@@ -44,7 +44,11 @@ In-scope components include:
 
 The product has no publisher-operated note-storage service in its design. Reports about third-party operating systems or store services should identify the VibeSync behavior that exposes or mishandles data, if any.
 
-## Current platform scope\n\nThe active implementation scope is Android and iOS. Desktop is a future option and is not built, tested, or CI-gated in this step. Desktop persistent notes are out of scope.\n\n## Security design requirements
+## Current platform scope
+
+The active implementation scope is Android and iOS. Desktop is a future option and is not built, tested, or CI-gated in this step. Desktop persistent notes are out of scope.
+
+## Security design requirements
 
 ### Encryption at rest
 
@@ -62,8 +66,8 @@ The database key must not be hard-coded, committed, logged, or stored beside the
 |---|---|---|
 | Android | Android Keystore | Use hardware-backed key storage when the device supports it; detect and report the actual security level. |
 | iOS | Apple Keychain; Secure Enclave-backed key operations where supported by the design | Do not claim that every Keychain item is Secure Enclave-backed. |
-| Windows | Windows DPAPI | DPAPI provides OS/user-bound protection; it is not a guarantee of dedicated hardware-backed storage. |
-| Linux | Secret Service / KWallet or another approved native secret store | Availability and protection vary by desktop environment; do not silently fall back to plaintext. |
+
+
 
 If a platform cannot provide the required protected-key behavior, the implementation must define a deliberate secure fallback or disable the affected protected feature with a clear explanation. It must never silently weaken protection.
 
