@@ -2,7 +2,6 @@ package com.vibesync.android
 
 import android.content.Context
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -48,7 +47,7 @@ class NavigationShellRenderTest {
 
         VibeTheme.entries.forEach { selected ->
             composeRule.runOnIdle { theme.value = selected }
-            composeRule.onNodeWithText(ThemeCatalog.tokensFor(selected).displayName).assertExists()
+            composeRule.onNodeWithText(ThemeCatalog.tokensFor(selected).displayName).fetchSemanticsNode()
         }
 
         ShellDestination.entries.forEach { destination ->
