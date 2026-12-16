@@ -70,11 +70,11 @@ Platform services remain behind interfaces. Domain types must not depend on Andr
 | Android Gradle Plugin | 9.4.1 |
 | Gradle | 9.8.1 |
 | Xcode | 27.0 |
-| Android | compile/target SDK 36; min SDK 23 |
+| Android | compile SDK 37.1 (API 37, minor API level 1); target SDK 36; min SDK 24 |
 | iOS | iOS 14.0 minimum |
 | Desktop | Compose Desktop JVM; 64-bit platforms |
 
-The Kotlin Multiplatform compatibility guide lists Kotlin 2.5.0 as compatible with Gradle 8.14–9.8.1, AGP 8.8.2–9.4.1, and Xcode 27.0. The scaffold uses the upper supported Gradle/AGP versions and Xcode 27.0. The shared KMP library uses the dedicated com.android.kotlin.multiplatform.library plugin rather than the legacy Android target DSL. Compose Multiplatform 1.13.0 supports Android API 21+, iOS 14+, Windows 10+, macOS 13 ARM64+, and Ubuntu 20.04+ on 64-bit targets. Android min SDK is 23 to align with the current SQLCipher Android SQLite dependency baseline.
+The Kotlin Multiplatform compatibility guide lists Kotlin 2.5.0 as compatible with Gradle 8.14–9.8.1, AGP 8.8.2–9.4.1, and Xcode 27.0. The scaffold uses the upper supported Gradle/AGP versions and Xcode 27.0. The shared KMP library uses the dedicated com.android.kotlin.multiplatform.library plugin rather than the legacy Android target DSL. Compose Multiplatform 1.13.0 requires Android compile SDK 37.1 and min SDK 24; it also supports iOS 14+, Windows 10+, macOS 13 ARM64+, and Ubuntu 20.04+ on 64-bit targets. The application keeps target SDK 36 while compiling against API 37.1.
 
 ## SQLite and FTS5 compatibility
 
