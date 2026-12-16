@@ -137,7 +137,7 @@ The platform and shared directories contain only directory markers at this stage
 
 ## Branding & Icon Assets
 
-The official icon artwork and platform export inventory are documented in [branding/README.md](branding/README.md). The binary files are pending maintainer manual upload; their exact destinations and SHA-256 verification values are recorded in [branding/INTAKE-MANIFEST.md](branding/INTAKE-MANIFEST.md). No icon assets are wired into build configuration; platform integration is deferred until Phase 1 scaffolding.
+The official supplied icon artwork and platform exports are catalogued under [`branding/`](branding/). See [branding/README.md](branding/README.md) for the source inventory, platform mappings, and any remaining design exports needed. These files are not wired into build configuration; platform integration is deferred until Phase 1 scaffolding.
 
 ## Licensing
 
