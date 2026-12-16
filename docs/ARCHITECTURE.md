@@ -266,3 +266,8 @@ LanguageCatalog contains 52 unique BCP-47 tags. The selector switches language s
 The Step 2 shared repository supports local note, checklist-item, reminder-record, tag, tag-relation, and revision CRUD. It exposes invalidation-backed Kotlin Flows and FTS5 highlight snippets. Autosave coalesces editor snapshots for 300 ms and commits note/checklist/FTS replacement in one transaction. Screen-exit and app-background hooks explicitly flush pending snapshots; Android blocks activity stop until registered sessions flush, while the iOS scene-phase bridge starts the shared flush path.
 
 The bounded undo/redo command stack is per active editor session. No text/checklist editor UI, alarm engine, reminder scheduler, widget, Vault UI, backup flow, import flow, monetization integration, or later-phase workflow is implemented here.
+
+
+## Current implementation scope — Phase 1 Step 2
+
+The active implementation and CI scope is **Android and iOS only**. The shared Kotlin Multiplatform module builds only Android and iOS targets; Desktop (Windows, macOS, and Linux) is a future option and is not built, tested, or gated in this step. Desktop persistent notes are out of scope, not a current blocker. ADR 0002 remains Proposed and untouched; no Desktop SQLCipher bridge or commercial integration is selected. The no-plaintext-persistence-fallback rule remains universal.
