@@ -97,16 +97,27 @@ jobs:
             fi
           done
           exit 1
-      - name: Run iOS simulator SQLCipher repository tests (retry transient repository throttling)
+      - name: Resolve SQLCipher XCFramework slices for Kotlin/Native
         shell: bash
         run: |
-          for attempt in 1 2 3; do
-            gradle :shared:iosSimulatorArm64Test && exit 0
-            if [ "$attempt" -lt 3 ]; then
-              echo "Gradle test invocation failed; retrying in $((attempt * 20)) seconds (attempt $attempt/3)."
-              sleep $((attempt * 20))
-            fi
-          done
-          exit 1
+          gradle :shared:fetchSyntheticImportProjectPackages
+          framework="$(find "$HOME" "$GITHUB_WORKSPACE" -type d -name SQLCipher.xcframework -print -quit 2>/dev/null || true)"
+          if [ -z "$framework" ]; then
+            echo "::error::SQLCipher.swift 4.21.0 XCFramework was not found after SwiftPM package resolution."
+            exit 1
+          fi
+          simulator_framework="$(find "$framework" -type d -name SQLCipher.framework -path '*simulator*' -print -quit)"
+          device_framework="$(find "$framework" -type d -name SQLCipher.framework -path '*/ios-arm64/SQLCipher.framework' -print -quit)"
+          if [ -z "$simulator_framework" ] || [ -z "$device_framework" ]; then
+            echo "::error::Expected SQLCipher simulator and ios-arm64 framework slices were not present in $framework."
+            find "$framework" -maxdepth 4 -type d -name SQLCipher.framework -print
+            exit 1
+          fi
+          echo "SQLCIPHER_SIMULATOR_FRAMEWORK_DIR=$(dirname "$simulator_framework")" >> "$GITHUB_ENV"
+          echo "SQLCIPHER_DEVICE_FRAMEWORK_DIR=$(dirname "$device_framework")" >> "$GITHUB_ENV"
+          echo "Resolved SQLCipher simulator framework: $simulator_framework"
+          echo "Resolved SQLCipher device framework: $device_framework"
+      - name: Run iOS simulator SQLCipher repository tests
+        run: gradle :shared:iosSimulatorArm64Test --stacktrace --info
       - name: Build iOS Simulator application
         run: xcodebuild -project apps/ios/VibeSync.xcodeproj -scheme VibeSync -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
