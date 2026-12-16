@@ -2,7 +2,7 @@
 
 **Publisher:** VibeSyncro Technologies Pvt Ltd  
 **Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
-**Security contact:** security@vibesyncro.com
+**Security contact:** admin@vibesyncro.com
 
 > **Development status:** Phase 0 documentation. Version 1.0 is a support-policy placeholder; it does not indicate that an application build has shipped.
 
