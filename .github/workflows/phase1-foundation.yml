@@ -70,7 +70,22 @@ jobs:
           emulator-boot-timeout: 600
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -camera-back none
           disable-animations: true
-          script: gradle :apps:android:connectedDebugAndroidTest
+          script: |
+            set +e
+            gradle :apps:android:connectedDebugAndroidTest --info
+            test_status=$?
+            echo "===== Android instrumentation XML reports ====="
+            find apps/android/build -type f -path '*androidTest-results*' -name '*.xml' -print -exec cat {} \; 2>/dev/null || true
+            exit "$test_status"
+      - name: Upload Android instrumentation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-instrumentation-results-${{ github.run_id }}
+          path: |
+            apps/android/build/outputs/androidTest-results/connected/debug
+            apps/android/build/reports/androidTests/connected/debug
+          if-no-files-found: warn
 
   ios:
     name: iOS SQLCipher and Xcode build
