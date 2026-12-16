@@ -245,12 +245,12 @@ Domain code must not directly import Android, UIKit, Swing, billing SDK, or adve
 | Android Gradle Plugin | 9.4.1 |
 | Gradle | 9.8.1 |
 | Xcode | 27.0 |
-| Android compile / target SDK | 36 |
-| Android min SDK | 23 |
+| Android compile SDK | 37.1 (API 37, minor API level 1) |
+| Android target SDK | 36 |
 | iOS deployment target | 14.0 |
 | Desktop | 64-bit JVM targets; platform minimums follow Compose Multiplatform 1.13.0 |
 
-The KMP compatibility guide lists Kotlin 2.5.0 with Gradle 8.14–9.8.1, AGP 8.8.2–9.4.1, and Xcode 27.0. The scaffold uses the upper supported Gradle/AGP versions and Xcode 27.0. KMP uses the dedicated com.android.kotlin.multiplatform.library plugin for the shared Android target rather than the legacy Android target DSL.
+The KMP compatibility guide lists Kotlin 2.5.0 with Gradle 8.14–9.8.1, AGP 8.8.2–9.4.1, and Xcode 27.0. The scaffold uses the upper supported Gradle/AGP versions and Xcode 27.0. Compose Multiplatform 1.13.0 requires Android compile SDK 37.1 and min SDK 24. KMP uses the dedicated com.android.kotlin.multiplatform.library plugin for the shared Android target rather than the legacy Android target DSL.
 
 ## SQLite, FTS5, and SQLCipher compatibility assessment
 
