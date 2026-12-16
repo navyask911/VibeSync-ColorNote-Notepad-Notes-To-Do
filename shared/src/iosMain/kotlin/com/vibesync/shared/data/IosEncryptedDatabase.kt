@@ -1,6 +1,7 @@
 package com.vibesync.shared.data
 
 import kotlinx.cinterop.ByteVar
+import kotlinx.cinterop.UByteVar
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -113,7 +114,7 @@ private object IosDatabaseKeyStore {
         check(randomStatus == errSecSuccess) { "Secure random key generation failed" }
 
         val keyData = key.usePinned { pinned ->
-            CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret(), key.size.toLong()) ?: error("Unable to create Keychain key data")
+            CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret<UByteVar>(), key.size.toLong()) ?: error("Unable to create Keychain key data")
         }
         val add = dictionary(
             kSecClass to kSecClassGenericPassword,
