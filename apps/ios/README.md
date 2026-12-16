@@ -11,6 +11,6 @@ Prerequisites:
 
 The Xcode project references the supplied branding/ios/Assets.xcassets catalog and uses its AppIcon app icon set. The icon files remain in their canonical branding location; they are not duplicated into this folder.
 
-The SQLCipher.swift 4.22.0 package is linked as the Apple platform encryption dependency. It is not yet called by a production database service. Key management, database initialization, FTS5 runtime verification, and encrypted backup behavior remain implementation gates.
+The SQLCipher.swift 4.21.0 package is linked as the Apple platform encryption dependency. It is not yet called by a production database service. Key management, database initialization, FTS5 runtime verification, and encrypted backup behavior remain implementation gates.
 
 Desktop icon configuration is not part of this project because the design archive did not include a desktop icon export.
