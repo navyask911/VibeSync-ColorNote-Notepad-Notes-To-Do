@@ -3,7 +3,7 @@
 **VibeSync: ColorNote Notepad, Notes & To-Do**  
 **Publisher:** VibeSyncro Technologies Pvt Ltd  
 **Website:** [vibesyncro.com](https://vibesyncro.com)  
-**Contact:** privacy@vibesyncro.com  
+**Contact:** admin@vibesyncro.com  
 **Last updated:** 16 December 2026
 
 > **Policy status:** This is the intended consumer policy for the product being developed. It must be checked against the final app binaries, SDK configuration, and store disclosures before the first public release. It becomes effective when VibeSync is made available to users.
