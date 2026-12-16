@@ -20,9 +20,19 @@ kotlin {
 
     val iosTargets = listOf(iosArm64(), iosSimulatorArm64())
     iosTargets.forEach { target ->
+        target.compilations.getByName("main") {
+            val sqlcipher by cinterops.creating {
+                definitionFile.set(
+                    project.file("src/iosMain/nativeInterop/cinterop/sqlcipher.def")
+                )
+            }
+        }
         target.binaries.framework {
             baseName = "VibeSyncShared"
             isStatic = true
+            // SQLCipher is supplied by the SQLCipher.swift 4.21.0 SwiftPM binary
+            // framework; the cinterop definition links that exact framework product.
+            linkerOpts("-framework", "SQLCipher")
         }
     }
 
