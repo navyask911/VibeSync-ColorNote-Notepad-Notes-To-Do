@@ -326,18 +326,16 @@ class IosEncryptedDatabase private constructor(
 
     fun hasPlaintextSqliteHeader(): Boolean {
         val contents = NSFileManager.defaultManager.contentsAtPath(databasePath) ?: return true
-        val data = contents as CFDataRef
-        if (CFDataGetLength(data).toInt() < 15) return true
-        val bytes = CFDataGetBytePtr(data) ?: return true
-        return bytes.reinterpret<ByteVar>().readBytes(15).decodeToString() == "SQLite format 3"
+        if (contents.length.toInt() < 15) return true
+        val bytes = contents.bytes?.reinterpret<ByteVar>() ?: return true
+        return bytes.readBytes(15).decodeToString() == "SQLite format 3"
     }
 
     fun containsPlaintext(value: String): Boolean {
         val contents = NSFileManager.defaultManager.contentsAtPath(databasePath) ?: return true
-        val data = contents as CFDataRef
-        val length = CFDataGetLength(data).toInt()
-        val bytes = CFDataGetBytePtr(data) ?: return true
-        return bytes.reinterpret<ByteVar>().readBytes(length)
+        val length = contents.length.toInt()
+        val bytes = contents.bytes?.reinterpret<ByteVar>() ?: return true
+        return bytes.readBytes(length)
             .decodeToString(throwOnInvalidSequence = false)
             .contains(value)
     }
