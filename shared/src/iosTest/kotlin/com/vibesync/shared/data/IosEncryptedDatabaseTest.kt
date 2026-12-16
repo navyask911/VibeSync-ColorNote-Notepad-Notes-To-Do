@@ -16,20 +16,27 @@ class IosEncryptedDatabaseTest {
         val databaseName = "vibesync-ios-latency-${Random.Default.nextLong()}.db"
         IosEncryptedDatabase.open(databaseName).close()
 
+        val openAndQueryStartedAt = uptimeNanos()
         val database = IosEncryptedDatabase.open(databaseName)
         try {
             assertTrue(database.cipherVersion().isNotBlank())
-            val queryStartedAt = NSProcessInfo.processInfo.systemUptime
-            NotesRepository(database) {
-                (NSProcessInfo.processInfo.systemUptime * 1000.0).toLong()
-            }.listNotes()
-            val coldBootMs = ((NSProcessInfo.processInfo.systemUptime - queryStartedAt) * 1000.0).toLong()
-            println("IOS_COLD_BOOT_QUERY_MS=$coldBootMs")
-            assertTrue(coldBootMs < 300L, "iOS first repository query after SQLCipher open must be below 300 ms")
+            val queryStartedAt = uptimeNanos()
+            NotesRepository(database) { uptimeNanos() / 1_000_000L }.listNotes()
+            val coldBootQueryNs = uptimeNanos() - queryStartedAt
+            val coldBootOpenAndQueryNs = uptimeNanos() - openAndQueryStartedAt
+            println("IOS_COLD_BOOT_QUERY_NS=$coldBootQueryNs")
+            println("IOS_COLD_BOOT_OPEN_AND_QUERY_NS=$coldBootOpenAndQueryNs")
+            assertTrue(
+                coldBootOpenAndQueryNs < 300_000_000L,
+                "iOS SQLCipher database open/init + first query must be below 300 ms; measured $coldBootOpenAndQueryNs ns"
+            )
         } finally {
             database.close()
         }
     }
+
+    private fun uptimeNanos(): Long =
+        (NSProcessInfo.processInfo.systemUptime * 1_000_000_000.0).toLong()
 
     @Test
     fun keychainBackedSqlcipherDatabasePersistsAndSearchesEncryptedData() {
@@ -63,8 +70,8 @@ class IosEncryptedDatabaseTest {
                 "SQLCipher file must not have the plaintext SQLite header"
             )
             assertFalse(
-                "Note body must not appear in the on-disk SQLCipher file",
-                reopened.containsPlaintext("Confidential content")
+                reopened.containsPlaintext("Confidential content"),
+                "Note body must not appear in the on-disk SQLCipher file"
             )
             val reopenedRepository = NotesRepository(reopened) {
                 (NSProcessInfo.processInfo.systemUptime * 1000.0).toLong()
