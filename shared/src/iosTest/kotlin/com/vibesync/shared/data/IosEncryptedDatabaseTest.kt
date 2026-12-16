@@ -1,21 +1,7 @@
 package com.vibesync.shared.data
 
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.UByteVar
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.usePinned
 import platform.Foundation.NSProcessInfo
-import platform.Foundation.NSMutableDictionary
-import platform.CoreFoundation.CFDataCreate
-import platform.CoreFoundation.kCFAllocatorDefault
-import platform.CoreFoundation.CFDictionaryRef
-import platform.Security.SecItemAdd
-import platform.Security.SecItemDelete
-import platform.Security.kSecAttrAccount
-import platform.Security.kSecAttrService
-import platform.Security.kSecClass
-import platform.Security.kSecClassGenericPassword
-import platform.Security.kSecValueData
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,26 +56,19 @@ class IosEncryptedDatabaseTest {
         }
 
         // Existing encrypted files must not cause a replacement Keychain key to be minted.
-        // Exercise both a missing item and malformed key bytes against the same database.
-        val keyQuery = NSMutableDictionary().apply {
-            setObject("com.vibesyncro.vibesync.database", forKey = kSecAttrService)
-            setObject("sqlcipher-256-bit-key", forKey = kSecAttrAccount)
-            setObject(kSecClassGenericPassword, forKey = kSecClass)
-        }
-        assertEquals(0, SecItemDelete(keyQuery as CFDictionaryRef))
-        assertFailsWith<IllegalStateException> { IosEncryptedDatabase.open(databaseName) }
+        // Exercise both missing and malformed protected material, then restore the original
+        // Keychain item so repeated simulator runs remain deterministic.
+        val originalKey = IosDatabaseKeyStore.readKeyForTest()
+        try {
+            IosDatabaseKeyStore.deleteKeyForTest()
+            assertFailsWith<IllegalStateException> { IosEncryptedDatabase.open(databaseName) }
 
-        val malformedKey = ByteArray(16) { 0x5a }
-        val malformedData = malformedKey.usePinned { pinned ->
-            CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret<UByteVar>(), malformedKey.size.toLong()) ?: error("Unable to create malformed Keychain data")
+            IosDatabaseKeyStore.addKeyForTest(ByteArray(16) { 0x5a })
+            assertFailsWith<IllegalStateException> { IosEncryptedDatabase.open(databaseName) }
+        } finally {
+            runCatching { IosDatabaseKeyStore.deleteKeyForTest() }
+            IosDatabaseKeyStore.addKeyForTest(originalKey)
+            originalKey.fill(0)
         }
-        val invalidKeyQuery = NSMutableDictionary().apply {
-            setObject("com.vibesyncro.vibesync.database", forKey = kSecAttrService)
-            setObject("sqlcipher-256-bit-key", forKey = kSecAttrAccount)
-            setObject(kSecClassGenericPassword, forKey = kSecClass)
-            setObject(malformedData, forKey = kSecValueData)
-        }
-        assertEquals(0, SecItemAdd(invalidKeyQuery as CFDictionaryRef, null))
-        assertFailsWith<IllegalStateException> { IosEncryptedDatabase.open(databaseName) }
     }
 }
