@@ -7,9 +7,9 @@
 ## Phase 1 — Scaffolding and architecture
 
 ### Objectives
-- Establish a maintainable multiplatform foundation for Android, iOS, and Desktop (Windows, macOS, Linux).
+- Establish a maintainable multiplatform foundation for Android and iOS. Desktop is a future option.
 - Approve one UI/runtime strategy and define shared domain, persistence, and platform-service boundaries.
-- Prove SQLCipher AES-256 and FTS5 support on every target before implementing product features.
+- Prove SQLCipher AES-256 and FTS5 support on Android and iOS before implementing product features.
 - Establish the design system, three themes, nine palette tokens, localization framework, and migration discipline.
 
 ### Deliverables
@@ -30,6 +30,12 @@
 - Prove encrypted database creation, reopen, and FTS5 search on each target with a small spike before committing to the storage abstraction.
 - Keep OS services behind interfaces. Do not build fake reminder, widget, billing, or ad controls in the scaffold.
 - Require exact file paths, migration tests, build output, and a list of platform-specific limitations.
+
+
+
+### Current Phase 1 execution scope
+
+Phase 1 Step 2 implements the encrypted local SQLite/FTS5 database and auto-save engine for **Android and iOS only**. Desktop (Windows, macOS, and Linux) is deferred as a future option: no Desktop target is built, tested, or used as a CI gate in this step, and Desktop persistent notes are out of scope. ADR 0002 remains Proposed and untouched. The no-plaintext-persistence-fallback rule applies to every platform and component that exists.
 
 ## Phase 2 — Core notes and organization
 
