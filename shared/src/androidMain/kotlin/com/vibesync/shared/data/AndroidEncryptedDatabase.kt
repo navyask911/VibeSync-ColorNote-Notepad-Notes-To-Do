@@ -41,7 +41,7 @@ object AndroidEncryptedDatabase {
             }
             val keyHook = object : SQLiteDatabaseHook {
                 override fun preKey(connection: SQLiteConnection) {
-                    connection.execute("PRAGMA key = \"x'$keyHex'\"", null, null)
+                    connection.executeForString("PRAGMA key = \"x'$keyHex'\"", null, null)
                 }
 
                 override fun postKey(connection: SQLiteConnection) = Unit
