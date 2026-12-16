@@ -100,7 +100,7 @@ Material changes will be reflected in this document and, where appropriate, comm
 
 ## 11. Contact
 
-Privacy questions and requests: **privacy@vibesyncro.com**  
+Privacy questions and requests: **admin@vibesyncro.com**  
 Publisher: **VibeSyncro Technologies Pvt Ltd**  
 Website: [vibesyncro.com](https://vibesyncro.com)
 
