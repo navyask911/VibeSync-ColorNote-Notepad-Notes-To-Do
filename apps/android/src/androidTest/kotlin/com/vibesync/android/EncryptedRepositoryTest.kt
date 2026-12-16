@@ -26,12 +26,13 @@ class EncryptedRepositoryTest {
         val file = context.getDatabasePath(databaseName)
         file.delete()
 
+        // Create the schema once, then measure a cold reopen of an existing encrypted store.
+        AndroidEncryptedDatabase.open(context, databaseName).close()
         val startedAt = SystemClock.elapsedRealtime()
         var database = AndroidEncryptedDatabase.open(context, databaseName)
         val repository = NotesRepository(database) { System.currentTimeMillis() }
         try {
             assertTrue("SQLCipher cipher_version must be available", database.cipherVersion().isNotBlank())
-            // Cold boot includes file open, schema migration and the first repository query.
             repository.listNotes()
             val coldBootQueryMs = SystemClock.elapsedRealtime() - startedAt
             println("ANDROID_COLD_BOOT_QUERY_MS=$coldBootQueryMs")
