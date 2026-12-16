@@ -36,7 +36,6 @@ kotlin {
         )
     }
 
-    jvm()
 
     sourceSets {
         commonMain.dependencies {
@@ -56,6 +55,7 @@ kotlin {
         }
 
         androidMain.dependencies {
+            implementation(libs.androidx.sqlite)
             implementation(libs.sqlcipher.android)
         }
     }
