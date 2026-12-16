@@ -233,7 +233,7 @@ AndroidX SQLite 2.7.1 and `sqlite-bundled` are test-only dependencies. The share
 |---|---|---|
 | Android | Official Community Edition net.zetetic:sqlcipher-android:4.22.0 AAR; shared repository opens the SQLCipher file using an Android Keystore-wrapped 256-bit key | Runtime instrumentation covers CRUD, FTS5, FK cascades, cold-open timing, encrypted header/content, and reopen |
 | iOS | SQLCipher.swift 4.21.0 SwiftPM package imported into the KMP Apple target; key stored in a device-only Apple Keychain item | Simulator runtime test opens/reopens the encrypted DB, exercises FTS5, checks the file header, and records cold-open timing |
-| Windows / macOS / Linux Desktop (JVM) | No SQLCipher JVM Community Edition driver is selected | Blocked pending an approved native/JVM bridge and distribution/licensing decision |
+| Desktop (future option) | Not implemented in this step | Deferred; no Desktop persistent database target is built or tested |
 
 The current implementation uses the supported Android and Apple SQLCipher integration paths only. Desktop persistence is deferred and is not part of this step's implementation or CI.
 
