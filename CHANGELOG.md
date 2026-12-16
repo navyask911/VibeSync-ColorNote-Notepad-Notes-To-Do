@@ -25,7 +25,7 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 - Added SQLCipher AES-256 local storage using Android Keystore and Apple Keychain protected keys.
 - Added transactional repository CRUD, FTS5 highlighting, foreign-key cascades, cold-open and encryption tests.
 - Added 300 ms debounced atomic editor snapshot autosave, lifecycle flush hooks, and bounded session undo/redo.
-- Desktop persistent notes remain blocked; no plaintext SQLite fallback is permitted.
+- Desktop persistent notes are out of scope for this step; no plaintext SQLite fallback is permitted.
 
 ## [0.1.0] — Docs bootstrap
 
