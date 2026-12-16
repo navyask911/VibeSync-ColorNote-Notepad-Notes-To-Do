@@ -42,11 +42,9 @@ Use the core notes experience for free with one small banner at the bottom of th
 
 **Coming soon.** Store listings will be linked here after the corresponding platform release has passed testing and review.
 
-- Android: [Google Play listing placeholder](#downloads)
-- iOS: [App Store listing placeholder](#downloads)
-- Desktop: [Desktop download placeholder](#downloads)
-
-<a id="downloads"></a>
+- Android: [Google Play listing placeholder](#download-vibesync)
+- iOS: [App Store listing placeholder](#download-vibesync)
+- Desktop: [Desktop download placeholder](#download-vibesync)
 
 ## Premium
 
@@ -72,9 +70,7 @@ The email addresses are placeholders and must be activated before public release
 
 ## app-ads.txt
 
-When the Free AdMob integration is live, publish an app-ads.txt file at the web root:
-
-https://vibesyncro.com/app-ads.txt
+When the Free AdMob integration is live, publish an app-ads.txt file at the web root: [vibesyncro.com/app-ads.txt](https://vibesyncro.com/app-ads.txt)
 
 Example line (replace the placeholder with the actual 16-digit AdMob publisher seller ID from the VibeSync publisher account before deployment):
 
