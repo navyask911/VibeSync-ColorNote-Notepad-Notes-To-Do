@@ -6,10 +6,14 @@ plugins {
 }
 
 kotlin {
-    androidLibrary {
+    android {
         namespace = "com.vibesync.shared"
-        compileSdk = 36
-        minSdk = 23
+        compileSdk {
+            version = release(37) {
+                minorApiLevel = 1
+            }
+        }
+        minSdk = 24
     }
 
     val iosTargets = listOf(iosArm64(), iosSimulatorArm64())
