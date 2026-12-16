@@ -57,6 +57,15 @@ object NotesSchema {
 
     fun migrate(database: SqlDatabase) {
         database.execute("PRAGMA foreign_keys = ON")
+        val currentVersion = database.query("PRAGMA user_version")
+            .firstOrNull()?.long("user_version") ?: 0L
+        check(currentVersion <= VERSION.toLong()) {
+            "Database schema version $currentVersion is newer than supported version $VERSION"
+        }
+        // A current encrypted database needs no DDL on every open. Keeping this fast path
+        // avoids replaying CREATE TABLE/INDEX/FTS statements during cold reopen.
+        if (currentVersion == VERSION.toLong()) return
+
         database.transaction {
             database.execute(
                 """
