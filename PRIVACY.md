@@ -2,7 +2,7 @@
 
 **VibeSync: ColorNote Notepad, Notes & To-Do**  
 **Publisher:** VibeSyncro Technologies Pvt Ltd  
-**Website:** https://vibesyncro.com  
+**Website:** [vibesyncro.com](https://vibesyncro.com)  
 **Contact:** privacy@vibesyncro.com  
 **Last updated:** 16 December 2026
 
@@ -102,6 +102,6 @@ Material changes will be reflected in this document and, where appropriate, comm
 
 Privacy questions and requests: **privacy@vibesyncro.com**  
 Publisher: **VibeSyncro Technologies Pvt Ltd**  
-Website: https://vibesyncro.com
+Website: [vibesyncro.com](https://vibesyncro.com)
 
 The email address is a launch placeholder and must be activated and monitored before public release.
