@@ -53,7 +53,7 @@
       outputPaths = ();
       runOnlyForDeploymentPostprocessing = 0;
       shellPath = /bin/sh;
-      shellScript = "set -e\\ncd \\\"$SRCROOT/../..\\\"\\nif ! command -v gradle >/dev/null 2>&1; then\\n  echo \\\"Gradle 9.8.1 must be installed and available on PATH.\\\"\\n  exit 1\\nfi\\ngradle :shared:embedAndSignAppleFrameworkForXcode\\n";
+      shellScript = "set -e\ncd \"$SRCROOT/../..\"\nif ! command -v gradle >/dev/null 2>&1; then\n  echo \"Gradle 9.8.1 must be installed and available on PATH.\"\n  exit 1\nfi\ngradle :shared:embedAndSignAppleFrameworkForXcode\n";
     };
     A71000000000000000000001 /* Project Debug */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; IPHONEOS_DEPLOYMENT_TARGET = 14.0; SDKROOT = iphoneos;}; name = Debug;};
     A71000000000000000000002 /* Project Release */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; IPHONEOS_DEPLOYMENT_TARGET = 14.0; SDKROOT = iphoneos;}; name = Release;};
