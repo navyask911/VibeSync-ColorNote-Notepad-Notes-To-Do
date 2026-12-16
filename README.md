@@ -135,6 +135,10 @@ The platform and shared directories contain only directory markers at this stage
 | [License](LICENSE) | Proprietary license terms |
 | [Changelog](CHANGELOG.md) | Project changes |
 
+## Branding & Icon Assets
+
+The official icon artwork and platform export inventory are documented in [branding/README.md](branding/README.md). The binary files are pending maintainer manual upload; their exact destinations and SHA-256 verification values are recorded in [branding/INTAKE-MANIFEST.md](branding/INTAKE-MANIFEST.md). No icon assets are wired into build configuration; platform integration is deferred until Phase 1 scaffolding.
+
 ## Licensing
 
 VibeSync is proprietary software owned by **VibeSyncro Technologies Pvt Ltd**. All rights are reserved. Viewing this public repository does not grant permission to use, modify, distribute, or incorporate its contents. See [LICENSE](LICENSE).
