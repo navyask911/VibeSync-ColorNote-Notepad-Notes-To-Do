@@ -4,7 +4,7 @@
 **Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
 **Security contact:** admin@vibesyncro.com
 
-> **Development status:** Phase 0 documentation. Version 1.0 is a support-policy placeholder; it does not indicate that an application build has shipped.
+> **Development status:** Phase 1 Step 2 implementation. Version 1.0 remains a support-policy placeholder; it does not indicate that a production application has shipped.
 
 ## Supported versions
 
@@ -44,12 +44,16 @@ In-scope components include:
 
 The product has no publisher-operated note-storage service in its design. Reports about third-party operating systems or store services should identify the VibeSync behavior that exposes or mishandles data, if any.
 
+## Current platform scope
+
+The active implementation scope is Android and iOS. Desktop is a future option and is not built, tested, or CI-gated in this step. Desktop persistent notes are out of scope.
+
 ## Security design requirements
 
 ### Encryption at rest
 
 - The local relational database is designed to be encrypted with **SQLCipher using AES-256**.
-- SQLCipher must be configured and validated on every supported target; the presence of the library alone is not proof that the database is encrypted.
+- SQLCipher must be configured and validated on the Android and iOS targets; the presence of the library alone is not proof that the database is encrypted.
 - Plaintext fallback is not permitted when encryption initialization fails.
 - Temporary plaintext files, debug database dumps, and sensitive logs are prohibited.
 - Migrations and backups must preserve encryption and must not silently replace an encrypted database with an unencrypted copy.
@@ -61,9 +65,9 @@ The database key must not be hard-coded, committed, logged, or stored beside the
 | Platform | Native protection | Important qualification |
 |---|---|---|
 | Android | Android Keystore | Use hardware-backed key storage when the device supports it; detect and report the actual security level. |
-| iOS / macOS | Apple Keychain; Secure Enclave-backed key operations where supported by the design | Do not claim that every Keychain item is Secure Enclave-backed. |
-| Windows | Windows DPAPI | DPAPI provides OS/user-bound protection; it is not a guarantee of dedicated hardware-backed storage. |
-| Linux | Secret Service / KWallet or another approved native secret store | Availability and protection vary by desktop environment; do not silently fall back to plaintext. |
+| iOS | Apple Keychain; Secure Enclave-backed key operations where supported by the design | Do not claim that every Keychain item is Secure Enclave-backed. |
+
+
 
 If a platform cannot provide the required protected-key behavior, the implementation must define a deliberate secure fallback or disable the affected protected feature with a clear explanation. It must never silently weaken protection.
 
@@ -85,7 +89,7 @@ If a platform cannot provide the required protected-key behavior, the implementa
 
 Before a production release, verify at minimum:
 
-1. SQLCipher is active on all platforms and a raw database inspection does not reveal note content.
+1. SQLCipher is active on Android and iOS and a raw database inspection does not reveal note content.
 2. Key material is protected by the intended platform API and never appears in logs or source control.
 3. Incorrect unlock attempts do not corrupt data or leak secrets.
 4. Database migrations, backup restore, and app upgrades preserve encrypted data.
@@ -99,3 +103,14 @@ Before a production release, verify at minimum:
 Encryption at rest does not protect data while the device is unlocked and the app is displaying it. It also cannot protect a device compromised by malware, a hostile administrator, or physical access to an unlocked session. User-exported files may have different protection depending on the chosen destination and export format.
 
 This policy will be updated as implementation and testing establish the actual supported release versions and platform guarantees.
+
+
+## Phase 1 Step 2 encrypted-database implementation record
+
+The Android database adapter opens only the SQLCipher Community Edition database. It generates a 256-bit random database key and wraps it using an AES-256/GCM key held by Android Keystore; only the wrapped payload and IV are stored in app-private preferences. Missing or invalid protected-key material fails closed.
+
+The iOS adapter calls the SQLCipher.swift 4.21.0 C API imported into the KMP Apple target. Its random 256-bit database key is stored as a device-only generic-password item in Apple Keychain. SQLCipher open/key/version errors fail closed. No ordinary/system SQLite persistence adapter is provided.
+
+The SQLCipher database encrypts its complete on-disk pages, including the FTS5 index and revision blobs. Body and revision bytes are plaintext only while inside the unlocked application process/SQLCipher connection; column names ending in `_cipher` do not imply a second per-column encryption layer. Desktop persistent notes are out of scope in this step; no Desktop persistence implementation is present. Bundled SQLite exists only in in-memory test fixtures and is never an application persistence fallback.
+
+Automated Android and iOS runtime tests verify SQLCipher availability, FTS5 queries, database reopen, encrypted file-header/content checks, foreign-key cascade behavior, and first-query cold-open latency. The CI run and measured latency values must be included in the Phase 1 Step 2 review report; a source-level dependency or successful app build alone is not proof of encryption.

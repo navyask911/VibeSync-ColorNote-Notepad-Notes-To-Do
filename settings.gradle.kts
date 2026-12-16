@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "VibeSync"
-include(":shared", ":apps:android", ":apps:desktop")
+include(":shared", ":apps:android")

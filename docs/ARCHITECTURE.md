@@ -1,6 +1,6 @@
 # VibeSync Architecture
 
-**Status:** Phase 1 Step 1 baseline. Kotlin Multiplatform + Compose Multiplatform is selected; compatibility conditions and the SQLCipher desktop blocker are recorded in [ADR 0001](adr/0001-multiplatform-framework.md).
+**Status:** Phase 1 Step 2 database foundation on the Phase 1 Step 1 KMP/Compose baseline. Kotlin Multiplatform + Compose Multiplatform is selected; compatibility conditions and the SQLCipher desktop blocker are recorded in [ADR 0001](adr/0001-multiplatform-framework.md).
 
 ## Architectural principles
 
@@ -19,7 +19,7 @@
 | App UI and shared logic | **Kotlin Multiplatform + Compose Multiplatform (selected)** | Shared domain and Compose UI; platform-specific entry points and OS adapters |
 | Evaluated alternative | Flutter | Technically viable for the same targets; not selected. See ADR 0001. |
 | Relational persistence | SQLite + SQLCipher + FTS5 | Local relational data, AES-256 encryption at rest, full-text search, explicit migrations |
-| Data access | AndroidX SQLite KMP interfaces + BundledSQLiteDriver for capability probes | FTS5 probe added to shared tests; SQLCipher remains a platform-specific encrypted driver, not interchangeable with ordinary SQLite |
+| Data access | Shared repository over a SQLCipher-only `SqlDatabase` interface | Android and iOS application persistence uses SQLCipher; BundledSQLiteDriver is limited to `:memory:` test fixtures |
 | Key protection | Android Keystore / Apple Keychain / Windows DPAPI / Linux Secret Service or KWallet | No key in source, logs, or plaintext beside the database; report the actual protection level |
 | Reminders and widgets | Native platform adapters | OS-local notifications and home-screen widgets; capability varies by platform |
 | Advertising | AdMob + UMP | Free tier only; NPA default; bottom-feed adaptive banner only |
@@ -65,78 +65,47 @@ The domain layer must not import advertising, billing, or UI framework types. St
 
 ## Local relational schema
 
-All schema objects below belong to the device-local encrypted database. Use foreign keys, explicit migrations, and transactional updates. Timestamps should use UTC epoch milliseconds unless a timezone-aware rule is specifically required.
+All tables are stored inside the device-local SQLCipher database. Schema version is tracked with SQLite \`PRAGMA user_version\`; migrations and multi-table editor writes run in transactions. Timestamps are UTC epoch milliseconds.
 
-### notes
+### \`notes\`
 
-| Column | Purpose |
+| Column | Type / constraint |
 |---|---|
-| id | Integer primary key used by SQLite and FTS5 |
-| note_uuid | Stable UUID for backup/import identity |
-| title | Note title; empty string allowed |
-| body | Text-note body |
-| kind | text or checklist |
-| color_key | One of the nine sticky palette tokens |
-| is_pinned | Pinned state |
-| is_archived | Archive state |
-| trashed_at_ms | Nullable timestamp; non-null means in Trash |
-| created_at_ms | Creation timestamp |
-| updated_at_ms | Last content or metadata update |
-| search_text | Transactionally maintained searchable projection for checklist/tag text where supported |
+| \`id\` | TEXT UUID primary key |
+| \`type\` | TEXT, \`TEXT\` or \`CHECKLIST\` |
+| \`title\` | TEXT, not null, defaults to empty |
+| \`body_cipher\` | BLOB, not null; body bytes remain inside the SQLCipher-encrypted database |
+| \`color_id\` | TEXT, not null |
+| \`is_pinned\`, \`is_locked\` | INTEGER boolean flags |
+| \`status\` | TEXT, \`ACTIVE\`, \`ARCHIVED\`, or \`TRASH\` |
+| \`created_at\`, \`updated_at\` | INTEGER UTC epoch milliseconds |
+| \`deleted_at\` | Nullable INTEGER UTC epoch milliseconds |
 
-### checklist_items
+Index: \`(status, is_pinned, updated_at)\`.
 
-| Column | Purpose |
-|---|---|
-| id | Primary key |
-| item_uuid | Stable UUID for import/export |
-| note_id | Foreign key to notes.id, cascade only when the parent note is permanently deleted |
-| text | Checklist item text |
-| position | User-defined order |
-| is_checked | Completion state |
-| created_at_ms, updated_at_ms | Local timestamps |
-| checked_at_ms | Nullable completion timestamp |
+### Child and organization tables
 
-### reminders
+- \`checklist_items\`: UUID \`id\`; \`note_id\` references \`notes(id) ON DELETE CASCADE\`; \`content\`, \`is_checked\`, \`sort_order\`, and \`updated_at\`.
+- \`reminders\`: UUID \`id\`; \`note_id\` references \`notes(id) ON DELETE CASCADE\`; \`trigger_at\`, \`reminder_type\` (\`ALARM\` or \`PIN\`), nullable \`rrule\`, and \`is_active\`. Step 2 stores reminder records only; it does not implement an alarm or notification engine.
+- \`tags\`: UUID \`tag_id\` primary key and unique, case-insensitive \`name\`.
+- \`note_tags\`: composite primary key \`(note_id, tag_id)\`; both foreign keys cascade on parent deletion.
+- \`local_revisions\`: UUID \`rev_id\`; \`note_id\` references \`notes(id) ON DELETE CASCADE\`; BLOB \`snapshot_cipher\` and \`saved_at\`.
 
-| Column | Purpose |
-|---|---|
-| id | Primary key |
-| note_id | Foreign key to the note |
-| fire_at_utc_ms | Next scheduled instant |
-| timezone_id | Timezone for calendar-based repeat behavior |
-| repeat_rule | Nullable local repeat rule |
-| is_enabled | User enable/disable state |
-| os_notification_id | Identifier used to update/cancel the OS notification |
-| last_fired_at_ms | Nullable delivery record |
+### \`notes_fts\` (FTS5)
 
-### tags
+The FTS5 virtual table indexes \`title\`, the note body, and \`checklist_text\`. It uses \`unicode61 remove_diacritics 2\`. Repository transactions replace the relevant FTS row whenever a note or checklist item changes; permanent note deletion removes the FTS row and relies on foreign-key cascades for child tables. Search executes locally and returns FTS5 snippets with \`<mark>\` highlight delimiters.
 
-id is the primary key; tag_uuid is a stable import/export identifier; name is unique under the product's case/normalization rules; created_at_ms records creation.
-
-### note_tags
-
-Composite primary key (note_id, tag_id) with foreign keys to notes and tags. Deleting a relation must not delete either parent record.
-
-### local_revisions
-
-Store a local snapshot of note content and relevant checklist state, associated with note_id, revision_no, and created_at_ms. This table is the basis for Premium's **90-day** local version history. Revision creation and retention cleanup must be transactional. Revisions are not uploaded or synced.
-
-### notes_fts (FTS5)
-
-Use an FTS5 virtual table with an external-content or content projection strategy for note title, body, and the maintained searchable text. Its row identifier must match notes.id. Insert, update, and delete triggers (or equivalent repository transactions) must keep the index consistent. Rebuild and integrity-check procedures are required for migrations and recovery.
+**Encryption boundary:** SQLCipher encrypts database pages, including the notes table, FTS index, and revision blobs. \`body_cipher\` and \`snapshot_cipher\` are BLOB column names, not a claim that these payloads are independently encrypted before SQLCipher; neither is written to an ordinary SQLite persistence file. Searchable body text exists in the FTS projection only inside the unlocked SQLCipher database.
 
 ~~~sql
 CREATE VIRTUAL TABLE notes_fts USING fts5(
+  note_id UNINDEXED,
   title,
   body,
-  search_text,
-  content='notes',
-  content_rowid='id'
+  checklist_text,
+  tokenize = 'unicode61 remove_diacritics 2'
 );
 ~~~
-
-The exact trigger SQL and FTS5 tokenizer are implementation decisions; include tests for Unicode, punctuation, diacritics, and 52-language search behavior. Checklist item text must be reflected in the searchable projection or an explicitly tested companion index.
 
 ## Save and retention behavior
 
@@ -256,27 +225,28 @@ The KMP compatibility guide lists Kotlin 2.5.0 with Gradle 8.14–9.8.1, AGP 8.8
 
 ### Ordinary SQLite / FTS5 capability
 
-The project depends on AndroidX SQLite 2.7.1 and sqlite-bundled. Google's KMP driver matrix documents BundledSQLiteDriver for Android, iOS, Mac, Linux, and JVM Desktop. A common test creates an FTS5 virtual table, inserts a document, and performs a MATCH query. This tests the bundled SQLite FTS5 capability; it does not prove that the same database is encrypted.
+AndroidX SQLite 2.7.1 and `sqlite-bundled` are test-only dependencies. The shared test fixture opens only `:memory:`; it is never used by Android/iOS application persistence. The production database abstraction has no ordinary SQLite implementation.
 
 ### SQLCipher encrypted database
 
 | Platform | Configured integration | Verification state |
 |---|---|---|
-| Android | Official Community Edition net.zetetic:sqlcipher-android:4.22.0 AAR; instrumentation smoke test creates an encrypted database and exercises FTS5 | Test is in the scaffold; CI result pending |
-| iOS | Official SQLCipher.swift Swift Package at 4.21.0 (latest stable Swift package tag observed) | Package/project build is pending CI; encrypted runtime test still required |
-| Windows / macOS / Linux Desktop (JVM) | No SQLCipher JVM Community Edition driver is selected | Blocked pending an approved native/JVM bridge and distribution/licensing decision |
+| Android | Official Community Edition net.zetetic:sqlcipher-android:4.22.0 AAR; shared repository opens the SQLCipher file using an Android Keystore-wrapped 256-bit key | Runtime instrumentation covers CRUD, FTS5, FK cascades, cold-open timing, encrypted header/content, and reopen |
+| iOS | SQLCipher.swift 4.21.0 SwiftPM package imported into the KMP Apple target; key stored in a device-only Apple Keychain item | Simulator runtime test opens/reopens the encrypted DB, exercises FTS5, checks the file header, and records cold-open timing |
+| Desktop (future option) | Not implemented in this step | Deferred; no Desktop persistent database target is built or tested |
 
-SQLCipher's official integration matrix lists Android Community Edition and Apple Community Edition integrations. It documents native Windows C/C++ and Linux shared/static library integration paths, while the Java JDBC integration is marked Enterprise Only. A Compose Desktop JVM process therefore needs a supported native bridge or an approved Enterprise JDBC license; the current scaffold does not claim that a Community Edition JVM adapter is available.
+The current implementation uses the supported Android and Apple SQLCipher integration paths only. Desktop persistence is deferred and is not part of this step's implementation or CI.
 
 SQLCipher 4.22.0 is the selected evaluation baseline. SQLCipher 5.0.0-rc.1 is a release candidate and is not used in this scaffold. Actual FTS5 availability must be verified inside each SQLCipher binary with the platform smoke tests; a build flag in upstream source is not proof that a packaged binary includes FTS5.
 
 ### Data safety gate
 
-- The current shared FTS5 tests use an in-memory database only; no note data is persisted unencrypted.
-- SQLCipher Android is a testable dependency and the app module dependency only; the production repository/database implementation is not yet created.
-- The iOS package is configured as a native dependency; the encrypted database service/key lifecycle is not implemented yet.
-- Desktop note persistence must not use plain SQLite as a fallback. Do not implement persistent notes on Desktop until the SQLCipher bridge and key lifecycle are approved and tested.
-- Android Keystore, Apple Keychain, Windows DPAPI, and Linux secret-store adapters remain follow-up implementation work after the database compatibility gate.
+- BundledSQLiteDriver is used only by test fixtures that open `:memory:`; it is not a production driver or fallback.
+- Android persistence uses SQLCipher and a random 256-bit database key wrapped with AES/GCM by Android Keystore. Missing Keystore keys or invalid wrapped payloads fail closed.
+- iOS persistence calls the SQLCipher.swift C API through Kotlin SwiftPM import and stores the 256-bit database key in a device-only Keychain item. SQLCipher initialization or key errors fail closed.
+- Android and iOS runtime tests inspect the encrypted file header/content, reopen the database, and measure cold-open query latency.
+- Desktop persistent notes are out of scope for this step. No Desktop target, persistence gate, bridge, JDBC driver, or plaintext fallback is built or tested.
+- Windows DPAPI and Linux secure-secret adapters are not implemented in this step.
 
 ## Design tokens and localization foundation
 
@@ -289,3 +259,15 @@ LanguageCatalog contains 52 unique BCP-47 tags. The selector switches language s
 - Android's build task copies only the supplied mipmap density PNGs from branding/android into generated resource directories. The adaptive foreground is not used because its matching background is still needed from design.
 - The iOS Xcode project references branding/ios/Assets.xcassets and selects AppIcon as the app icon asset.
 - Desktop icon settings are intentionally absent until Windows .ico, macOS .icns/iconset, and Linux PNG exports are provided.
+
+
+## Phase 1 Step 2 implementation boundary
+
+The Step 2 shared repository supports local note, checklist-item, reminder-record, tag, tag-relation, and revision CRUD. It exposes invalidation-backed Kotlin Flows and FTS5 highlight snippets. Autosave coalesces editor snapshots for 300 ms and commits note/checklist/FTS replacement in one transaction. Screen-exit and app-background hooks explicitly flush pending snapshots; Android blocks activity stop until registered sessions flush, while the iOS scene-phase bridge starts the shared flush path.
+
+The bounded undo/redo command stack is per active editor session. No text/checklist editor UI, alarm engine, reminder scheduler, widget, Vault UI, backup flow, import flow, monetization integration, or later-phase workflow is implemented here.
+
+
+## Current implementation scope — Phase 1 Step 2
+
+The active implementation and CI scope is **Android and iOS only**. The shared Kotlin Multiplatform module builds only Android and iOS targets; Desktop (Windows, macOS, and Linux) is a future option and is not built, tested, or gated in this step. Desktop persistent notes are out of scope, not a current blocker. ADR 0002 remains Proposed and untouched; no Desktop SQLCipher bridge or commercial integration is selected. The no-plaintext-persistence-fallback rule remains universal.

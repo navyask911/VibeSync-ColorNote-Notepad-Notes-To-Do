@@ -3,13 +3,13 @@
 **Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
 **Publisher:** VibeSyncro Technologies Pvt Ltd  
 **Positioning:** Useful by design. Private by principle.  
-**Status:** Phase 0 target specification; implementation has not started.
+**Status:** Phase 1 Step 2 database foundation is implemented; the user-facing editor and organization workflows remain unimplemented.
 
 > **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF referenced in the task were not available in the accessible files. This document organizes the requirements in the task brief into Sections A–D. It is not a verbatim transcription of the PDF's original Sections A–D, and the Free/Premium matrix must be reconciled against PDF page 7 before store listing or implementation sign-off.
 
 ## Product promise
 
-VibeSync is a local-first notes and checklist product for Android, iOS, and Desktop (Windows, macOS, Linux). Notes, checklists, tags, reminders, revisions, and working backups are stored on the user's device. No account is required. The product does not include app analytics or usage telemetry. Free-tier advertising is separately disclosed and must remain isolated from note content.
+VibeSync is a local-first notes and checklist product for Android and iOS. Desktop is a future option and is deferred from the current implementation scope. Notes, checklists, tags, reminders, revisions, and working backups are stored on the user's device. No account is required. The product does not include app analytics or usage telemetry. Free-tier advertising is separately disclosed and must remain isolated from note content.
 
 ## Section A — Notes and checklist editors
 

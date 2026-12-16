@@ -8,34 +8,17 @@ on:
   pull_request:
     branches:
       - main
+  # Manual dispatch keeps the iOS validation job available for a later pass.
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: phase1-foundation-${{ github.event.pull_request.number || github.ref }}
+  group: phase1-foundation-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  shared-and-desktop:
-    name: Shared tests and Desktop compile
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.8.1'
-      - name: Run shared unit tests and Desktop compile
-        run: gradle :shared:jvmTest :apps:desktop:compileKotlin
-
   android:
     name: Android assemble and SQLCipher instrumentation
     runs-on: ubuntu-latest
@@ -52,20 +35,60 @@ jobs:
         uses: android-actions/setup-android@v4
       - name: Install Android API 37 platform (minor API 37.1)
         run: sdkmanager --install "platforms;android-37.1"
-      - name: Assemble debug APK
-        run: gradle :apps:android:assembleDebug
-      - name: Run Android SQLCipher and FTS5 smoke test
+      - name: Assemble debug APK (retry transient repository throttling)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            gradle :apps:android:assembleDebug && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle dependency resolution failed; retrying in $((attempt * 20)) seconds (attempt $attempt/3)."
+              sleep $((attempt * 20))
+            fi
+          done
+          exit 1
+      - name: Enable and verify KVM hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo modprobe kvm || true
+          sudo modprobe kvm_intel || sudo modprobe kvm_amd || true
+          if [ -e /dev/kvm ]; then
+            sudo chmod 0666 /dev/kvm
+          fi
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            ls -l /dev/kvm || true
+            echo "::error::GitHub-hosted runner does not expose a usable /dev/kvm after permission setup; refusing slow TCG emulator execution."
+            exit 1
+          fi
+      - name: Run Android SQLCipher and FTS5 repository tests on headless ATD
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
-          api-level: 35
-          arch: x86_64
-          emulator-boot-timeout: 900
-          script: gradle :apps:android:connectedDebugAndroidTest
+          api-level: 30
+          target: aosp_atd
+          arch: x86
+          channel: canary
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          disable-animations: true
+          script: |
+            gradle :apps:android:connectedDebugAndroidTest --info; test_status=$?; echo "===== Android cold-boot latency log ====="; adb logcat -d -s VibeSyncLatency:I '*:S' || true; echo "===== Android instrumentation XML reports ====="; find apps/android/build -type f -path '*androidTest-results*' -name '*.xml' -print -exec cat {} \; 2>/dev/null || true; exit "$test_status"
+      - name: Upload Android instrumentation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-instrumentation-results-${{ github.run_id }}
+          path: |
+            apps/android/build/outputs/androidTest-results/connected/debug
+            apps/android/build/reports/androidTests/connected/debug
+          if-no-files-found: warn
 
   ios:
-    name: iOS Xcode host and shared framework build
+    # iOS verification is deferred pending macOS runner availability.
+    # Run this job manually with workflow_dispatch when iOS validation resumes.
+    if: github.event_name == 'workflow_dispatch'
+    name: iOS SQLCipher and Xcode build
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,6 +101,79 @@ jobs:
           gradle-version: '9.8.1'
       - name: Show Xcode toolchain
         run: xcodebuild -version
-      - name: Build iOS Simulator application
-        # Match the configured iosSimulatorArm64 KMP target; do not ask Compose resource sync to resolve x86_64.
-        run: xcodebuild -project apps/ios/VibeSync.xcodeproj -scheme VibeSync -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+      - name: Lint Xcode project property list before SwiftPM integration
+        run: plutil -lint apps/ios/VibeSync.xcodeproj/project.pbxproj
+      - name: Integrate SQLCipher SwiftPM import into Xcode host (retry transient repository throttling)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            XCODEPROJ_PATH=apps/ios/VibeSync.xcodeproj gradle :shared:integrateLinkagePackage && exit 0
+            if [ "$attempt" -lt 3 ]; then
+              echo "Gradle dependency resolution failed; retrying in $((attempt * 20)) seconds (attempt $attempt/3)."
+              sleep $((attempt * 20))
+            fi
+          done
+          exit 1
+      - name: Resolve SQLCipher XCFramework slices for Kotlin/Native
+        shell: bash
+        run: |
+          gradle :shared:fetchSyntheticImportProjectPackages
+          framework="$(find "$HOME" "$GITHUB_WORKSPACE" -type d -name SQLCipher.xcframework -print -quit 2>/dev/null || true)"
+          if [ -z "$framework" ]; then
+            echo "::error::SQLCipher.swift 4.21.0 XCFramework was not found after SwiftPM package resolution."
+            exit 1
+          fi
+          simulator_framework="$(find "$framework" -type d -name SQLCipher.framework -path '*simulator*' -print -quit)"
+          device_framework="$(find "$framework" -type d -name SQLCipher.framework -path '*/ios-arm64/SQLCipher.framework' -print -quit)"
+          if [ -z "$simulator_framework" ] || [ -z "$device_framework" ]; then
+            echo "::error::Expected SQLCipher simulator and ios-arm64 framework slices were not present in $framework."
+            find "$framework" -maxdepth 4 -type d -name SQLCipher.framework -print
+            exit 1
+          fi
+          echo "SQLCIPHER_SIMULATOR_FRAMEWORK_DIR=$(dirname "$simulator_framework")" >> "$GITHUB_ENV"
+          echo "SQLCIPHER_DEVICE_FRAMEWORK_DIR=$(dirname "$device_framework")" >> "$GITHUB_ENV"
+          echo "Resolved SQLCipher simulator framework: $simulator_framework"
+          echo "Resolved SQLCipher device framework: $device_framework"
+      - name: Select and boot iPhone Simulator for iOS tests
+        shell: bash
+        run: |
+          device_id="$(xcrun simctl list devices available --json | python3 -c 'import json,sys; data=json.load(sys.stdin); devices=[d for runtime,items in data["devices"].items() if runtime.startswith("com.apple.CoreSimulator.SimRuntime.iOS") for d in items if d.get("isAvailable") and "iPhone" in d["name"]]; chosen=next((d for d in devices if d.get("state")=="Booted"), devices[0] if devices else None); print(chosen["udid"] if chosen else "")')"
+          if [ -z "$device_id" ]; then
+            echo "::error::No available iPhone iOS Simulator device was found."
+            exit 1
+          fi
+          xcrun simctl boot "$device_id" 2>/dev/null || true
+          open -a Simulator --args -CurrentDeviceUDID "$device_id"
+          xcrun simctl bootstatus "$device_id" -b
+          echo "IOS_SIMULATOR_UDID=$device_id" >> "$GITHUB_ENV"
+          echo "Hosted XCTest simulator is booted and active: $device_id"
+      - name: Run iOS Keychain-unavailable refusal tests in bare Kotlin/Native runner
+        run: gradle :shared:iosSimulatorArm64Test --stacktrace --info
+      - name: Build ad-hoc signed iOS Simulator host app
+        run: |
+          xcodebuild build \
+            -project apps/ios/VibeSync.xcodeproj \
+            -scheme VibeSync \
+            -destination "platform=iOS Simulator,id=${IOS_SIMULATOR_UDID}" \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-
+      - name: Run hosted iOS SQLCipher XCTest bundle
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project apps/ios/VibeSync.xcodeproj \
+            -scheme VibeSync \
+            -destination "platform=iOS Simulator,id=${IOS_SIMULATOR_UDID}" \
+            -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/VibeSyncTests.xcresult" \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+            | tee "$RUNNER_TEMP/xcodebuild-test.log"
+      - name: Upload hosted XCTest result bundle and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-hosted-xctest-results-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/VibeSyncTests.xcresult
+            ${{ runner.temp }}/xcodebuild-test.log
+          if-no-files-found: warn

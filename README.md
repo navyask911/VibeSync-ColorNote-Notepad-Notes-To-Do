@@ -2,16 +2,16 @@
 
 **Useful by design. Private by principle.**
 
-VibeSync is a planned local-first notes and checklist workspace for Android, iOS, and Desktop (Windows, macOS, and Linux). Its product promise is simple: keep personal notes on the device, make everyday organization useful, and keep advertising separate from the act of writing.
+VibeSync is a planned local-first notes and checklist workspace for Android and iOS. Desktop is a future option. Its product promise is simple: keep personal notes on the device, make everyday organization useful, and keep advertising separate from the act of writing.
 
 **Publisher:** VibeSyncro Technologies Pvt Ltd · [vibesyncro.com](https://vibesyncro.com)
 
-[![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20Desktop-4169e1)](#platforms)
+[![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-4169e1)](#platforms)
 [![Architecture](https://img.shields.io/badge/architecture-100%25%20Local--First-228b22)](#zero-cloud-zero-telemetry)
 [![Telemetry](https://img.shields.io/badge/app%20telemetry-zero-228b22)](#zero-cloud-zero-telemetry)
 [![License](https://img.shields.io/badge/license-proprietary-lightgrey)](LICENSE)
 
-> **Status: Early development (Phase 1 — Step 1 scaffolding).** The multiplatform project shells, shared UI foundation, typed design tokens, language selector, and initial database capability tests are in place. Product workflows remain unimplemented.
+> **Status: Early development (Phase 1 — Step 2 database foundation).** Android and iOS SQLCipher-backed local database adapters, schema migrations, repositories, FTS5 search, 300 ms autosave, lifecycle flush hooks, and editor-session undo/redo infrastructure are implemented. User-facing editor workflows remain deferred.
 
 ## Product at a glance
 
@@ -53,7 +53,7 @@ VibeSync is a planned local-first notes and checklist workspace for Android, iOS
 |---|---|---|
 | Android | Phone and tablet | Android Keystore, local notifications/widgets, Play Billing, AdMob + UMP |
 | iOS | iPhone and iPad | Keychain, local notifications/widgets, StoreKit 2, AdMob + UMP |
-| Desktop | Windows, macOS, Linux | DPAPI / Keychain / native Linux secret store; desktop reminder and widget capabilities depend on OS support |
+| Desktop | Future option; deferred | Not built, tested, or CI-gated in the current phase |
 
 ## Architecture overview
 
@@ -114,7 +114,7 @@ These are release requirements, not claims of already-verified runtime behavior.
     └── workflows/
 ~~~
 
-The `apps/` and `shared/` directories now contain Phase 1 Step 1 scaffolding. Feature implementation is deliberately deferred to later roadmap phases.
+The Android and iOS application shells and shared module contain Phase 1 scaffolding. Desktop is retained as a future option but is not an active build or test target. Feature workflows are implemented only as specified by the active roadmap step.
 
 ## Roadmap
 

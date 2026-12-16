@@ -4,9 +4,16 @@ import VibeSyncShared
 
 @main
 struct VibeSyncApp: App {
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some Scene {
         WindowGroup {
             SharedVibeSyncView().ignoresSafeArea()
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .background || phase == .inactive {
+                AutoSaveLifecycleKt.flushAutosavesFromNativeLifecycle()
+            }
         }
     }
 }
