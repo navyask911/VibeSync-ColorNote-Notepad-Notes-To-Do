@@ -13,14 +13,38 @@ import com.vibesync.shared.data.SqlValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.security.KeyStore
-import org.junit.Assert.assertThrows
 
 @RunWith(AndroidJUnit4::class)
 class EncryptedRepositoryTest {
+    @Test
+    fun coldExistingDatabaseReopenAndFirstQueryUnder300Ms() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "step2-latency-${System.currentTimeMillis()}.db"
+        val file = context.getDatabasePath(databaseName)
+        file.delete()
+
+        AndroidEncryptedDatabase.open(context, databaseName).close()
+        val startedAt = SystemClock.elapsedRealtime()
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        try {
+            assertTrue("SQLCipher cipher_version must be available", database.cipherVersion().isNotBlank())
+            NotesRepository(database) { System.currentTimeMillis() }.listNotes()
+            val coldBootQueryMs = SystemClock.elapsedRealtime() - startedAt
+            println("ANDROID_COLD_BOOT_QUERY_MS=$coldBootQueryMs")
+            assertTrue("Cold SQLCipher open + first query must stay below 300 ms", coldBootQueryMs < 300L)
+        } finally {
+            database.close()
+            file.delete()
+            File(file.path + "-wal").delete()
+            File(file.path + "-shm").delete()
+        }
+    }
+
     @Test
     fun persistentCrudFtsCascadeAndEncryptionAtRest() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -28,18 +52,10 @@ class EncryptedRepositoryTest {
         val file = context.getDatabasePath(databaseName)
         file.delete()
 
-        // Create the schema once, then measure a cold reopen of an existing encrypted store.
-        AndroidEncryptedDatabase.open(context, databaseName).close()
-        val startedAt = SystemClock.elapsedRealtime()
         var database = AndroidEncryptedDatabase.open(context, databaseName)
         val repository = NotesRepository(database) { System.currentTimeMillis() }
         try {
             assertTrue("SQLCipher cipher_version must be available", database.cipherVersion().isNotBlank())
-            repository.listNotes()
-            val coldBootQueryMs = SystemClock.elapsedRealtime() - startedAt
-            println("ANDROID_COLD_BOOT_QUERY_MS=$coldBootQueryMs")
-            assertTrue("Cold SQLCipher open + first query must stay below 300 ms", coldBootQueryMs < 300L)
-
             val note = repository.createNote(NoteType.CHECKLIST, "Private grocery", "Sensitive note phrase")
             repository.upsertChecklistItem(
                 ChecklistItem("item-test", note.id, "Fresh basil", false, 0, System.currentTimeMillis())
@@ -87,19 +103,33 @@ class EncryptedRepositoryTest {
                 "SELECT COUNT(*) AS count FROM note_tags WHERE note_id = ?",
                 listOf(SqlValue.Text(note.id))
             ).single().long("count"))
+        } finally {
+            runCatching { database.close() }
+            file.delete()
+            File(file.path + "-wal").delete()
+            File(file.path + "-shm").delete()
+        }
+    }
 
-            // Existing encrypted files must fail closed if the wrapped key record is missing
-            // or inconsistent. Restore the original preference after each negative check.
-            database.close()
-            val preferences = context.getSharedPreferences(
-                "vibesync.protected.database.key",
-                android.content.Context.MODE_PRIVATE
-            )
-            val originalWrappedKey = preferences.getString("wrapped_key", null)
-                ?: error("Expected a wrapped database key after initial open")
+    @Test
+    fun existingEncryptedDatabaseFailsClosedWhenWrappedKeyIsMissingOrMalformed() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "step2-fail-closed-${System.currentTimeMillis()}.db"
+        val file = context.getDatabasePath(databaseName)
+        file.delete()
+
+        AndroidEncryptedDatabase.open(context, databaseName).close()
+        val preferences = context.getSharedPreferences(
+            "vibesync.protected.database.key",
+            android.content.Context.MODE_PRIVATE
+        )
+        val originalWrappedKey = preferences.getString("wrapped_key", null)
+            ?: error("Expected a wrapped database key after initial open")
+
+        try {
+            assertTrue(preferences.edit().remove("wrapped_key").commit())
             assertThrows(IllegalStateException::class.java) {
-                preferences.edit().remove("wrapped_key").commit()
-                AndroidEncryptedDatabase.open(context, databaseName)
+                AndroidEncryptedDatabase.open(context, databaseName).close()
             }
             assertTrue("Existing Android Keystore alias must not be replaced", KeyStore.getInstance("AndroidKeyStore").run {
                 load(null)
@@ -109,14 +139,17 @@ class EncryptedRepositoryTest {
                 "Fail-closed database must remain encrypted",
                 file.readBytes().copyOfRange(0, 15).contentEquals("SQLite format 3".toByteArray())
             )
-            preferences.edit().putString("wrapped_key", originalWrappedKey).commit()
+
+            assertTrue(preferences.edit().putString("wrapped_key", "AA==").commit())
             assertThrows(IllegalStateException::class.java) {
-                preferences.edit().putString("wrapped_key", "AA==").commit()
-                AndroidEncryptedDatabase.open(context, databaseName)
+                AndroidEncryptedDatabase.open(context, databaseName).close()
             }
-            preferences.edit().putString("wrapped_key", originalWrappedKey).commit()
+            assertFalse(
+                "Malformed protected key must not trigger plaintext persistence",
+                file.readBytes().copyOfRange(0, 15).contentEquals("SQLite format 3".toByteArray())
+            )
         } finally {
-            runCatching { database.close() }
+            preferences.edit().putString("wrapped_key", originalWrappedKey).commit()
             file.delete()
             File(file.path + "-wal").delete()
             File(file.path + "-shm").delete()
