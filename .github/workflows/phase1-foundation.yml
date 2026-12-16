@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: phase1-foundation-${{ github.event.pull_request.number || github.ref }}
+  group: phase1-foundation-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -44,23 +44,24 @@ jobs:
             fi
           done
           exit 1
-      - name: Run Android SQLCipher and FTS5 repository tests
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 35
-          arch: x86_64
-          emulator-boot-timeout: 900
-          script: |
-            for attempt in 1 2 3; do
-              gradle :apps:android:connectedDebugAndroidTest && exit 0
-              if [ "$attempt" -lt 3 ]; then
-                echo "Gradle instrumentation invocation failed; retrying in $((attempt * 20)) seconds (attempt $attempt/3)."
-                sleep $((attempt * 20))
-              fi
-            done
+      - name: Verify hardware virtualization is available
+        run: |
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "::error::GitHub-hosted runner has no usable /dev/kvm; refusing slow TCG emulator execution."
             exit 1
+          fi
+      - name: Run Android SQLCipher and FTS5 repository tests on headless ATD
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: aosp_atd
+          arch: x86
+          channel: canary
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -camera-back none
+          disable-animations: true
+          script: gradle :apps:android:connectedDebugAndroidTest
 
   ios:
     name: iOS SQLCipher and Xcode build
