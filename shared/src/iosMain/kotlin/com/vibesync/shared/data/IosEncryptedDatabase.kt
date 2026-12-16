@@ -19,17 +19,23 @@ import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.set
 import kotlinx.cinterop.value
 import platform.CoreFoundation.CFDataCreate
+import platform.CoreFoundation.CFDictionaryCreateMutable
+import platform.CoreFoundation.CFDictionarySetValue
+import platform.CoreFoundation.CFMutableDictionaryRef
+import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFStringCreateWithCString
 import platform.CoreFoundation.CFDataGetBytePtr
 import platform.CoreFoundation.CFDataGetLength
 import platform.CoreFoundation.CFDataRef
 import platform.CoreFoundation.kCFAllocatorDefault
 import platform.CoreFoundation.CFDictionaryRef
 import platform.CoreFoundation.CFTypeRefVar
+import platform.CoreFoundation.kCFBooleanTrue
+import platform.CoreFoundation.kCFStringEncodingUTF8
+import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
+import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
-import platform.Foundation.NSDictionary
-import platform.Foundation.NSMutableDictionary
-import platform.Foundation.NSCopyingProtocol
 import platform.Foundation.NSLibraryDirectory
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
 import platform.Foundation.NSUserDomainMask
@@ -88,24 +94,27 @@ private const val KEYCHAIN_ACCOUNT = "sqlcipher-256-bit-key"
 @OptIn(ExperimentalForeignApi::class)
 internal object IosDatabaseKeyStore {
     fun loadOrCreate(databaseExists: Boolean): ByteArray {
-        val query = dictionary(
-            kSecClass to kSecClassGenericPassword,
-            kSecAttrService to KEYCHAIN_SERVICE,
-            kSecAttrAccount to KEYCHAIN_ACCOUNT,
-            kSecReturnData to true,
-            kSecMatchLimit to kSecMatchLimitOne
-        )
-
-        memScoped {
-            val result = alloc<CFTypeRefVar>()
-            val status = SecItemCopyMatching(query as CFDictionaryRef, result.ptr)
-            if (status == errSecSuccess) {
-                val data = result.value as? CFDataRef ?: error("Keychain returned invalid key data")
-                check(CFDataGetLength(data).toInt() == 32) { "Stored database key is not 256 bits" }
-                return CFDataGetBytePtr(data)!!.reinterpret<ByteVar>().readBytes(32)
+        val query = keychainQuery(includeReturnData = true)
+        try {
+            memScoped {
+                val result = alloc<CFTypeRefVar>()
+                val status = SecItemCopyMatching(query as CFDictionaryRef, result.ptr)
+                if (status == errSecSuccess) {
+                    val data = result.value as? CFDataRef ?: error("Keychain returned invalid key data")
+                    try {
+                        check(CFDataGetLength(data).toInt() == 32) { "Stored database key is not 256 bits" }
+                        return CFDataGetBytePtr(data)!!.reinterpret<ByteVar>().readBytes(32)
+                    } finally {
+                        CFRelease(data)
+                    }
+                }
+                check(status == errSecItemNotFound) { "Keychain read failed with status $status" }
+                check(!databaseExists) {
+                    "Encrypted database exists but its Keychain key is missing; refusing key replacement"
+                }
             }
-            check(status == errSecItemNotFound) { "Keychain read failed with status $status" }
-            check(!databaseExists) { "Encrypted database exists but its Keychain key is missing; refusing key replacement" }
+        } finally {
+            CFRelease(query)
         }
 
         val key = ByteArray(32)
@@ -115,16 +124,19 @@ internal object IosDatabaseKeyStore {
         check(randomStatus == errSecSuccess) { "Secure random key generation failed" }
 
         val keyData = key.usePinned { pinned ->
-            CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret<UByteVar>(), key.size.toLong()) ?: error("Unable to create Keychain key data")
+            CFDataCreate(
+                kCFAllocatorDefault,
+                pinned.addressOf(0).reinterpret<UByteVar>(),
+                key.size.toLong()
+            ) ?: error("Unable to create Keychain key data")
         }
-        val add = dictionary(
-            kSecClass to kSecClassGenericPassword,
-            kSecAttrService to KEYCHAIN_SERVICE,
-            kSecAttrAccount to KEYCHAIN_ACCOUNT,
-            kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-            kSecValueData to keyData
-        )
-        val addStatus = SecItemAdd(add as CFDictionaryRef, null)
+        val add = keychainQuery(includeReturnData = false, keyData = keyData, includeAccessibility = true)
+        CFRelease(keyData)
+        val addStatus = try {
+            SecItemAdd(add as CFDictionaryRef, null)
+        } finally {
+            CFRelease(add)
+        }
         if (addStatus == errSecDuplicateItem) {
             key.fill(0)
             return loadOrCreate(databaseExists)
@@ -136,58 +148,107 @@ internal object IosDatabaseKeyStore {
         return key
     }
 
-
     internal fun readKeyForTest(): ByteArray {
-        val query = dictionary(
-            kSecClass to kSecClassGenericPassword,
-            kSecAttrService to KEYCHAIN_SERVICE,
-            kSecAttrAccount to KEYCHAIN_ACCOUNT,
-            kSecReturnData to true,
-            kSecMatchLimit to kSecMatchLimitOne
-        )
-        memScoped {
-            val result = alloc<CFTypeRefVar>()
-            check(SecItemCopyMatching(query as CFDictionaryRef, result.ptr) == errSecSuccess) {
-                "Unable to read test Keychain key"
+        val query = keychainQuery(includeReturnData = true)
+        try {
+            memScoped {
+                val result = alloc<CFTypeRefVar>()
+                check(SecItemCopyMatching(query as CFDictionaryRef, result.ptr) == errSecSuccess) {
+                    "Unable to read test Keychain key"
+                }
+                val data = result.value as? CFDataRef ?: error("Keychain returned invalid test key data")
+                try {
+                    val length = CFDataGetLength(data).toInt()
+                    return CFDataGetBytePtr(data)!!.reinterpret<ByteVar>().readBytes(length)
+                } finally {
+                    CFRelease(data)
+                }
             }
-            val data = result.value as? CFDataRef ?: error("Keychain returned invalid test key data")
-            val length = CFDataGetLength(data).toInt()
-            return CFDataGetBytePtr(data)!!.reinterpret<ByteVar>().readBytes(length)
+        } finally {
+            CFRelease(query)
         }
     }
 
     internal fun deleteKeyForTest() {
-        val query = dictionary(
-            kSecClass to kSecClassGenericPassword,
-            kSecAttrService to KEYCHAIN_SERVICE,
-            kSecAttrAccount to KEYCHAIN_ACCOUNT
-        )
-        check(SecItemDelete(query as CFDictionaryRef) == errSecSuccess) {
-            "Unable to delete test Keychain key"
+        val query = keychainQuery(includeReturnData = false)
+        try {
+            check(SecItemDelete(query as CFDictionaryRef) == errSecSuccess) {
+                "Unable to delete test Keychain key"
+            }
+        } finally {
+            CFRelease(query)
         }
     }
 
     internal fun addKeyForTest(bytes: ByteArray) {
         val data = bytes.usePinned { pinned ->
-            CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret<UByteVar>(), bytes.size.toLong())
-                ?: error("Unable to create test Keychain data")
+            CFDataCreate(
+                kCFAllocatorDefault,
+                pinned.addressOf(0).reinterpret<UByteVar>(),
+                bytes.size.toLong()
+            ) ?: error("Unable to create test Keychain data")
         }
-        val query = dictionary(
-            kSecClass to kSecClassGenericPassword,
-            kSecAttrService to KEYCHAIN_SERVICE,
-            kSecAttrAccount to KEYCHAIN_ACCOUNT,
-            kSecAttrAccessible to kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-            kSecValueData to data
+        val query = keychainQuery(
+            includeReturnData = false,
+            keyData = data,
+            includeAccessibility = true
         )
-        check(SecItemAdd(query as CFDictionaryRef, null) == errSecSuccess) {
-            "Unable to add test Keychain key"
+        CFRelease(data)
+        try {
+            check(SecItemAdd(query as CFDictionaryRef, null) == errSecSuccess) {
+                "Unable to add test Keychain key"
+            }
+        } finally {
+            CFRelease(query)
         }
     }
 
-    private fun dictionary(vararg entries: Pair<Any?, Any?>): NSDictionary {
-        val values = NSMutableDictionary()
-        entries.forEach { (key, value) -> values.setObject(value, forKey = key as NSCopyingProtocol) }
-        return values
+    /**
+     * Build the actual CFDictionaryRef expected by Security.framework. Do not use
+     * NSDictionary casts here: Kotlin/Native bridges NSDictionary through a map proxy,
+     * which is not a Core Foundation C pointer.
+     */
+    private fun keychainQuery(
+        includeReturnData: Boolean,
+        keyData: CFDataRef? = null,
+        includeAccessibility: Boolean = false
+    ): CFMutableDictionaryRef = memScoped {
+        val query = CFDictionaryCreateMutable(
+            kCFAllocatorDefault,
+            0,
+            kCFTypeDictionaryKeyCallBacks.ptr,
+            kCFTypeDictionaryValueCallBacks.ptr
+        ) ?: error("Unable to allocate Keychain query dictionary")
+
+        val service = CFStringCreateWithCString(
+            kCFAllocatorDefault,
+            KEYCHAIN_SERVICE.cstr.ptr,
+            kCFStringEncodingUTF8
+        ) ?: error("Unable to create Keychain service string")
+        val account = CFStringCreateWithCString(
+            kCFAllocatorDefault,
+            KEYCHAIN_ACCOUNT.cstr.ptr,
+            kCFStringEncodingUTF8
+        ) ?: error("Unable to create Keychain account string")
+
+        CFDictionarySetValue(query, kSecClass, kSecClassGenericPassword)
+        CFDictionarySetValue(query, kSecAttrService, service)
+        CFDictionarySetValue(query, kSecAttrAccount, account)
+        if (includeReturnData) {
+            CFDictionarySetValue(query, kSecReturnData, kCFBooleanTrue)
+            CFDictionarySetValue(query, kSecMatchLimit, kSecMatchLimitOne)
+        }
+        if (includeAccessibility) {
+            CFDictionarySetValue(query, kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly)
+        }
+        if (keyData != null) {
+            CFDictionarySetValue(query, kSecValueData, keyData)
+        }
+
+        // CFDictionary retains keys and values through the supplied type callbacks.
+        CFRelease(service)
+        CFRelease(account)
+        query
     }
 }
 
