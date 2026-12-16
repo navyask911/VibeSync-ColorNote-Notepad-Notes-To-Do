@@ -89,7 +89,7 @@ SQLCipher 4.22.0 is the evaluation baseline. It is a maintenance release for SQL
 | Platform | Vendor integration path | Phase 1 status |
 |---|---|---|
 | Android | Community Edition net.zetetic:sqlcipher-android:4.22.0 AAR | Dependency configured; instrumentation smoke test checks cipher version, encrypted file header, and FTS5 behavior |
-| iOS | Community Edition SQLCipher.swift Swift Package, starting at 4.22.0 | Package linked by Xcode host; build resolution pending CI; encrypted runtime test still required |
+| iOS | Community Edition SQLCipher.swift Swift Package at 4.21.0 (latest stable Swift package tag observed) | Package linked by Xcode host; build resolution pending CI; encrypted runtime test still required |
 | Windows / macOS / Linux Desktop JVM | No SQLCipher JVM Community Edition driver selected | **Blocked pending an approved native/JVM bridge and distribution/licensing decision** |
 
 The SQLCipher vendor integration matrix lists Android Community Edition and Apple Community Edition integrations. It documents native Windows C/C++ and Linux shared/static library integration paths, while its Java JDBC integration is marked Enterprise Only. A Compose Desktop JVM process therefore needs a supported native bridge or an approved Enterprise JDBC license. This scaffold does not claim that a Community Edition JVM adapter is available.
@@ -129,3 +129,15 @@ LanguageCatalog contains 52 unique BCP-47 tags. The selector switches language s
 Shared UI and domain rules can be implemented once for Android, iOS, and Desktop. Native application entry points retain access to platform APIs without leaking OS types into the common domain.
 
 The principal unresolved technical risk is Desktop SQLCipher integration. It must be resolved before implementing persistent desktop notes. No plaintext fallback is allowed.
+
+
+## Primary technical references
+
+- [Kotlin Multiplatform supported platform stability](https://kotlinlang.org/docs/multiplatform/supported-platforms.html)
+- [Kotlin Multiplatform compatibility guide](https://kotlinlang.org/docs/multiplatform-compatibility-guide.html)
+- [Compose Multiplatform compatibility and supported platforms](https://kotlinlang.org/docs/multiplatform/compose-compatibility-and-versioning.html)
+- [AndroidX SQLite for KMP](https://developer.android.com/kotlin/multiplatform/sqlite)
+- [SQLCipher Android Community Edition](https://www.zetetic.net/sqlcipher/sqlcipher-for-android-community/)
+- [SQLCipher Swift Package releases](https://github.com/sqlcipher/SQLCipher.swift/releases)
+- [SQLCipher integration documentation and edition matrix](https://www.zetetic.net/sqlcipher/documentation/)
+- [SQLCipher 4.22.0 and 5.0.0-rc.1 release notes](https://www.zetetic.net/blog/)
