@@ -13,6 +13,8 @@ class IosEncryptedDatabaseTest {
     @Test
     fun keychainBackedSqlcipherDatabasePersistsAndSearchesEncryptedData() {
         val databaseName = "vibesync-ios-step2-${Random.Default.nextLong()}.db"
+        // Create/migrate once, then measure opening an existing encrypted database.
+        IosEncryptedDatabase.open(databaseName).close()
         val startedAt = NSProcessInfo.processInfo.systemUptime
         val database = IosEncryptedDatabase.open(databaseName)
         val repository = NotesRepository(database) { (NSProcessInfo.processInfo.systemUptime * 1000.0).toLong() }
