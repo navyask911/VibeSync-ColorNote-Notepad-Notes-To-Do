@@ -2,7 +2,7 @@
 
 **Status:** Phase 0 foundation documentation. No application code is part of this phase.
 
-> **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF were not available in the accessible files for this task. The five phases below are an implementation sequence derived from the task brief. The “implementation notes” are newly authored guardrails, not quoted or claimed to be the PDF's original wording. Reconcile them with the source pack before treating this as a verbatim roadmap.
+> **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF were not available in the accessible files for this task. The five phases below are an implementation sequence derived from the task brief. The “implementation notes” are newly authored guardrails, not quoted or claimed to be the PDF's original wording. Reconcile them with the source pack before treating them as a verbatim roadmap.
 
 ## Phase 1 — Scaffolding and architecture
 
@@ -20,6 +20,9 @@
 - Design tokens for Privacy Clarity, Cyber Secure, Safety Warmth, and the nine-color sticky palette.
 - Localization catalog with English fallback and runtime locale-switching foundation.
 - Documentation for development setup, supported OS versions, and test commands.
+
+### Localization scope
+- Phase 1 Step 1 catalogs the 52 supported locale tags and uses English strings/fallback. Locales are catalogued now and non-English strings will be translated progressively in a later phase. Full non-English translations and a persisted language preference are deferred to a later phase.
 
 ### Implementation notes
 - Start by inspecting the actual repository and installed toolchains; report the baseline before scaffolding.
