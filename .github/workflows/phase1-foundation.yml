@@ -51,7 +51,7 @@ jobs:
       - name: Set up Android SDK command-line tools
         uses: android-actions/setup-android@v4
       - name: Install Android API 37 platform (minor API 37.1)
-        run: sdkmanager --install "platforms;android-37"
+        run: sdkmanager --install "platforms;android-37.1"
       - name: Assemble debug APK
         run: gradle :apps:android:assembleDebug
       - name: Run Android SQLCipher and FTS5 smoke test
