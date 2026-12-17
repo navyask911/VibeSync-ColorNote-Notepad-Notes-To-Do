@@ -80,11 +80,11 @@ class EditorWorkflowTest {
             composeRule.waitUntil(10_000) {
                 repository.getNote(note.id)?.body?.contains("updated") == true
             }
-            composeRule.onNodeWithText("Undo").performClick()
+            composeRule.onNodeWithText("Undo").performScrollTo().performClick()
             composeRule.waitUntil(10_000) {
                 repository.getNote(note.id)?.body == originalBody
             }
-            composeRule.onNodeWithText("Redo").performClick()
+            composeRule.onNodeWithText("Redo").performScrollTo().performClick()
             composeRule.waitUntil(10_000) {
                 repository.getNote(note.id)?.body?.contains("updated") == true
             }
