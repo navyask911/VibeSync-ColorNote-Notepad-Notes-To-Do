@@ -60,6 +60,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -118,6 +119,9 @@ fun VibeSyncNavigationApp(
     }
     var fontScale by rememberSaveable {
         mutableStateOf(monetizationPreferences.getFloat("font_scale", 1f))
+    }
+    var fontFamilyChoice by rememberSaveable {
+        mutableStateOf(monetizationPreferences.getString("font_family", "sans") ?: "sans")
     }
     var adsReady by remember { mutableStateOf(false) }
     var showPremiumUpgrade by rememberSaveable { mutableStateOf(false) }
@@ -191,7 +195,12 @@ fun VibeSyncNavigationApp(
             fontScale = it
             monetizationPreferences.edit().putFloat("font_scale", it).apply()
         },
-        privacyOptionsRequired = monetization.privacyOptionsRequired(),
+        fontFamilyChoice = fontFamilyChoice,
+        onFontFamilyChoice = {
+            fontFamilyChoice = it
+            monetizationPreferences.edit().putString("font_family", it).apply()
+        },
+        privacyOptionsRequired = monetization.privacyOptionsRequired(entitlement.isPremium),
         onPrivacyOptions = {
             activity?.let { host -> monetization.showPrivacyOptions(host) {} }
         }
@@ -232,6 +241,8 @@ fun VibeSyncNavigationShell(
     onCustomHexColorChange: (String) -> Unit = {},
     fontScale: Float = 1f,
     onFontScaleChange: (Float) -> Unit = {},
+    fontFamilyChoice: String = "sans",
+    onFontFamilyChoice: (String) -> Unit = {},
     privacyOptionsRequired: Boolean = false,
     onPrivacyOptions: () -> Unit = {}
 ) {
@@ -259,7 +270,13 @@ fun VibeSyncNavigationShell(
     ApplyVibeSyncTheme(
         theme = selectedTheme,
         customPrimary = customPrimary,
-        fontScale = if (isPremium) fontScale else 1f
+        fontScale = if (isPremium) fontScale else 1f,
+        customFontFamily = if (isPremium) when (fontFamilyChoice) {
+            "serif" -> FontFamily.Serif
+            "mono" -> FontFamily.Monospace
+            "cursive" -> FontFamily.Cursive
+            else -> FontFamily.SansSerif
+        } else null
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -357,6 +374,8 @@ fun VibeSyncNavigationShell(
                                         onCustomHexColorChange = onCustomHexColorChange,
                                         fontScale = fontScale,
                                         onFontScaleChange = onFontScaleChange,
+                                        fontFamilyChoice = fontFamilyChoice,
+                                        onFontFamilyChoice = onFontFamilyChoice,
                                         privacyOptionsRequired = privacyOptionsRequired,
                                         onPrivacyOptions = onPrivacyOptions
                                     )
@@ -395,6 +414,8 @@ private fun ShellDestinationContent(
     onCustomHexColorChange: (String) -> Unit,
     fontScale: Float,
     onFontScaleChange: (Float) -> Unit,
+    fontFamilyChoice: String,
+    onFontFamilyChoice: (String) -> Unit,
     privacyOptionsRequired: Boolean,
     onPrivacyOptions: () -> Unit
 ) {
@@ -447,6 +468,8 @@ private fun ShellDestinationContent(
             onCustomHexColorChange = onCustomHexColorChange,
             fontScale = fontScale,
             onFontScaleChange = onFontScaleChange,
+            fontFamilyChoice = fontFamilyChoice,
+            onFontFamilyChoice = onFontFamilyChoice,
             privacyOptionsRequired = privacyOptionsRequired,
             onPrivacyOptions = onPrivacyOptions
         )
@@ -514,6 +537,8 @@ private fun SettingsScreen(
     onCustomHexColorChange: (String) -> Unit,
     fontScale: Float,
     onFontScaleChange: (Float) -> Unit,
+    fontFamilyChoice: String,
+    onFontFamilyChoice: (String) -> Unit,
     privacyOptionsRequired: Boolean,
     onPrivacyOptions: () -> Unit
 ) {
@@ -597,6 +622,33 @@ private fun SettingsScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("premium-custom-hex")
                 )
+                Text("Typography family · Premium")
+                var fontFamilyMenuExpanded by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(
+                        enabled = isPremium,
+                        onClick = { fontFamilyMenuExpanded = true },
+                        modifier = Modifier.testTag("premium-typography-family")
+                    ) { Text(
+                        when (fontFamilyChoice) {
+                            "serif" -> "Serif"
+                            "mono" -> "Monospace"
+                            "cursive" -> "Cursive"
+                            else -> "Sans Serif"
+                        }
+                    ) }
+                    DropdownMenu(fontFamilyMenuExpanded, onDismissRequest = { fontFamilyMenuExpanded = false }) {
+                        listOf("sans" to "Sans Serif", "serif" to "Serif", "mono" to "Monospace", "cursive" to "Cursive").forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option.second) },
+                                onClick = {
+                                    onFontFamilyChoice(option.first)
+                                    fontFamilyMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
                 Text("Typography size · Premium")
                 Slider(
                     value = fontScale.coerceIn(0.75f, 1.6f),
