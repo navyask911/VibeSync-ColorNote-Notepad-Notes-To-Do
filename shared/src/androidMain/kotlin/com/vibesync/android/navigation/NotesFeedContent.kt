@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vibesync.shared.StickyNotePalette
+import com.vibesync.shared.StringCatalog
 import com.vibesync.shared.data.FeedNote
 import com.vibesync.shared.data.FeedQuery
 import com.vibesync.shared.data.FeedSnapshot
@@ -152,7 +153,7 @@ fun NotesFeedContent(
                         }
                     },
                     modifier = Modifier.weight(1f).testTag("create-text-note")
-                ) { Text("New text note") }
+                ) { Text(StringCatalog.text("editor.newText", selectedLanguage)) }
                 OutlinedButton(
                     enabled = repository != null,
                     onClick = {
@@ -163,7 +164,7 @@ fun NotesFeedContent(
                         }
                     },
                     modifier = Modifier.weight(1f).testTag("create-checklist-note")
-                ) { Text("New checklist") }
+                ) { Text(StringCatalog.text("editor.newChecklist", selectedLanguage)) }
             }
         } else {
             Row(
@@ -318,10 +319,10 @@ fun NotesFeedContent(
 
         when {
             databaseLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Opening encrypted local notes…")
+                Text(StringCatalog.text("navigation.databaseLoading", selectedLanguage))
             }
             databaseFailed -> Text(
-                "The encrypted local database is unavailable. No plaintext fallback was opened.",
+                StringCatalog.text("navigation.databaseFailure", selectedLanguage),
                 modifier = Modifier.padding(24.dp),
                 color = MaterialTheme.colorScheme.error
             )
@@ -332,7 +333,7 @@ fun NotesFeedContent(
             ) {
                 Text(
                     if (searchText.isNotBlank()) "No matching notes" else when (status) {
-                        NoteStatus.ACTIVE -> "Your local notes will appear here."
+                        NoteStatus.ACTIVE -> StringCatalog.text("navigation.emptyNotes", selectedLanguage)
                         NoteStatus.ARCHIVED -> "No archived notes."
                         NoteStatus.TRASH -> "Trash is empty."
                     }
