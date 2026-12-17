@@ -480,14 +480,14 @@ class Phase3Step1WorkflowTest {
     }
 
     @Test
-    fun reminderRecordsStayInExistingEncryptedSchemaV3() {
+    fun reminderRecordsStayInExistingEncryptedSchemaV4() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "phase3-reminders-${UUID.randomUUID()}.db"
         val database = AndroidEncryptedDatabase.open(context, databaseName)
         val repository = NotesRepository(database) { System.currentTimeMillis() }
         try {
-            assertEquals(3, NotesSchema.VERSION)
-            assertEquals(3L, database.query("PRAGMA user_version").single().long("user_version"))
+            assertEquals(4, NotesSchema.VERSION)
+            assertEquals(4L, database.query("PRAGMA user_version").single().long("user_version"))
             val note = repository.createNote(title = "Existing reminder table")
             val record = reminder("existing-row", ReminderType.ALARM, System.currentTimeMillis() + 30_000L, noteId = note.id)
             repository.upsertReminder(record)

@@ -267,7 +267,7 @@ class EditorWorkflowTest {
     }
 
     @Test
-    fun encryptedSchemaV1ToV3AndV2ToV3MigrationsPreserveExistingNote() {
+    fun encryptedSchemaV1ToV4AndV2ToV4MigrationsPreserveExistingNote() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "editor-schema-migration-${UUID.randomUUID()}.db"
         val database = AndroidEncryptedDatabase.open(context, databaseName)
@@ -280,7 +280,7 @@ class EditorWorkflowTest {
             )
 
             // Simulate a stored v1 shape with the v2 completion and v3 formatting
-            // columns absent. Run the production additive migration on SQLCipher.
+            // columns absent. Run the production additive migration through v4 on SQLCipher.
             database.execute("ALTER TABLE notes DROP COLUMN body_format")
             database.execute("ALTER TABLE notes DROP COLUMN is_complete")
             database.execute("PRAGMA user_version = 1")
@@ -289,20 +289,20 @@ class EditorWorkflowTest {
             var columns = database.query("PRAGMA table_info(notes)").map { it.text("name") }
             assertTrue("is_complete" in columns)
             assertTrue("body_format" in columns)
-            assertEquals(3L, database.query("PRAGMA user_version").single().long("user_version"))
+            assertEquals(4L, database.query("PRAGMA user_version").single().long("user_version"))
             var migrated = repository.getNote(original.id)
             assertEquals("Migration keeps title", migrated?.title)
             assertEquals("Migration keeps encrypted body", migrated?.body)
             assertFalse(migrated?.isComplete ?: true)
             assertEquals("", migrated?.bodyFormat)
 
-            // Independently exercise the v2 -> v3 transition.
+            // Independently exercise the v2 -> v3 -> v4 transitions.
             database.execute("ALTER TABLE notes DROP COLUMN body_format")
             database.execute("PRAGMA user_version = 2")
             NotesSchema.migrate(database)
             columns = database.query("PRAGMA table_info(notes)").map { it.text("name") }
             assertTrue("body_format" in columns)
-            assertEquals(3L, database.query("PRAGMA user_version").single().long("user_version"))
+            assertEquals(4L, database.query("PRAGMA user_version").single().long("user_version"))
             migrated = repository.getNote(original.id)
             assertEquals("Migration keeps title", migrated?.title)
             assertEquals("Migration keeps encrypted body", migrated?.body)

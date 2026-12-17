@@ -249,7 +249,7 @@ class FeedWorkflowTest {
                 ).fetchSemanticsNodes().isEmpty()
             )
             composeRule.onNodeWithText("Private title must not appear").assertDoesNotExist()
-            composeRule.onNodeWithTag("feed-locked-shield-" + locked.id).assertExists()
+            composeRule.onNodeWithTag("feed-locked-shield-" + locked.id, useUnmergedTree = true).assertExists()
             composeRule.onNodeWithTag("feed-note-" + locked.id).performClick()
             composeRule.waitForIdle()
             assertEquals("Locked feed cards must route to the authentication gate", locked.id, openedNote)
@@ -260,7 +260,8 @@ class FeedWorkflowTest {
     fun lockedCalendarNotesMaskTitleAndChecklistItemsButStillOpenTheUnlockRoute() {
         withRepository { repository, _ ->
             var openedNote: String? = null
-            val note = repository.createNote(
+            val note = repository.createNoteAt(
+                createdAt = System.currentTimeMillis(),
                 type = NoteType.CHECKLIST,
                 title = "Calendar private title",
                 body = "Calendar private body"

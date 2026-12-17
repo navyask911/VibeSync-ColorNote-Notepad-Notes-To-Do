@@ -3,6 +3,7 @@ package com.vibesync.android
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vibesync.shared.data.AndroidEncryptedDatabase
+import com.vibesync.shared.data.FeedQuery
 import com.vibesync.shared.data.NotesRepository
 import com.vibesync.shared.data.NotesSchema
 import com.vibesync.shared.data.SqlValue
@@ -132,11 +133,23 @@ class AndroidVaultWorkflowTest {
         val databaseName = "vault-schema-migration-" + UUID.randomUUID() + ".db"
         val file = context.getDatabasePath(databaseName)
         val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
         try {
+            val existing = repository.createNote(
+                title = "Vault upgrade keeps existing note",
+                body = "vaultmigrationtoken remains searchable after upgrade"
+            )
             database.execute("DROP TABLE note_vault_keys")
             database.execute("PRAGMA user_version = 3")
             NotesSchema.migrate(database)
             assertEquals(4L, database.query("PRAGMA user_version").single().long("user_version"))
+            val migrated = repository.getNote(existing.id)
+            assertEquals("Vault upgrade keeps existing note", migrated?.title)
+            assertEquals("vaultmigrationtoken remains searchable after upgrade", migrated?.body)
+            assertEquals(
+                listOf(existing.id),
+                repository.listFeed(FeedQuery(searchText = "vaultmigrationtoken")).all.map { it.note.id }
+            )
             assertEquals(
                 1L,
                 database.query(
