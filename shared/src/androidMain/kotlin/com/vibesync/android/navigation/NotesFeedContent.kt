@@ -86,7 +86,13 @@ fun NotesFeedContent(
     databaseFailed: Boolean,
     selectedLanguage: String,
     onOpenNote: (String) -> Unit,
-    adsReady: Boolean = false
+    adsReady: Boolean = false,
+    feedBannerContent: @Composable () -> Unit = {
+        AdMobFeedBanner(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
+                .testTag("feed-ad-banner")
+        )
+    }
 ) {
     var searchText by rememberSaveable(status) { mutableStateOf("") }
     var selectedColor by rememberSaveable(status) { mutableStateOf<String?>(null) }
@@ -380,11 +386,8 @@ fun NotesFeedContent(
             )
         }
         }
-        if (adsReady && status == NoteStatus.ACTIVE) {
-            AdMobFeedBanner(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
-                    .testTag("feed-ad-banner")
-            )
+        if (adsReady && status == NoteStatus.ACTIVE && searchText.isBlank()) {
+            feedBannerContent()
         }
     }
 
