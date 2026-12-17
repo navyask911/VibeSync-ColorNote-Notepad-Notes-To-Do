@@ -117,6 +117,9 @@ fun VibeSyncNavigationApp(
     var customHexColor by rememberSaveable {
         mutableStateOf(monetizationPreferences.getString("custom_hex_color", "") ?: "")
     }
+    var savedCustomHexThemes by rememberSaveable {
+        mutableStateOf(monetizationPreferences.getString("custom_hex_themes", "") ?: "")
+    }
     var fontScale by rememberSaveable {
         mutableStateOf(monetizationPreferences.getFloat("font_scale", 1f))
     }
@@ -196,6 +199,17 @@ fun VibeSyncNavigationApp(
             customHexColor = it
             monetizationPreferences.edit().putString("custom_hex_color", it).apply()
         },
+        savedCustomHexThemes = savedCustomHexThemes,
+        onSaveCustomHexTheme = {
+            val colors = savedCustomHexThemes.split("|").filter { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) }
+            val next = (colors + customHexColor.uppercase()).distinct().joinToString("|")
+            savedCustomHexThemes = next
+            monetizationPreferences.edit().putString("custom_hex_themes", next).apply()
+        },
+        onSelectCustomHexTheme = {
+            customHexColor = it
+            monetizationPreferences.edit().putString("custom_hex_color", it).apply()
+        },
         fontScale = fontScale,
         onFontScaleChange = {
             fontScale = it
@@ -253,6 +267,9 @@ fun VibeSyncNavigationShell(
     onRestorePurchases: () -> Unit = {},
     customHexColor: String = "",
     onCustomHexColorChange: (String) -> Unit = {},
+    savedCustomHexThemes: String = "",
+    onSaveCustomHexTheme: () -> Unit = {},
+    onSelectCustomHexTheme: (String) -> Unit = {},
     fontScale: Float = 1f,
     onFontScaleChange: (Float) -> Unit = {},
     fontFamilyChoice: String = "sans",
@@ -414,6 +431,9 @@ fun VibeSyncNavigationShell(
                                         onRestorePurchases = onRestorePurchases,
                                         customHexColor = customHexColor,
                                         onCustomHexColorChange = onCustomHexColorChange,
+                                        savedCustomHexThemes = savedCustomHexThemes,
+                                        onSaveCustomHexTheme = onSaveCustomHexTheme,
+                                        onSelectCustomHexTheme = onSelectCustomHexTheme,
                                         fontScale = fontScale,
                                         onFontScaleChange = onFontScaleChange,
                                         fontFamilyChoice = fontFamilyChoice,
@@ -456,6 +476,9 @@ private fun ShellDestinationContent(
     onRestorePurchases: () -> Unit,
     customHexColor: String,
     onCustomHexColorChange: (String) -> Unit,
+    savedCustomHexThemes: String,
+    onSaveCustomHexTheme: () -> Unit,
+    onSelectCustomHexTheme: (String) -> Unit,
     fontScale: Float,
     onFontScaleChange: (Float) -> Unit,
     fontFamilyChoice: String,
@@ -512,6 +535,9 @@ private fun ShellDestinationContent(
             onRestorePurchases = onRestorePurchases,
             customHexColor = customHexColor,
             onCustomHexColorChange = onCustomHexColorChange,
+            savedCustomHexThemes = savedCustomHexThemes,
+            onSaveCustomHexTheme = onSaveCustomHexTheme,
+            onSelectCustomHexTheme = onSelectCustomHexTheme,
             fontScale = fontScale,
             onFontScaleChange = onFontScaleChange,
             fontFamilyChoice = fontFamilyChoice,
@@ -584,6 +610,9 @@ private fun SettingsScreen(
     onRestorePurchases: () -> Unit,
     customHexColor: String,
     onCustomHexColorChange: (String) -> Unit,
+    savedCustomHexThemes: String,
+    onSaveCustomHexTheme: () -> Unit,
+    onSelectCustomHexTheme: (String) -> Unit,
     fontScale: Float,
     onFontScaleChange: (Float) -> Unit,
     fontFamilyChoice: String,
@@ -671,6 +700,32 @@ private fun SettingsScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("premium-custom-hex")
                 )
+                Button(
+                    enabled = PremiumFeatureAccess.canUseCustomHexThemes(isPremium) &&
+                        customHexColor.matches(Regex("^#[0-9A-Fa-f]{6}$")),
+                    onClick = onSaveCustomHexTheme,
+                    modifier = Modifier.testTag("premium-save-custom-hex-theme")
+                ) { Text("Save custom accent theme") }
+                val savedColors = remember(savedCustomHexThemes) {
+                    savedCustomHexThemes.split("|").filter { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) }.distinct()
+                }
+                var savedThemeMenuExpanded by remember { mutableStateOf(false) }
+                OutlinedButton(
+                    enabled = PremiumFeatureAccess.canUseCustomHexThemes(isPremium) && savedColors.isNotEmpty(),
+                    onClick = { savedThemeMenuExpanded = true },
+                    modifier = Modifier.testTag("premium-saved-hex-themes")
+                ) { Text("Saved accent themes (" + savedColors.size + ")") }
+                DropdownMenu(savedThemeMenuExpanded, onDismissRequest = { savedThemeMenuExpanded = false }) {
+                    savedColors.forEach { color ->
+                        DropdownMenuItem(
+                            text = { Text(color) },
+                            onClick = {
+                                onSelectCustomHexTheme(color)
+                                savedThemeMenuExpanded = false
+                            }
+                        )
+                    }
+                }
                 Text("Typography family · Premium")
                 var fontFamilyMenuExpanded by remember { mutableStateOf(false) }
                 Box {
