@@ -134,8 +134,18 @@ fun VibeSyncNavigationApp(
     val vaultManager = remember(appContext) { AndroidVaultManager(appContext) }
 
     LaunchedEffect(monetization) {
+        // A valid cached Premium entitlement takes effect before any Play network call.
+        val cached = subscriptionRepository.restoreCachedEntitlement()
+        if (cached.isPremium) entitlementResolved = true
         monetization.start()
         entitlementResolved = true
+    }
+    LaunchedEffect(entitlementResolved, entitlement.isPremium) {
+        if (entitlementResolved && !entitlement.isPremium) {
+            withContext(Dispatchers.IO) {
+                com.vibesync.shared.backup.ScheduledLocalBackup.cancel(appContext)
+            }
+        }
     }
     LaunchedEffect(entitlement.tier, activity, entitlementResolved) {
         adsReady = false
