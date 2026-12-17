@@ -203,7 +203,8 @@ fun VibeSyncNavigationApp(
             fontFamilyChoice = it
             monetizationPreferences.edit().putString("font_family", it).apply()
         },
-        privacyOptionsRequired = monetization.privacyOptionsRequired(entitlement.isPremium),
+        privacyOptionsRequired = entitlementResolved && entitlement.canShowFreeAds &&
+            monetization.privacyOptionsRequired(isPremium = false),
         onPrivacyOptions = {
             activity?.let { host -> monetization.showPrivacyOptions(host) {} }
         }
