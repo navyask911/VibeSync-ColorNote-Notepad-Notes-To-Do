@@ -116,3 +116,17 @@ The email address is a launch placeholder and must be activated and monitored be
 The Android master PIN, its salted PBKDF2 verifier envelope, app-lock settings, biometric challenge, and per-note Keystore bindings stay on the device. The app does not collect biometric templates or receive fingerprint/face images; Android controls biometric enrollment and recognition, and the app receives only the BiometricPrompt authentication result. Per-note key-binding metadata is stored inside the existing SQLCipher database. Note bodies remain protected by SQLCipher and are not copied to a cloud service or separately indexed outside the encrypted database.
 
 The Vault does not add an account, remote sync, telemetry, analytics, crash-reporting, advertising, or purchase service. A device without enrolled strong biometrics can use the master PIN. Device-level compromise or access to an already unlocked app session remains outside the protection that a local app lock can guarantee.
+
+
+
+## 13. Android monetization permission and network boundary
+
+The Android app adds INTERNET for Google Play Billing and the Free-tier AdMob/UMP consent path. Google advertising-ID and Play Billing permission declarations are also present; no location permission is added for advertising. These services receive only product/purchase details, consent/device signals and standard ad-request information as needed. They do not receive note text, checklist values, tags, reminder details, filenames, backup files or search queries.
+
+Note creation/editing, search, checklist changes, local reminders/alarms, widgets, Vault, revisions, PDF rendering, encrypted backup, ColorNote import and TXT/Markdown export do not send user content to a network service. The Free ad request includes `npa=1` by default and appears only as a single adaptive Home Feed banner. There are no interstitial, app-open or rewarded formats.
+
+Android resolves Premium before UMP or AdMob initialization. A Premium-first startup initializes neither advertising SDK and creates no ad request. If a user upgrades while a Free process is already running, the banner is removed and subsequent app-created requests stop; Google Mobile Ads cannot be unloaded from the process, so a cold Premium-first launch is the zero-initialization guarantee.
+
+The no-backend design stores verified entitlement metadata locally in an AES-GCM envelope protected by Android Keystore. Hardware backing varies by device. Annual expiry is estimated from the purchase timestamp for offline continuity; refunds or revocations cannot be learned until Play Billing can be queried again.
+
+Manual encrypted backups, restore, ColorNote import and TXT/Markdown export remain Free. Formatted PDF export and scheduled local backup are Premium. A scheduled worker records a due marker only; users re-enter the backup password to write the archive. VibeSync never stores that password or its derived key. New per-note Vault lock creation is Premium; existing locked notes remain unlockable by Free users. Free retains at most one previous revision per note; Premium retains revisions for 90 days.
