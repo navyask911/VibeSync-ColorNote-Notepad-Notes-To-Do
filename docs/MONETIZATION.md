@@ -104,3 +104,23 @@ The task brief confirms “ad-free + Pro utilities” and a 90-day Premium versi
 - Clearly describe the renewal period and platform-managed cancellation/renewal behavior on the paywall.
 - Do not claim a purchase succeeded until the store confirms the transaction.
 - Provide Restore Purchases and a clear state for pending, failed, expired, and restored purchases.
+
+
+
+## Phase 4 Step 2 — Android implementation record
+
+- Android subscription SKU: `vibesync_premium_annual`; India reference price: ₹299/year. The upgrade sheet reads the formatted price and billing period from Google Play `ProductDetails`; other storefronts are not converted or hardcoded.
+- Google Play purchase JSON signatures are checked against the Play Console RSA public key. Product ID, package name, purchase state and purchase timestamp are cross-checked before Premium is granted. Pending, invalid and mismatched purchase records do not grant Premium; purchased records are acknowledged.
+- The local entitlement snapshot is encrypted with AES-256-GCM under a non-exportable Android Keystore key. Runtime reporting distinguishes hardware-backed and software-backed Keystore on the device; hardware backing is not guaranteed on every device.
+- The offline snapshot is a continuity aid, not publisher-server validation. With no billing backend, annual expiry is estimated from the signed purchase timestamp plus the annual term; refunds, revocations, subscription cancellation and exact expiry changes cannot be authoritatively learned while offline. Google Play ownership is queried on launch and Restore Purchases when available.
+- Startup first loads the protected cache and queries Google Play. Only after the entitlement state resolves as Free can UMP consent be requested and AdMob initialized. Premium bypasses both UMP and AdMob. Free requests UMP consent and initializes AdMob only when `canRequestAds()` permits it. Banner requests explicitly set `npa=1`.
+- One anchored adaptive banner is placed at the bottom of the active main Home Feed only. Archives, Trash, editor, checklist, search, reminders/alarms, backups, restore, import and exports do not render ads. No interstitial, app-open or rewarded formats are used.
+- Android INTERNET is included only for Play Billing and Free-tier AdMob/UMP. Advertising-ID and Billing permissions are declared for the SDK integrations; no location permission is requested for advertising. Note, checklist, tag, reminder, search, Vault, widget, backup, import and export content is not passed to these SDKs.
+- Debug builds use Google's official test AdMob application and banner identifiers. Release packaging requires production AdMob app ID, production banner unit ID and the Play Console license RSA public key through external Gradle properties/environment variables; no live keys or production IDs are committed.
+- The Play Console subscription product/base plan, ₹299 India price and regional storefront tiers are publisher-side setup. CI fakes Billing and ad startup; it cannot complete a real purchase or verify live ad inventory.
+
+Premium gates formatted PDF export, scheduled local Daily/Weekly backups, custom hex accent themes, expanded typography (four font families and adjustable type scale), new individual-note Vault lock creation, and 90-day local version history. Free retains one previous revision per note. Core notes, checklists, views, links, offline voice input, reminders/alarms, widgets, Trash, manual encrypted backups, ColorNote import and TXT/Markdown export remain Free. Existing Vault-locked notes can still be unlocked by Free users after a downgrade.
+
+Scheduled backup workers store no password or derived key. They record a local due marker only; the user must re-enter the backup password in the app to write the encrypted archive.
+
+A Free-to-Premium upgrade removes the banner view and prevents subsequent app-created banner requests. The Google Mobile Ads SDK cannot be unloaded after it has already initialized earlier in the same Free process. On a cold launch where Premium is resolved first, UMP and AdMob are skipped entirely.
