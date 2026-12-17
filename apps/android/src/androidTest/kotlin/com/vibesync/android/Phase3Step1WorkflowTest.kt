@@ -437,7 +437,7 @@ class Phase3Step1WorkflowTest {
             }
             composeRule.onNodeWithTag("calendar-day-$dayKey").performClick()
             composeRule.waitUntil(10_000) {
-                composeRule.onAllNodesWithTag("calendar-day-drawer").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag("calendar-create-journal").fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithTag("calendar-note-${note.id}").fetchSemanticsNode()
             composeRule.onNodeWithText("📌 Calendar test note").fetchSemanticsNode()
