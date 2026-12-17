@@ -1,5 +1,7 @@
 package com.vibesync.android
 
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +14,12 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.vibesync.android.navigation.ACTION_DONE
+import com.vibesync.android.navigation.ACTION_FIRE
+import com.vibesync.android.navigation.ACTION_SNOOZE
+import com.vibesync.android.navigation.AndroidReminderNotificationSink
+import com.vibesync.android.navigation.ReminderActionProcessor
+import com.vibesync.android.navigation.ReminderNotificationSink
 import com.vibesync.android.navigation.ReminderAlarmGateway
 import com.vibesync.android.navigation.ReminderAlarmScheduler
 import com.vibesync.android.navigation.ReminderCalendarScreen
@@ -308,6 +316,87 @@ class Phase3Step1WorkflowTest {
     }
 
     @Test
+    fun persistentPinPostsAnOngoingNotificationAndMarkDoneCompletesTheStoredReminder() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "phase3-pin-action-${UUID.randomUUID()}.db"
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        try {
+            val note = repository.createNote(title = "Persistent reminder")
+            val record = reminder(
+                "pin-action-${UUID.randomUUID()}",
+                ReminderType.PIN,
+                System.currentTimeMillis() - 1_000L,
+                noteId = note.id
+            )
+            repository.upsertReminder(record)
+            val gateway = FakeAlarmGateway()
+            val scheduler = ReminderAlarmScheduler(gateway, { true }, { true })
+            val sink = AndroidReminderNotificationSink(context)
+            val processor = ReminderActionProcessor(repository, scheduler, sink)
+
+            processor.handle(ACTION_FIRE, record.id)
+            composeRule.waitUntil(5_000) {
+                manager.activeNotifications.any { it.id == record.id.hashCode() }
+            }
+            val posted = manager.activeNotifications.single { it.id == record.id.hashCode() }.notification
+            assertTrue(
+                "Persistent pin notification must be ongoing",
+                posted.flags and Notification.FLAG_ONGOING_EVENT != 0
+            )
+            assertEquals(
+                listOf("Mark Done"),
+                posted.actions.orEmpty().map { it.title.toString() }
+            )
+
+            processor.handle(ACTION_DONE, record.id)
+            assertFalse(repository.listReminders(note.id).single().isActive)
+            assertFalse(manager.activeNotifications.any { it.id == record.id.hashCode() })
+            assertEquals(record.id, gateway.cancelledId)
+        } finally {
+            manager.cancel("pin-action-cleanup".hashCode())
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
+    fun snoozeActionsPersistAndRescheduleTenThirtySixtyMinutesAndTomorrow() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "phase3-snooze-action-${UUID.randomUUID()}.db"
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val now = 1_800_000_000_000L
+        val repository = NotesRepository(database) { now }
+        try {
+            val note = repository.createNote(title = "Snooze actions")
+            val gateway = FakeAlarmGateway()
+            val scheduler = ReminderAlarmScheduler(gateway, { true }, { true })
+            val sink = RecordingReminderNotificationSink()
+            val processor = ReminderActionProcessor(repository, scheduler, sink) { now }
+
+            ReminderSnooze.entries.forEach { option ->
+                val record = reminder(
+                    id = "snooze-${option.name}",
+                    type = ReminderType.ALARM,
+                    triggerAt = now - 1_000L,
+                    noteId = note.id
+                )
+                repository.upsertReminder(record)
+                processor.handle(ACTION_SNOOZE, record.id, option.name)
+                val updated = repository.listReminders(note.id).single { it.id == record.id }
+                assertEquals(ReminderRules.snoozeAt(option, now), updated.triggerAt)
+                assertEquals(record.id, gateway.scheduledId)
+                assertEquals(updated.triggerAt, gateway.scheduledAt)
+                assertEquals(record.id, sink.cancelledId)
+            }
+        } finally {
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
     fun rebootRecoveryReschedulesFutureAndRecurringAlarmsAndRestoresDuePins() {
         val now = 1_800_000_000_000L
         val activeNote = note("active", title = "Active")
@@ -507,6 +596,17 @@ class Phase3Step1WorkflowTest {
         createdAt = 1L,
         updatedAt = 1L
     )
+
+    private class RecordingReminderNotificationSink : ReminderNotificationSink {
+        var postedId: String? = null
+        var cancelledId: String? = null
+        override fun post(note: Note, reminder: LocalReminder, persistent: Boolean) {
+            postedId = reminder.id
+        }
+        override fun cancel(reminderId: String) {
+            cancelledId = reminderId
+        }
+    }
 
     private class FakeAlarmGateway : ReminderAlarmGateway {
         var exactAlarmsAllowed = true

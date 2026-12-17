@@ -142,9 +142,9 @@ object ReminderSettings {
         }
 }
 
-private const val ACTION_FIRE = "com.vibesync.android.action.REMINDER_FIRE"
-private const val ACTION_DONE = "com.vibesync.android.action.REMINDER_DONE"
-private const val ACTION_SNOOZE = "com.vibesync.android.action.REMINDER_SNOOZE"
+internal const val ACTION_FIRE = "com.vibesync.android.action.REMINDER_FIRE"
+internal const val ACTION_DONE = "com.vibesync.android.action.REMINDER_DONE"
+internal const val ACTION_SNOOZE = "com.vibesync.android.action.REMINDER_SNOOZE"
 private const val EXTRA_REMINDER_ID = "reminder_id"
 private const val EXTRA_SNOOZE = "snooze"
 private const val CHANNEL_ID = "vibesync_local_reminders"
@@ -184,33 +184,55 @@ class ReminderSystemReceiver : BroadcastReceiver() {
     }
 }
 
-private fun handleAction(
-    context: Context,
-    action: String?,
-    reminderId: String,
-    snooze: String?
+/**
+ * Notification side effects are isolated from reminder persistence and scheduling so
+ * the Mark Done and snooze command paths can be verified without Android UI automation.
+ */
+internal interface ReminderNotificationSink {
+    fun post(note: Note, reminder: LocalReminder, persistent: Boolean)
+    fun cancel(reminderId: String)
+}
+
+internal class AndroidReminderNotificationSink(
+    private val context: Context
+) : ReminderNotificationSink {
+    override fun post(note: Note, reminder: LocalReminder, persistent: Boolean) {
+        postReminderNotification(context, note, reminder, persistent)
+    }
+
+    override fun cancel(reminderId: String) {
+        notificationManager(context).cancel(notificationId(reminderId))
+    }
+}
+
+internal class ReminderActionProcessor(
+    private val repository: NotesRepository,
+    private val scheduler: ReminderAlarmScheduler,
+    private val notifications: ReminderNotificationSink,
+    private val nowMillis: () -> Long = System::currentTimeMillis
 ) {
-    val database = runCatching { AndroidEncryptedDatabase.open(context) }.getOrNull() ?: return
-    try {
-        val repository = NotesRepository(database) { System.currentTimeMillis() }
+    fun handle(action: String?, reminderId: String, snooze: String? = null) {
         val pair = findReminder(repository, reminderId) ?: run {
-            ReminderAlarmScheduler.forContext(context).cancel(reminderId)
+            scheduler.cancel(reminderId)
+            notifications.cancel(reminderId)
             return
         }
         val (note, reminder) = pair
         if (!reminder.isActive) return
+        if (note.status == NoteStatus.TRASH) {
+            scheduler.cancel(reminderId)
+            repository.upsertReminder(reminder.copy(isActive = false))
+            notifications.cancel(reminderId)
+            return
+        }
+
         when (action) {
             ACTION_FIRE -> {
-                if (note.status == NoteStatus.TRASH) {
-                    ReminderAlarmScheduler.forContext(context).cancel(reminderId)
-                    repository.upsertReminder(reminder.copy(isActive = false))
-                    return
-                }
                 val notificationReminder = if (reminder.reminderType == ReminderType.PIN) {
                     reminder.copy(rrule = ReminderRules.markPinPosted(reminder.rrule))
                 } else reminder
-                postReminderNotification(
-                    context, note, notificationReminder,
+                notifications.post(
+                    note, notificationReminder,
                     persistent = reminder.reminderType == ReminderType.PIN
                 )
                 val next = ReminderRules.nextAfter(reminder.rrule, reminder.triggerAt)
@@ -225,10 +247,9 @@ private fun handleAction(
                         } else nextRule
                     )
                     repository.upsertReminder(updated)
-                    ReminderAlarmScheduler.forContext(context).schedule(updated)
+                    scheduler.schedule(updated)
                 } else if (reminder.reminderType == ReminderType.PIN) {
-                    // The marker lets reboot recovery restore an ongoing notification even
-                    // though a recurring pin's next trigger_at is already in the future.
+                    // Reboot recovery restores the ongoing pin from this marker.
                     repository.upsertReminder(notificationReminder)
                 } else {
                     // Keep the delivered one-shot in the existing row, but do not replay it on reboot.
@@ -238,25 +259,42 @@ private fun handleAction(
                 }
             }
             ACTION_DONE -> {
-                ReminderAlarmScheduler.forContext(context).cancel(reminderId)
+                scheduler.cancel(reminderId)
                 repository.upsertReminder(reminder.copy(isActive = false))
-                notificationManager(context).cancel(notificationId(reminderId))
+                notifications.cancel(reminderId)
             }
             ACTION_SNOOZE -> {
                 if (reminder.reminderType != ReminderType.ALARM) return
                 val choice = runCatching {
                     ReminderSnooze.valueOf(snooze ?: ReminderSnooze.TEN_MINUTES.name)
                 }.getOrDefault(ReminderSnooze.TEN_MINUTES)
-                val newTime = ReminderRules.snoozeAt(choice)
+                val newTime = ReminderRules.snoozeAt(choice, nowMillis())
                 val updated = reminder.copy(
                     triggerAt = newTime,
                     rrule = ReminderRules.encode(ReminderRules.recurrenceOf(reminder.rrule), newTime)
                 )
                 repository.upsertReminder(updated)
-                notificationManager(context).cancel(notificationId(reminderId))
-                ReminderAlarmScheduler.forContext(context).schedule(updated)
+                notifications.cancel(reminderId)
+                scheduler.schedule(updated)
             }
         }
+    }
+}
+
+private fun handleAction(
+    context: Context,
+    action: String?,
+    reminderId: String,
+    snooze: String?
+) {
+    val database = runCatching { AndroidEncryptedDatabase.open(context) }.getOrNull() ?: return
+    try {
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
+        ReminderActionProcessor(
+            repository = repository,
+            scheduler = ReminderAlarmScheduler.forContext(context),
+            notifications = AndroidReminderNotificationSink(context)
+        ).handle(action, reminderId, snooze)
     } finally {
         database.close()
     }
@@ -417,7 +455,7 @@ fun reminderNotificationPresentation(
     )
 }
 
-private fun postReminderNotification(
+internal fun postReminderNotification(
     context: Context,
     note: Note,
     reminder: LocalReminder,
@@ -525,7 +563,7 @@ private fun createReminderChannel(context: Context, manager: NotificationManager
 private fun notificationManager(context: Context) =
     context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-private fun notificationId(reminderId: String): Int = reminderId.hashCode()
+internal fun notificationId(reminderId: String): Int = reminderId.hashCode()
 
 /** Exposed for Android tests and UI summaries without adding a second persistence store. */
 fun collectActiveLocalReminders(repository: NotesRepository): List<Pair<Note, LocalReminder>> =
