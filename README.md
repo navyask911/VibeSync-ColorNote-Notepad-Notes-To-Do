@@ -11,7 +11,7 @@ VibeSync is a planned local-first notes and checklist workspace for Android and 
 [![Telemetry](https://img.shields.io/badge/app%20telemetry-zero-228b22)](#zero-cloud-zero-telemetry)
 [![License](https://img.shields.io/badge/license-proprietary-lightgrey)](LICENSE)
 
-> **Status: Phase 2 Step 1 — Android core editors on the feature branch (PR review pending).** The SQLCipher-backed repository and adaptive Android navigation shell are merged. This pass adds the ruled text and smart checklist editors on top of that repository; Android CI is the gate. iOS code remains preserved but unverified/deferred, and Desktop is out of scope.
+> **Status: Phase 2 Step 2 — Android multi-layout feed, filters, and local search are under implementation on `phase2/step2-feed-search`.** Phase 2 Step 1 (ruled text and checklist editors) is merged. This step adds repository-backed feed views, FTS5 search, color/tag filters, pinned grouping, batch operations, Archive, and 30-day Trash. Android CI is the gate; iOS source remains present but unverified/deferred, and Desktop is out of scope.
 
 ## Product at a glance
 

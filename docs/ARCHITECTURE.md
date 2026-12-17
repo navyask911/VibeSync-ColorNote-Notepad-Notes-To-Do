@@ -1,6 +1,6 @@
 # VibeSync Architecture
 
-**Status:** Phase 2 Step 1 Android editor implementation on the Phase 1 KMP/Compose baseline. Kotlin Multiplatform + Compose Multiplatform is selected; compatibility conditions and the SQLCipher desktop blocker are recorded in [ADR 0001](adr/0001-multiplatform-framework.md). This pass uses Android SQLCipher only; iOS is deferred/unverified and Desktop remains out of scope.
+**Status:** Phase 2 Step 2 Android feed/search implementation on the Phase 1 KMP/Compose baseline; Phase 2 Step 1 editors are merged. Kotlin Multiplatform + Compose Multiplatform is selected; compatibility conditions and the SQLCipher desktop blocker are recorded in [ADR 0001](adr/0001-multiplatform-framework.md). This pass gates Android SQLCipher only; iOS remains deferred/unverified and Desktop remains out of scope.
 
 ## Architectural principles
 
@@ -313,3 +313,16 @@ The editor snapshot writes note fields, persisted text-format flags, checklist r
 Reminder and lock controls only write existing reminder records and the stored lock flag. No alarm scheduler, notification engine, Vault authentication, biometric gate, or background protection flow is implemented in this step. The rich feed presentation of checklist completion is left for Phase 2 Step 2. The multi-layout feed, color filters, search, wiki-links, voice, Desktop, cloud, telemetry, analytics, advertising, and purchases are not added here.
 
 The Android editor uses the current three-theme and nine-color catalogs and receives the shell's runtime language selection. iOS source is preserved but not built or tested in this pass; the iOS workflow remains manual-only.
+
+
+## Phase 2 Step 2 — Android feed and organization boundary
+
+The Android Notes Feed now queries the existing SQLCipher-backed `NotesRepository` through a typed feed query. Search executes against the existing `notes_fts` FTS5 virtual table and returns the existing `<mark>`-delimited snippets; color and tag predicates are intersected in the same SQL query. No additional search index, database, or plaintext persistence path is introduced.
+
+The feed presentation has Compact List, Detailed List, and adaptive Sticky Grid states. A pinned group is separated from the standard group; sorting supports color, modified date, created date, alphabetical title, and next reminder record time. Color counts and tag counts are derived from the existing `notes`, `tags`, and `note_tags` tables.
+
+Batch color, pin, archive, and soft-delete operations update the existing note rows in SQLCipher transactions. Archive and Trash navigation destinations are repository-backed. Trash preserves the original `deleted_at` timestamp, displays a 30-day remaining count, restores by clearing the trash timestamp, and permanently purges expired records or all records after explicit Empty Trash confirmation. Permanent deletion also removes the FTS row and relies on existing child-table foreign-key cascades.
+
+Locked notes are represented by the fixed “Locked Note” label in all feed layouts and search results; title, body snippets, tags, and checklist details are not rendered. This is display masking only and does not introduce unlock/authentication behavior. Completed checklist titles use the persisted Step 1 `is_complete` flag and display a line-through; detailed and grid cards also show progress from the existing checklist rows.
+
+All feed UI is Android-scoped. Shared repository query and mutation logic uses the same portable SQL database interface, while Android runtime persistence remains SQLCipher-only. The automatic pull-request gate remains Android assemble plus SQLCipher/FTS5 instrumentation; the iOS job remains manual-only and is not claimed as verified. No Step 3 wiki-links or voice features, Phase 3 reminder engine/widgets/Vault authentication, Phase 4 backup/ads/purchases, cloud storage, accounts, telemetry, or analytics are included.

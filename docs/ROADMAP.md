@@ -80,7 +80,7 @@ Phase 1 Step 2 implements the encrypted local SQLite/FTS5 database and auto-save
 
 ### Phase 2 Step 1 — Ruled Text Editor and Smart Checklist Editor (Android)
 
-**Status:** Implementation on branch `phase2/step1-core-editors`; final Android CI and PR review pending. iOS code is preserved but deferred/unverified, and Desktop remains out of scope.
+**Status:** Merged to `main` as `bbef077bc9aa3e548b38ffff6156bc8f64503615`. Android Step 1 validation completed successfully; iOS remains deferred/unverified, and Desktop remains out of scope.
 
 - Build the ruled text editor on the existing note-detail route, with title/body editing, live word/character counts, Undo/Redo, formatting actions, find bar, color selection, pin, reminder-record, lock-record, and view-mode entity links.
 - Build the smart checklist editor with rapid next-row focus, edit-mode reorder/delete and bulk actions, view-mode completion toggles/haptics, and a persisted `is_complete` state once every non-empty checklist is checked.
@@ -88,7 +88,21 @@ Phase 1 Step 2 implements the encrypted local SQLite/FTS5 database and auto-save
 - Extend the existing encrypted schema additively: v1→v2 adds checklist completion state, and v2→v3 adds text formatting flags. Existing SQLCipher records are migrated in place.
 - Reminder and lock are persistence-only affordances in this step. No alarm engine, notification scheduler, Vault authentication, or biometric unlock is added.
 - Validate editor logic, autosave/Undo/Redo, checklist operations, entity detection, create/detail navigation, note colors, and all three themes with Android tests. iOS remains skipped/manual and is not counted as verified.
-- Keep Phase 2 Step 2 feed layouts, color filters, and search; Phase 2 Step 3 wiki-links and voice; and all Phase 3+ behavior outside this implementation.
+- Phase 2 Step 2 feed layouts, color filters, and search are the current Android-only slice; Phase 2 Step 3 wiki-links and voice and all Phase 3+ behavior remain outside Step 1.
+
+### Phase 2 Step 2 — Multi-Layout Home Feed, Color Filters, and Local Search (Android)
+
+**Status:** Implementation on branch `phase2/step2-feed-search`; Android pull-request CI is the only automatic gate. iOS source is preserved but not built or verified in this pass; Desktop is out of scope.
+
+- Reuse the existing SQLCipher `NotesRepository` and its `notes_fts` FTS5 index. Search returns highlighted snippets and can be combined with existing color and tag relationships; do not add another index or search database.
+- Add the horizontal nine-color pill bar with per-color counts and an All count, plus a tag selector.
+- Add Compact List, Detailed List (three-line preview and checklist progress), and adaptive two-column phone / multi-column tablet Sticky Grid modes.
+- Keep pinned notes in a separate section and add color, modified date, created date, alphabetical, and next-reminder-record sorting.
+- Long-press cards to select multiple notes, then bulk-change color, pin, archive, or move to Trash.
+- Replace the Archive and Trash placeholders with repository-backed lists. Trash displays a 30-day countdown, supports one-tap restore, purges expired notes, and requires confirmation before Empty Trash.
+- Render completed checklist titles with the persisted Step 1 completion flag. Mask locked note titles and previews in all feed layouts and FTS search results; do not add unlock or Vault authentication.
+- Add Android SQLCipher instrumentation for combined search/filter predicates, sort and pinned grouping, batch actions, 30-day retention and restore, checklist strikethrough, and locked-note masking.
+- Preserve the Android-only CI gate. Do not build or verify iOS, add Desktop persistence, implement Step 3 wiki-links/voice, Phase 3 alarms/widgets/Vault unlock, Phase 4 backup/ads/purchases, or add cloud, account, telemetry, analytics, or crash SDKs.
 
 ### Deliverables
 - Text-note and checklist data models and repositories.
