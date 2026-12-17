@@ -193,7 +193,6 @@ private fun ActiveNoteEditor(
     var voiceState by remember(note.id) { mutableStateOf<OfflineSpeechState?>(null) }
     var showOfflineLanguagePrompt by remember(note.id) { mutableStateOf(false) }
     val voiceController = remember(note.id) { OfflineSpeechController() }
-    val context = LocalContext.current
 
     LaunchedEffect(repository, note.id, linkQuery) {
         val activeQuery = linkQuery
