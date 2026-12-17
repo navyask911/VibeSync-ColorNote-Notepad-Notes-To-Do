@@ -294,9 +294,6 @@ class SubscriptionRepository(
         val cached = readCachedSnapshot(now)
         _status.value = cached?.toStatus("protected offline cache") ?: EntitlementStatus.Unknown
 
-        val listing = runCatching { billing.queryProductListing() }.getOrNull()
-        _product.value = listing
-
         val query: PurchasesQuery = try {
             billing.queryOwnedSubscriptions()
         } catch (failure: Exception) {
@@ -346,6 +343,12 @@ class SubscriptionRepository(
                 _status.value
             }
         }
+    }
+
+    suspend fun refreshProductListing(): ProductListing? {
+        val listing = runCatching { billing.queryProductListing() }.getOrNull()
+        _product.value = listing
+        return listing
     }
 
     suspend fun restorePurchases(): EntitlementStatus {
