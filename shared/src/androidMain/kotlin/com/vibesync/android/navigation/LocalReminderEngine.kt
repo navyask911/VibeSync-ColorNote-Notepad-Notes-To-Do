@@ -13,7 +13,6 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import com.vibesync.android.MainActivity
 import com.vibesync.shared.data.AndroidEncryptedDatabase
 import com.vibesync.shared.data.LocalReminder
 import com.vibesync.shared.data.Note
@@ -432,9 +431,11 @@ private fun postReminderNotification(
     ) return
     if (!manager.areNotificationsEnabled()) return
 
-    val openIntent = Intent(context, MainActivity::class.java).apply {
-        action = Intent.ACTION_VIEW
+    // Resolve the app's existing vibesync deep-link activity without coupling
+    // shared Android source to the application module's MainActivity class.
+    val openIntent = Intent(Intent.ACTION_VIEW).apply {
         data = Uri.parse("vibesync://notes/${note.id}")
+        setPackage(context.packageName)
         addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
     val openPending = PendingIntent.getActivity(

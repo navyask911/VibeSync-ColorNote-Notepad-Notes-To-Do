@@ -1,6 +1,7 @@
 package com.vibesync.android.navigation
 
 import android.icu.util.ChineseCalendar
+import android.icu.util.TimeZone as IcuTimeZone
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -106,9 +107,12 @@ object ReminderRules {
                 set(Calendar.DAY_OF_MONTH, 1)
                 set(Calendar.DAY_OF_MONTH, originalDay.coerceAtMost(getActualMaximum(Calendar.DAY_OF_MONTH)))
             }.timeInMillis
-            ReminderRecurrence.LUNAR -> ChineseCalendar(timeZone, java.util.Locale.CHINA).apply {
+            ReminderRecurrence.LUNAR -> ChineseCalendar(
+                IcuTimeZone.getTimeZone(timeZone.id),
+                Locale.CHINA
+            ).apply {
                 timeInMillis = afterMillis
-                add(Calendar.YEAR, 1)
+                add(android.icu.util.Calendar.YEAR, 1)
             }.timeInMillis
         }
     }
