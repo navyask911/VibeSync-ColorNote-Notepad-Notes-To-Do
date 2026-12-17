@@ -52,8 +52,6 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import android.content.SharedPreferences
-import android.graphics.Color
-import java.security.MessageDigest
 import javax.crypto.SecretKeyFactory
 import kotlin.coroutines.resume
 
@@ -66,7 +64,6 @@ private const val MILLIS_PER_HOUR = 60L * 60L * 1000L
 private const val MILLIS_PER_DAY = 24L * MILLIS_PER_HOUR
 private const val ANNUAL_PERIOD_MILLIS = 365L * MILLIS_PER_DAY
 private const val FREE_CACHE_VALIDITY_MILLIS = 6L * MILLIS_PER_HOUR
-private const val ADS_APP_ID_META = "com.google.android.gms.ads.APPLICATION_ID"
 private const val ADS_BANNER_META = "com.vibesync.android.ADMOB_BANNER_ID"
 private const val PLAY_PUBLIC_KEY_META = "com.vibesync.android.PLAY_BILLING_PUBLIC_KEY"
 
@@ -640,6 +637,9 @@ private fun appMetadataString(context: Context, key: String): String {
     return metadata.getString(key).orEmpty()
 }
 
+fun nonPersonalizedAdRequestExtras(): Bundle =
+    Bundle().apply { putString("npa", "1") }
+
 @Composable
 fun AdMobFeedBanner(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -657,7 +657,7 @@ fun AdMobFeedBanner(modifier: Modifier = Modifier) {
             val request = AdRequest.Builder()
                 .addNetworkExtrasBundle(
                     AdMobAdapter::class.java,
-                    Bundle().apply { putString("npa", "1") }
+                    nonPersonalizedAdRequestExtras()
                 )
                 .build()
             adView.loadAd(request)
