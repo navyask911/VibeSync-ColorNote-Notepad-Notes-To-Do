@@ -543,8 +543,9 @@ class AdsStartupGate(
 
 class GoogleAdsController(private val context: Context) {
     private var initialized = false
-    private val consentInformation: ConsentInformation =
+    private val consentInformation: ConsentInformation by lazy {
         UserMessagingPlatform.getConsentInformation(context.applicationContext)
+    }
 
     suspend fun prepare(activity: Activity, isPremiumNow: () -> Boolean): Boolean {
         val gate = AdsStartupGate(
@@ -555,7 +556,7 @@ class GoogleAdsController(private val context: Context) {
         return gate.prepare()
     }
 
-    fun privacyOptionsRequired(): Boolean =
+    fun privacyOptionsRequired(isPremium: Boolean = false): Boolean = !isPremium &&
         consentInformation.privacyOptionsRequirementStatus ==
             ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
 
@@ -616,7 +617,8 @@ class AndroidMonetizationRuntime(context: Context) {
         return adsController.prepare(activity, isPremiumNow)
     }
 
-    fun privacyOptionsRequired(): Boolean = adsController.privacyOptionsRequired()
+    fun privacyOptionsRequired(isPremium: Boolean = false): Boolean =
+        if (isPremium) false else adsController.privacyOptionsRequired(isPremium)
 
     fun showPrivacyOptions(activity: Activity, onDismissed: () -> Unit) {
         adsController.showPrivacyOptions(activity, onDismissed)
