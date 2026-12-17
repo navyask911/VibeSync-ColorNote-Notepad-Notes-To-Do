@@ -291,8 +291,12 @@ class SubscriptionRepository(
         val listing = runCatching { billing.queryProductListing() }.getOrNull()
         _product.value = listing
 
-        return when (val query = runCatching { billing.queryOwnedSubscriptions() }
-            .getOrElse { PurchasesQuery.Unavailable(it.message ?: "Google Play Billing is unavailable.") }) {
+        val query: PurchasesQuery = try {
+            billing.queryOwnedSubscriptions()
+        } catch (failure: Exception) {
+            PurchasesQuery.Unavailable(failure.message ?: "Google Play Billing is unavailable.")
+        }
+        return when (query) {
             is PurchasesQuery.Unavailable -> {
                 if (cached == null) _status.value = EntitlementStatus.Unknown
                 _message.value = query.message
