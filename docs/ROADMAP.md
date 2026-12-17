@@ -157,6 +157,21 @@ Phase 1 Step 2 implements the encrypted local SQLite/FTS5 database and auto-save
 - Exercise timezone and daylight-saving boundaries with deterministic clocks.
 - Use corrupted, old-version, incomplete, and duplicate backup fixtures; preserve the existing library on failed restore.
 
+
+### Phase 3 Step 1 — OS-native local alarms, persistent pins, and calendar (Android)
+
+**Status:** Implementation on `phase3/step1-local-alarms`; Android pull-request CI is the only automatic gate. iOS source is preserved but not gated or verified. Desktop remains out of scope.
+
+- Reuse the schema-v3 SQLCipher `reminders` table as the only persistent reminder store. Do not add a reminder database, schedule table, or schema migration.
+- Add the Android reminder picker with Later Today, Tomorrow Morning, Next Week, and Custom Date & Time; Exact Time Alarm and Persistent Status-Bar Pin modes; and None, Daily, Weekdays, Weekly, Monthly, Yearly, and Chinese-lunisolar recurrence.
+- Use `AlarmManager.setExactAndAllowWhileIdle` and the user-managed `SCHEDULE_EXACT_ALARM` permission. Request `POST_NOTIFICATIONS` on Android 13+ only when the user saves a reminder. Do not use `USE_EXACT_ALARM` for this general notes app.
+- Alarm notifications provide OS-channel sound/vibration and 10m, 30m, 1h, Tomorrow, and Mark Done actions. Persistent pins are ongoing until Mark Done.
+- Reschedule from the encrypted reminder rows after reboot, wall-clock/timezone changes, app start, and exact-alarm permission restoration. Preserve local wall-clock time through timezone and daylight-saving transitions where the platform calendar rules allow.
+- Document Android Doze quotas and notification-channel/device settings as OS limits; never guarantee unconditional exact delivery.
+- Replace the Android Calendar placeholder with a monthly grid, colored note/reminder date dots, a day drawer listing that day's notes/tasks, and a journal note whose stored creation date is the selected day.
+- Test presets/custom date-time, all recurrence modes (including the Chinese-lunisolar option), snooze options, injected scheduler permission states, pin/alarm action models, reboot recovery planning, schema-v3 reminder persistence, calendar dots/day drawer/journal timestamps, and manifest permissions/receivers.
+- Keep Backup & Vault, widgets, biometric lock, Vault, backups, and every Phase 4 feature out of this step. Keep the existing Android-only CI gate; iOS remains skipped/manual.
+
 ## Phase 4 — Monetization, localization, and ColorNote import
 
 ### Objectives

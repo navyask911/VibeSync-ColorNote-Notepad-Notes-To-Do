@@ -345,6 +345,30 @@ class NotesRepository(
         return note
     }
 
+    /** Creates a local journal record whose creation date is the day selected in the calendar. */
+    fun createNoteAt(
+        createdAt: Long,
+        type: NoteType = NoteType.TEXT,
+        title: String = "",
+        body: String = "",
+        colorId: String = "yellow"
+    ): Note {
+        val note = Note(
+            id = newUuid(),
+            type = type,
+            title = title,
+            body = body,
+            colorId = colorId,
+            isPinned = false,
+            isLocked = false,
+            status = NoteStatus.ACTIVE,
+            createdAt = createdAt,
+            updatedAt = now()
+        )
+        saveNote(note)
+        return note
+    }
+
     fun saveNote(note: Note) {
         database.transaction {
             saveNoteInsideTransaction(note)

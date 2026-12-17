@@ -3,7 +3,7 @@
 **Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
 **Publisher:** VibeSyncro Technologies Pvt Ltd  
 **Positioning:** Useful by design. Private by principle.  
-**Status:** Phase 2 Step 1 and Step 2 are merged. Phase 2 Step 3 Android wiki-style note linking and on-device voice input are in implementation on `phase2/step3-links-voice`. This pass is Android-only; iOS source remains present but is not gated or verified, and Desktop remains out of scope.
+**Status:** Phase 2 is merged. Phase 3 Step 1 Android local alarms, persistent status-bar pins, and monthly calendar/journal are in implementation on `phase3/step1-local-alarms`. This pass is Android-only; iOS source remains present but is not gated or verified, and Desktop remains out of scope.
 
 > **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF referenced in the task were not available in the accessible files. This document organizes the requirements in the task brief into Sections A–D. It is not a verbatim transcription of the PDF's original Sections A–D, and the Free/Premium matrix must be reconciled against PDF page 7 before store listing or implementation sign-off.
 
@@ -102,6 +102,14 @@ Provide predictable sorting options such as recently updated, created date, titl
 - Explain notification permission requirements and show a useful fallback when permission is denied.
 - Handle timezone changes and daylight-saving transitions without silently changing the user's intended local time.
 - Never interrupt editing with an interstitial or full-screen advertisement.
+
+### Android Phase 3 Step 1 delivery
+
+- The Android reminder picker offers Later Today, Tomorrow Morning, Next Week, and Custom Date & Time, with Exact Time Alarm or Persistent Status-Bar Pin mode and None/Daily/Weekdays/Weekly/Monthly/Yearly/Chinese-lunisolar recurrence.
+- Alarm scheduling uses the existing local SQLCipher reminders table and Android AlarmManager; notification and exact-alarm access are user-controlled OS permissions.
+- Alarm notifications offer sound/vibration according to Android notification-channel settings and snooze actions for 10 minutes, 30 minutes, 1 hour, or Tomorrow. Persistent pins remain ongoing until Mark Done.
+- The monthly Calendar view derives date dots from local note creation dates and reminder trigger dates. The day drawer lists local notes/tasks and supports a daily journal note dated to the selected day.
+- Delivery remains subject to Android Doze quotas, battery-saver policy, notification-channel settings, device vendor behavior, and user-granted permissions. No remote scheduler or cloud notification service is used.
 
 ### Widgets
 

@@ -35,8 +35,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,7 +45,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -339,7 +336,6 @@ private fun ActiveNoteEditor(
         }
     }
 
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = System.currentTimeMillis() + 86_400_000L)
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = {
@@ -635,44 +631,66 @@ private fun ActiveNoteEditor(
         }
     }
 
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        Toast.makeText(
+            context,
+            if (granted) "Notifications enabled. Tap Save reminder again to schedule it."
+            else "Notifications are disabled. This reminder is stored locally but cannot be delivered.",
+            Toast.LENGTH_LONG
+        ).show()
+    }
+
     if (reminderDialogVisible) {
-        DatePickerDialog(
-            onDismissRequest = { reminderDialogVisible = false },
-            confirmButton = {
-                TextButton(enabled = datePickerState.selectedDateMillis != null, onClick = {
-                    val selected = datePickerState.selectedDateMillis ?: return@TextButton
-                    val record = LocalReminder(
-                        id = reminder?.id ?: UUID.randomUUID().toString(), noteId = note.id,
-                        triggerAt = selected, reminderType = ReminderType.ALARM, isActive = true
-                    )
-                    scope.launch {
-                        withContext(Dispatchers.IO) { repository.upsertReminder(record) }
-                        reminder = record
-                        reminderDialogVisible = false
-                    }
-                }) { Text(StringCatalog.text("editor.saveReminder", selectedLanguage)) }
-            },
-            dismissButton = {
-                Row {
-                    if (reminder != null) {
-                        TextButton(onClick = {
-                            val id = reminder!!.id
-                            scope.launch {
-                                withContext(Dispatchers.IO) { repository.deleteReminder(id) }
-                                reminder = null
-                                reminderDialogVisible = false
+        ReminderPickerSheet(
+            noteId = note.id,
+            existing = reminder,
+            onSave = { record ->
+                scope.launch {
+                    withContext(Dispatchers.IO) { repository.upsertReminder(record) }
+                    reminder = record
+                    when (ReminderAlarmScheduler.forContext(context).schedule(record)) {
+                        ReminderScheduleResult.SCHEDULED -> {
+                            reminderDialogVisible = false
+                            Toast.makeText(context, "Local reminder scheduled.", Toast.LENGTH_SHORT).show()
+                        }
+                        ReminderScheduleResult.NOTIFICATION_PERMISSION_REQUIRED -> {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                        ReminderScheduleResult.NOTIFICATIONS_DISABLED -> {
+                            Toast.makeText(context, "Enable VibeSync notifications in Android settings, then save again.", Toast.LENGTH_LONG).show()
+                            val settingsIntent = if (android.os.Build.VERSION.SDK_INT >= 26) {
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            } else {
+                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                    .setData(Uri.parse("package:${context.packageName}"))
                             }
-                        }) { Text(StringCatalog.text("editor.delete", selectedLanguage)) }
+                            runCatching { context.startActivity(settingsIntent) }
+                        }
+                        ReminderScheduleResult.EXACT_ALARM_PERMISSION_REQUIRED -> {
+                            Toast.makeText(context, "Allow exact alarms for reliable reminder delivery, then save again.", Toast.LENGTH_LONG).show()
+                            runCatching { context.startActivity(ReminderSettings.exactAlarmSettingsIntent(context)) }
+                        }
+                        ReminderScheduleResult.SCHEDULING_FAILED -> {
+                            Toast.makeText(context, "Android could not schedule this reminder. It remains saved on this device; try again.", Toast.LENGTH_LONG).show()
+                        }
                     }
-                    TextButton(onClick = { reminderDialogVisible = false }) { Text(StringCatalog.text("editor.cancel", selectedLanguage)) }
                 }
-            }
-        ) {
-            Column(Modifier.padding(8.dp)) {
-                DatePicker(state = datePickerState)
-                Text(StringCatalog.text("editor.reminderRecordOnly", selectedLanguage), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall)
-            }
-        }
+            },
+            onDelete = { id ->
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        ReminderAlarmScheduler.forContext(context).cancel(id)
+                        repository.deleteReminder(id)
+                    }
+                    reminder = null
+                    reminderDialogVisible = false
+                }
+            },
+            onDismiss = { reminderDialogVisible = false }
+        )
     }
 }
 
