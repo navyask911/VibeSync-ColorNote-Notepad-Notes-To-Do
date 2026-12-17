@@ -101,6 +101,7 @@ fun BackupToolsScreen(
     database: SqlDatabase?,
     vaultManager: AndroidVaultManager,
     isPremium: Boolean = false,
+    entitlementResolved: Boolean = false,
     onPremiumUpgrade: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -130,8 +131,8 @@ fun BackupToolsScreen(
     }
 
     LaunchedEffect(repository) { reloadNotes() }
-    LaunchedEffect(isPremium) {
-        if (!isPremium) {
+    LaunchedEffect(isPremium, entitlementResolved) {
+        if (entitlementResolved && !isPremium) {
             ScheduledLocalBackup.cancel(context)
             backupDueAt = 0L
         }
