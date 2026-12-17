@@ -1,6 +1,7 @@
 package com.vibesync.shared.backup
 
 import android.content.Context
+import com.vibesync.android.monetization.PremiumFeatureAccess
 import android.net.Uri
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -49,7 +50,15 @@ object ScheduledLocalBackup {
     private const val KEY_DUE_AT = "backup_due_at"
     private const val KEY_COMPLETED_AT = "backup_completed_at"
 
-    fun schedule(context: Context, destination: Uri, frequency: ScheduledBackupFrequency) {
+    fun schedule(
+        context: Context,
+        destination: Uri,
+        frequency: ScheduledBackupFrequency,
+        isPremium: Boolean
+    ) {
+        require(PremiumFeatureAccess.canScheduleBackups(isPremium)) {
+            "Automated scheduled local backups require VibeSync Premium."
+        }
         DeviceLocalStoragePolicy.requireDeviceLocal(destination)
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         check(prefs.edit()
