@@ -231,26 +231,26 @@ class ChecklistWidgetProvider : AsyncAppWidgetProvider() {
             val token = stickyToken(colorId)
             val views = RemoteViews(context.packageName, R.layout.widget_checklist).apply {
                 setInt(R.id.widget_checklist_root, "setBackgroundColor", token.background.toArgb())
-                setTextColor(R.id.widget_checklist_title, token.foreground.toArgb())
+                setTextColor(R.id.widget_checklist_header, token.foreground.toArgb())
                 setTextColor(R.id.widget_checklist_locked, token.foreground.toArgb())
                 setTextColor(R.id.widget_checklist_empty, token.foreground.toArgb())
                 when (state) {
                     ChecklistWidgetContent.Missing -> {
-                        setTextViewText(R.id.widget_checklist_title, "Choose a checklist")
+                        setTextViewText(R.id.widget_checklist_header, "Choose a checklist")
                         setViewVisibility(R.id.widget_checklist_locked, android.view.View.GONE)
                         setViewVisibility(R.id.widget_checklist_list, android.view.View.GONE)
                         setViewVisibility(R.id.widget_checklist_empty, android.view.View.VISIBLE)
                         setTextViewText(R.id.widget_checklist_empty, "Add a checklist widget from the home-screen menu.")
                     }
                     is ChecklistWidgetContent.Locked -> {
-                        setTextViewText(R.id.widget_checklist_title, "")
+                        setTextViewText(R.id.widget_checklist_header, "")
                         setTextViewText(R.id.widget_checklist_locked, "Locked Note")
                         setViewVisibility(R.id.widget_checklist_locked, android.view.View.VISIBLE)
                         setViewVisibility(R.id.widget_checklist_list, android.view.View.GONE)
                         setViewVisibility(R.id.widget_checklist_empty, android.view.View.GONE)
                     }
                     is ChecklistWidgetContent.Visible -> {
-                        setTextViewText(R.id.widget_checklist_title, state.title)
+                        setTextViewText(R.id.widget_checklist_header, state.title)
                         setViewVisibility(R.id.widget_checklist_locked, android.view.View.GONE)
                         setViewVisibility(R.id.widget_checklist_list, android.view.View.VISIBLE)
                         setViewVisibility(R.id.widget_checklist_empty, android.view.View.VISIBLE)
