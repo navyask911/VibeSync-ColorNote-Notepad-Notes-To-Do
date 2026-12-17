@@ -1,5 +1,11 @@
 import org.gradle.api.tasks.Copy
 
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.kotlin.compose.compiler)
+}
+
 val admobAppId = providers.gradleProperty("vibesyncAdmobAppId")
     .orElse(providers.environmentVariable("VIBESYNC_ADMOB_APP_ID"))
     .orElse("ca-app-pub-3940256099942544~3347511713")
@@ -12,12 +18,6 @@ val playBillingPublicKey = providers.gradleProperty("vibesyncPlayBillingPublicKe
     .orElse(providers.environmentVariable("VIBESYNC_PLAY_BILLING_PUBLIC_KEY"))
     .orElse("")
     .get()
-
-plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.compose.multiplatform)
-    alias(libs.plugins.kotlin.compose.compiler)
-}
 
 val copyBrandingLauncherIcons = tasks.register<Copy>("copyBrandingLauncherIcons") {
     from(rootProject.file("branding/android")) {
