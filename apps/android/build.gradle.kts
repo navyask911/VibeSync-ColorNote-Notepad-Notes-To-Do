@@ -13,6 +13,41 @@ val copyBrandingLauncherIcons = tasks.register<Copy>("copyBrandingLauncherIcons"
     destinationDirectory.set(layout.buildDirectory.dir("generated/branding/res"))
 }
 
+// Signing values are read only from the runner/developer environment. No defaults are
+// supplied, and debug tasks do not depend on the release-signing validation task.
+val releaseKeystorePath = providers.environmentVariable("VIBESYNC_KEYSTORE_PATH").orNull
+val releaseKeystorePassword = providers.environmentVariable("VIBESYNC_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias = providers.environmentVariable("VIBESYNC_KEY_ALIAS").orNull
+val releaseKeyPassword = providers.environmentVariable("VIBESYNC_KEY_PASSWORD").orNull
+val hasReleaseSigningEnvironment = listOf(
+    releaseKeystorePath,
+    releaseKeystorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { !it.isNullOrBlank() }
+
+val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
+    group = "verification"
+    description = "Checks that the Android release signing environment is complete."
+
+    doLast {
+        val missing = buildList {
+            if (releaseKeystorePath.isNullOrBlank()) add("VIBESYNC_KEYSTORE_PATH")
+            if (releaseKeystorePassword.isNullOrBlank()) add("VIBESYNC_KEYSTORE_PASSWORD")
+            if (releaseKeyAlias.isNullOrBlank()) add("VIBESYNC_KEY_ALIAS")
+            if (releaseKeyPassword.isNullOrBlank()) add("VIBESYNC_KEY_PASSWORD")
+        }
+        check(missing.isEmpty()) {
+            "Cannot build the Android release variant. Set the following environment variables: ${missing.joinToString(", ")}."
+        }
+
+        val keystore = file(requireNotNull(releaseKeystorePath))
+        check(keystore.isFile && keystore.canRead()) {
+            "Cannot build the Android release variant: VIBESYNC_KEYSTORE_PATH must point to a readable keystore file."
+        }
+    }
+}
+
 android {
     namespace = "com.vibesync.android"
     compileSdk {
@@ -28,6 +63,37 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            if (hasReleaseSigningEnvironment) {
+                storeFile = file(requireNotNull(releaseKeystorePath))
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+}
+
+// These release package/validation tasks fail with an actionable message before AGP
+// attempts to sign. No debug or Android instrumentation task depends on this check.
+tasks.configureEach {
+    if (name in setOf(
+            "validateSigningRelease",
+            "packageRelease",
+            "assembleRelease",
+            "bundleRelease"
+        )
+    ) {
+        dependsOn(verifyReleaseSigning)
     }
 }
 

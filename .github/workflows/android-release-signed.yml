@@ -1,0 +1,107 @@
+name: Android Signed Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-signed-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check-signing-secrets:
+    name: Check release signing configuration
+    runs-on: ubuntu-latest
+    outputs:
+      signing_ready: ${{ steps.check.outputs.signing_ready }}
+    steps:
+      - name: Check that all signing secrets are configured
+        id: check
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set +x
+          if [[ -n "${KEYSTORE_BASE64:-}" &&
+                -n "${KEYSTORE_PASSWORD:-}" &&
+                -n "${KEY_ALIAS:-}" &&
+                -n "${KEY_PASSWORD:-}" ]]; then
+            printf 'signing_ready=true\n' >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets are configured."
+          else
+            printf 'signing_ready=false\n' >> "$GITHUB_OUTPUT"
+            echo "Signed release build skipped because one or more required secrets are not configured."
+          fi
+
+  signed-release:
+    name: Build signed Android APK and AAB
+    needs: check-signing-secrets
+    if: needs.check-signing-secrets.outputs.signing_ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      VIBESYNC_KEYSTORE_PATH: ${{ runner.temp }}/vibesync-release.keystore
+      VIBESYNC_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      VIBESYNC_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      VIBESYNC_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8.1"
+
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android API 37 platform (minor API 37.1)
+        run: sdkmanager --install "platforms;android-37.1"
+
+      - name: Decode release keystore into runner temporary storage
+        shell: bash
+        run: |
+          set +x
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$VIBESYNC_KEYSTORE_PATH"
+          test -s "$VIBESYNC_KEYSTORE_PATH"
+
+      - name: Build signed release APK and Android App Bundle
+        shell: bash
+        run: |
+          set +x
+          gradle :apps:android:assembleRelease :apps:android:bundleRelease
+
+      - name: Upload signed release outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: vibesync-android-signed-release-${{ github.run_number }}
+          path: |
+            apps/android/build/outputs/apk/release/*.apk
+            apps/android/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      # The keystore is deliberately not part of the artifact paths. This runs
+      # after success or failure so the runner-local signing file is removed.
+      - name: Remove temporary release keystore
+        if: always()
+        shell: bash
+        run: |
+          set +x
+          rm -f "$RUNNER_TEMP/vibesync-release.keystore"
