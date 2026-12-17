@@ -4,9 +4,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.speech.SpeechRecognizer
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -76,7 +76,7 @@ class Step3WorkflowTest {
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("wiki-suggestion-${alpha.id}").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("wiki-suggestion-${alpha.id}").assertExists()
+            composeRule.onNodeWithTag("wiki-suggestion-${alpha.id}").fetchSemanticsNode()
             assertTrue(
                 "Autocomplete must filter titles locally",
                 composeRule.onAllNodesWithTag("wiki-suggestion-${beta.id}").fetchSemanticsNodes().isEmpty()
@@ -95,7 +95,7 @@ class Step3WorkflowTest {
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithText("Alpha Target", substring = false).fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithText("Alpha Target", substring = false).assertExists()
+            composeRule.onNodeWithText("Alpha Target", substring = false).fetchSemanticsNode()
         } finally {
             composeRule.runOnUiThread { composeRule.activity.finish() }
             composeRule.waitForIdle()
@@ -131,7 +131,7 @@ class Step3WorkflowTest {
             assertTrue(
                 repository.listNotes().any { it.title == "Voice note" && it.type == NoteType.TEXT }
             )
-            composeRule.onNodeWithTag("editor-voice-input").assertExists()
+            composeRule.onNodeWithTag("editor-voice-input").fetchSemanticsNode()
         } finally {
             composeRule.runOnUiThread { composeRule.activity.finish() }
             composeRule.waitForIdle()
