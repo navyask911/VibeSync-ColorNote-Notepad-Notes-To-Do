@@ -1,6 +1,6 @@
 package com.vibesync.android.widgets
 
-import android.app.AppWidgetManager
+import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent

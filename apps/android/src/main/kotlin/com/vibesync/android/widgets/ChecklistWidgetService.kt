@@ -1,6 +1,6 @@
 package com.vibesync.android.widgets
 
-import android.appwidget.AppWidgetManager
+import com.vibesync.android.R
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews

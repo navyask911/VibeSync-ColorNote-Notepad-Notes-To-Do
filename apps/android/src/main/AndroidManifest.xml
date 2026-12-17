@@ -32,7 +32,7 @@
         <receiver
             android:name=".widgets.QuickStickyWidgetProvider"
             android:exported="true"
-            android:permission="android.permission.BIND_APPWIDGET">
+            >
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -43,7 +43,7 @@
         <receiver
             android:name=".widgets.SingleNoteWidgetProvider"
             android:exported="true"
-            android:permission="android.permission.BIND_APPWIDGET">
+            >
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -54,7 +54,7 @@
         <receiver
             android:name=".widgets.ChecklistWidgetProvider"
             android:exported="true"
-            android:permission="android.permission.BIND_APPWIDGET">
+            >
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

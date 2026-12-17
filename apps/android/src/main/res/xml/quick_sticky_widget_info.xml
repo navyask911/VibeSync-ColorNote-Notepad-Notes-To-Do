@@ -6,7 +6,7 @@
     android:minWidth="40dp"
     android:minHeight="40dp"
     android:resizeMode="horizontal|vertical"
-    android:reconfigurable="true"
+    android:widgetFeatures="reconfigurable"
     android:targetCellWidth="1"
     android:targetCellHeight="1"
     android:updatePeriodMillis="0"

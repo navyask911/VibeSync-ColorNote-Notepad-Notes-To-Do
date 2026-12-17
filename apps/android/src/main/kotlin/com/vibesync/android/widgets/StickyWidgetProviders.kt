@@ -6,12 +6,12 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.toArgb
 import com.vibesync.android.MainActivity
+import com.vibesync.android.R
 import com.vibesync.shared.StickyNotePalette
 import com.vibesync.shared.data.NoteType
 import com.vibesync.android.navigation.AndroidWidgetRefresh

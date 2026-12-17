@@ -8,6 +8,6 @@
     android:minResizeWidth="210dp"
     android:minResizeHeight="100dp"
     android:resizeMode="horizontal|vertical"
-    android:reconfigurable="true"
+    android:widgetFeatures="reconfigurable"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />

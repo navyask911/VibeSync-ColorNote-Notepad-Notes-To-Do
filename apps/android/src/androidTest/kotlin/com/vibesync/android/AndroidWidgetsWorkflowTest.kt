@@ -155,6 +155,8 @@ class AndroidWidgetsWorkflowTest {
             assertTrue(
                 receiver.metaData?.getInt("android.appwidget.provider", 0) != 0
             )
+            // The app itself must be allowed to send its explicit local refresh broadcast.
+            assertEquals(null, receiver.permission)
         }
 
         val service = manager.getServiceInfo(
