@@ -1,5 +1,18 @@
 import org.gradle.api.tasks.Copy
 
+val admobAppId = providers.gradleProperty("vibesyncAdmobAppId")
+    .orElse(providers.environmentVariable("VIBESYNC_ADMOB_APP_ID"))
+    .orElse("ca-app-pub-3940256099942544~3347511713")
+    .get()
+val admobBannerUnitId = providers.gradleProperty("vibesyncAdmobBannerUnitId")
+    .orElse(providers.environmentVariable("VIBESYNC_ADMOB_BANNER_UNIT_ID"))
+    .orElse("ca-app-pub-3940256099942544/9214589741")
+    .get()
+val playBillingPublicKey = providers.gradleProperty("vibesyncPlayBillingPublicKey")
+    .orElse(providers.environmentVariable("VIBESYNC_PLAY_BILLING_PUBLIC_KEY"))
+    .orElse("")
+    .get()
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.multiplatform)
@@ -62,6 +75,9 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        manifestPlaceholders["admobAppId"] = admobAppId
+        manifestPlaceholders["admobBannerUnitId"] = admobBannerUnitId
+        manifestPlaceholders["playBillingPublicKey"] = playBillingPublicKey
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -83,6 +99,24 @@ android {
     }
 }
 
+// Production monetization IDs and the Play Console license key are supplied outside source control.
+// Debug builds use only Google test app/banner IDs; release packages reject those IDs.
+val verifyProductionMonetization = tasks.register("verifyProductionMonetization") {
+    group = "verification"
+    description = "Checks production AdMob and Play Billing configuration before release packaging."
+    doLast {
+        check(admobAppId.isNotBlank() && !admobAppId.startsWith("ca-app-pub-3940256099942544")) {
+            "Set VIBESYNC_ADMOB_APP_ID or -PvibesyncAdmobAppId to the production AdMob app ID."
+        }
+        check(admobBannerUnitId.isNotBlank() && !admobBannerUnitId.startsWith("ca-app-pub-3940256099942544")) {
+            "Set VIBESYNC_ADMOB_BANNER_UNIT_ID or -PvibesyncAdmobBannerUnitId to the production banner unit ID."
+        }
+        check(playBillingPublicKey.isNotBlank()) {
+            "Set VIBESYNC_PLAY_BILLING_PUBLIC_KEY or -PvibesyncPlayBillingPublicKey to the Play Console license public key."
+        }
+    }
+}
+
 // These release package/validation tasks fail with an actionable message before AGP
 // attempts to sign. No debug or Android instrumentation task depends on this check.
 tasks.configureEach {
@@ -94,6 +128,7 @@ tasks.configureEach {
         )
     ) {
         dependsOn(verifyReleaseSigning)
+        dependsOn(verifyProductionMonetization)
     }
 }
 
