@@ -589,8 +589,9 @@ private fun ActiveNoteEditor(
             TextButton(onClick = {
                 val nextLocked = !locked
                 if (nextLocked && !PremiumFeatureAccess.canCreateVaultLocks(isPremium)) {
+                    Toast.makeText(context, "Individual note AES Vault lock is a Premium feature.", Toast.LENGTH_LONG).show()
                     onPremiumUpgrade()
-                    saveError = true
+                    saveError = false
                 } else if (nextLocked && !vaultManager.hasMasterPin()) {
                     saveError = true
                 } else {
