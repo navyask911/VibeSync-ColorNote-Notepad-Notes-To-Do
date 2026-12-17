@@ -75,8 +75,9 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
-        manifestPlaceholders["admobAppId"] = admobAppId
-        manifestPlaceholders["admobBannerUnitId"] = admobBannerUnitId
+        // Debug variants always use Google's official test AdMob identifiers.
+        manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+        manifestPlaceholders["admobBannerUnitId"] = "ca-app-pub-3940256099942544/9214589741"
         manifestPlaceholders["playBillingPublicKey"] = playBillingPublicKey
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -95,6 +96,8 @@ android {
     buildTypes {
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
+            manifestPlaceholders["admobAppId"] = admobAppId
+            manifestPlaceholders["admobBannerUnitId"] = admobBannerUnitId
         }
     }
 }
