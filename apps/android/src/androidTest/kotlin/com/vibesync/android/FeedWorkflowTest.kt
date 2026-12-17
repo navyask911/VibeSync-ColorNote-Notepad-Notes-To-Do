@@ -296,7 +296,7 @@ class FeedWorkflowTest {
 
     @Test
     fun appLevelLockHidesNavigationUntilMasterPinIsAccepted() {
-        withRepository { repository, database ->
+        withRepository { repository, _ ->
             val manager = AndroidVaultManager(
                 InstrumentationRegistry.getInstrumentation().targetContext,
                 biometricAvailability = { false },
@@ -313,7 +313,6 @@ class FeedWorkflowTest {
                     onThemeSelected = {},
                     selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
                     onLanguageSelected = {},
-                    vaultDatabase = database,
                     vaultManager = manager,
                     appLocked = appLockState.value,
                     onAppUnlocked = { appLockState.value = false }
