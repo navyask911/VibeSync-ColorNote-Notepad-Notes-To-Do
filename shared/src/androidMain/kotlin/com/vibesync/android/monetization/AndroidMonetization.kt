@@ -161,6 +161,7 @@ class GooglePlayPurchaseVerifier(
         val signedJson = JSONObject(purchase.originalJson)
         if (signedJson.optString("productId") != PREMIUM_PRODUCT_ID) return null
         if (signedJson.optLong("purchaseTime") != purchase.purchaseTimeMillis) return null
+        if (signedJson.optString("purchaseToken") != purchase.purchaseToken) return null
         if (signedJson.optInt("purchaseState", 0) != 0) return null
         if (!expectedPackageName.isNullOrBlank() &&
             signedJson.optString("packageName") != expectedPackageName) return null
@@ -509,7 +510,7 @@ class GooglePlayBillingGateway(context: Context) : BillingGateway {
     }
 
     private fun toStorePurchase(purchase: Purchase) = StorePurchase(
-        productIds = purchase.productsList,
+        productIds = purchase.productsList.map { it.productId },
         purchased = purchase.purchaseState == Purchase.PurchaseState.PURCHASED,
         pending = purchase.purchaseState == Purchase.PurchaseState.PENDING,
         purchaseTimeMillis = purchase.purchaseTime,
