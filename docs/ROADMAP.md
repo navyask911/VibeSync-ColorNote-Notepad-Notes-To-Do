@@ -265,3 +265,15 @@ Storage/indexing rule: body_cipher already resides inside SQLCipher-encrypted da
 Validation: Android instrumentation covers PIN lifecycle, invalid PIN handling, timeout policy, biometric-unavailable fallback, per-note Keystore bindings and tamper/missing-material rejection, legacy locked-note provisioning, and locked-state presentation/routing. A real fingerprint/face prompt, hardware-backed Keystore security level, device lifecycle/timeout behavior, widgets on OEM launchers, and biometric-enrollment invalidation still require physical-device QA. Do not mark those device checks as passed based only on emulator CI.
 
 Out of scope: iOS changes or gating, Desktop, Phase 4 backups/ads/purchases, accounts/cloud sync, telemetry/analytics/crash SDKs, and INTERNET permission. Open a PR to main and stop without merging until owner approval.
+
+
+
+### Phase 4 Step 2 — Android implementation scope amendment
+
+The Android branch `phase4/step2-ads-premium` implements the annual Google Play subscription SKU `vibesync_premium_annual` with ₹299/year India reference pricing and localized price display from Play Billing. Android entitlement metadata is cached in an AES-GCM envelope protected by a non-exportable Keystore key. Purchase signatures, product/package identity, state and purchase timestamp are checked before Premium is granted. Because the product intentionally has no billing backend, the offline annual expiry is estimated from the signed purchase timestamp and cannot detect refunds/revocations until Play can be queried.
+
+Free advertising is limited to one anchored adaptive Home Feed banner. UMP consent precedes AdMob initialization; every banner request defaults to `npa=1`. Premium-first startup skips UMP and AdMob. No interstitial, app-open or rewarded advertising is used. Android adds INTERNET plus advertising-ID/Billing permission declarations, without location permission. Note and checklist content must never be supplied to Billing, UMP or AdMob.
+
+Android Premium gates PDF export, automated scheduled local backups, custom hex accent themes, expanded typography, creation of new individual-note Vault locks, and 90-day local version history. Existing locked notes remain unlockable by Free users. Core notes/checklists, views, links, offline voice input, reminders, widgets, Trash, manual encrypted backups, offline ColorNote import and TXT/Markdown export remain Free. Scheduled backup workers never store credentials; a user re-enters the archive password after the due marker.
+
+CI uses fake Billing and ad-startup boundaries. Real Play purchase and restore, store product/base-plan configuration, UMP regional consent, live AdMob delivery and release IDs remain physical-device/publisher setup tasks. This pass is Android-only; iOS source remains untouched and manual/skipped, Desktop is out of scope.
