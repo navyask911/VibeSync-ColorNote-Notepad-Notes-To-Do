@@ -274,7 +274,7 @@ fun BackupToolsScreen(
     }
 
     fun beginNoteExport(note: Note, format: String) {
-        if (format == "pdf" && !isPremium) {
+        if (format == "pdf" && !PremiumFeatureAccess.canExportPdf(isPremium)) {
             onPremiumUpgrade()
             status = "Formatted PDF export is a Premium feature."
             return
@@ -286,8 +286,7 @@ fun BackupToolsScreen(
                 val content = when (format) {
                     "txt" -> OfflineNoteExporter.plainText(note, items).toByteArray(Charsets.UTF_8)
                     "md" -> OfflineNoteExporter.markdown(note, items).toByteArray(Charsets.UTF_8)
-                    // Premium-only capability marker: local PDF rendering is implemented here;
-                    // Phase 4 Step 2 owns entitlement enforcement.
+                    // Premium-only PDF rendering remains entirely on-device.
                     "pdf" -> withContext(Dispatchers.Default) { OfflineNoteExporter.pdf(note, items) }
                     else -> error("Unsupported export format.")
                 }
@@ -311,7 +310,7 @@ fun BackupToolsScreen(
     }
 
     fun runBackup(password: CharArray, scheduled: Boolean) {
-        if (scheduled && !isPremium) {
+        if (scheduled && !PremiumFeatureAccess.canScheduleBackups(isPremium)) {
             password.fill('\u0000')
             onPremiumUpgrade()
             status = "Automated scheduled local backups require Premium."
