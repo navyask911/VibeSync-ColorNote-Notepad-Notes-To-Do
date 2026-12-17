@@ -1,0 +1,632 @@
+package com.vibesync.android.navigation
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.ClickableText
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.vibesync.shared.StickyNoteColor
+import com.vibesync.shared.StickyNotePalette
+import com.vibesync.shared.StringCatalog
+import com.vibesync.shared.data.AutoSaveEngine
+import com.vibesync.shared.data.ChecklistItem
+import com.vibesync.shared.data.EditorSnapshot
+import com.vibesync.shared.data.LocalReminder
+import com.vibesync.shared.data.Note
+import com.vibesync.shared.data.NoteType
+import com.vibesync.shared.data.NotesRepository
+import com.vibesync.shared.data.ReminderType
+import com.vibesync.shared.data.SaveState
+import com.vibesync.shared.data.UndoRedoStack
+import com.vibesync.shared.editor.ChecklistEditorOperations
+import com.vibesync.shared.editor.EditorTextRules
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
+import kotlin.math.abs
+
+private sealed interface EditorLoadState {
+    data object Loading : EditorLoadState
+    data object Missing : EditorLoadState
+    data class Ready(val note: Note, val items: List<ChecklistItem>, val reminders: List<LocalReminder>) : EditorLoadState
+}
+
+@Composable
+fun NoteEditorScreen(repository: NotesRepository?, noteId: String, selectedLanguage: String, onBack: () -> Unit) {
+    val loadState by produceState<EditorLoadState>(EditorLoadState.Loading, repository, noteId) {
+        value = if (repository == null) EditorLoadState.Missing else withContext(Dispatchers.IO) {
+            runCatching {
+                val note = repository.getNote(noteId) ?: return@runCatching null
+                EditorLoadState.Ready(note, repository.listChecklistItems(noteId), repository.listReminders(noteId))
+            }.getOrNull() ?: EditorLoadState.Missing
+        }
+    }
+    when (val state = loadState) {
+        EditorLoadState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(StringCatalog.text("editor.loading", selectedLanguage))
+        }
+        EditorLoadState.Missing -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(StringCatalog.text("editor.noteMissing", selectedLanguage))
+        }
+        is EditorLoadState.Ready -> ActiveNoteEditor(repository!!, state.note, state.items, state.reminders, selectedLanguage, onBack)
+    }
+}
+
+private data class TextRevision(val title: String, val body: String, val bodyFormat: String)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ActiveNoteEditor(
+    repository: NotesRepository,
+    note: Note,
+    initialItems: List<ChecklistItem>,
+    initialReminders: List<LocalReminder>,
+    selectedLanguage: String,
+    onBack: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val engine = remember(note.id, repository) { AutoSaveEngine(repository) }
+    val saveState by engine.state.collectAsState()
+    val initialColor = StickyNotePalette.colors.firstOrNull { it.name.equals(note.colorId, true) } ?: StickyNoteColor.YELLOW
+    var title by remember(note.id) { mutableStateOf(note.title) }
+    var body by remember(note.id) { mutableStateOf(TextFieldValue(note.body)) }
+    var bodyFormat by remember(note.id) { mutableStateOf(note.bodyFormat) }
+    var items by remember(note.id) { mutableStateOf(initialItems.sortedBy { it.sortOrder }) }
+    var colorId by remember(note.id) { mutableStateOf(note.colorId) }
+    var pinned by remember(note.id) { mutableStateOf(note.isPinned) }
+    var locked by remember(note.id) { mutableStateOf(note.isLocked) }
+    var editMode by remember(note.id) { mutableStateOf(true) }
+    var ruledLines by remember(note.id) { mutableStateOf(true) }
+    var bold by remember(note.id) { mutableStateOf('b' in note.bodyFormat) }
+    var italic by remember(note.id) { mutableStateOf('i' in note.bodyFormat) }
+    var underline by remember(note.id) { mutableStateOf('u' in note.bodyFormat) }
+    var highlighted by remember(note.id) { mutableStateOf('h' in note.bodyFormat) }
+    var bulletMode by remember(note.id) { mutableStateOf(false) }
+    var findVisible by remember(note.id) { mutableStateOf(false) }
+    var findQuery by remember(note.id) { mutableStateOf("") }
+    var colorSheetVisible by remember(note.id) { mutableStateOf(false) }
+    var reminderDialogVisible by remember(note.id) { mutableStateOf(false) }
+    var reminder by remember(note.id) { mutableStateOf(initialReminders.firstOrNull { it.isActive }) }
+    var saveError by remember(note.id) { mutableStateOf(false) }
+    var historyTick by remember { mutableIntStateOf(0) }
+    val history = remember(note.id) { UndoRedoStack(TextRevision(note.title, note.body, note.bodyFormat)) }
+    var pendingTextRevision by remember(note.id) { mutableStateOf<TextRevision?>(null) }
+    var pendingTextField by remember(note.id) { mutableStateOf<String?>(null) }
+    val canUndo = historyTick >= 0 && (history.canUndo || pendingTextRevision != null)
+    val canRedo = historyTick >= 0 && history.canRedo && pendingTextRevision == null
+    val currentColor = StickyNotePalette.colors.firstOrNull { it.name.equals(colorId, true) } ?: initialColor
+    val checklist = note.type == NoteType.CHECKLIST
+    val completed = checklist && ChecklistEditorOperations.isComplete(items)
+
+    fun queueSave(
+        nextTitle: String = title,
+        nextBody: String = body.text,
+        nextFormat: String = bodyFormat,
+        nextItems: List<ChecklistItem> = items,
+        nextColor: String = colorId,
+        nextPinned: Boolean = pinned,
+        nextLocked: Boolean = locked
+    ) {
+        val snapshot = EditorSnapshot(
+            noteId = note.id, type = note.type, title = nextTitle, body = nextBody,
+            colorId = nextColor, isPinned = nextPinned, isLocked = nextLocked,
+            items = nextItems,
+            isComplete = checklist && ChecklistEditorOperations.isComplete(nextItems),
+            bodyFormat = nextFormat
+        )
+        scope.launch { engine.schedule(snapshot) }
+    }
+
+    fun updateItems(next: List<ChecklistItem>) {
+        items = next
+        queueSave(nextItems = next)
+    }
+
+    fun flushPendingTextRevision() {
+        val pendingRevision = pendingTextRevision ?: return
+        history.push(pendingRevision)
+        pendingTextRevision = null
+        pendingTextField = null
+        historyTick += 1
+    }
+
+    fun recordText(
+        nextTitle: String = title,
+        nextBody: String = body.text,
+        deferTextEdit: Boolean = false,
+        editField: String? = null
+    ) {
+        val revision = TextRevision(nextTitle, nextBody, bodyFormat)
+        if (deferTextEdit) {
+            require(!editField.isNullOrBlank()) { "A deferred text edit must identify its editor field" }
+            // A platform text input may emit multiple callbacks for one committed phrase.
+            // Retain the last state per field until an explicit editor action is invoked.
+            // Switching from title to body (or vice versa) closes the previous edit group.
+            if (pendingTextField != null && pendingTextField != editField) {
+                flushPendingTextRevision()
+            }
+            pendingTextRevision = revision
+            pendingTextField = editField
+            historyTick += 1
+        } else {
+            flushPendingTextRevision()
+            history.push(revision)
+            historyTick += 1
+        }
+    }
+
+    fun updateFormatting(flag: Char, enabled: Boolean) {
+        flushPendingTextRevision()
+        val nextFormat = if (enabled) {
+            (bodyFormat + flag).toSortedSet().joinToString("")
+        } else {
+            bodyFormat.filterNot { it == flag }
+        }
+        bodyFormat = nextFormat
+        history.push(TextRevision(title, body.text, nextFormat))
+        historyTick += 1
+        queueSave(nextFormat = nextFormat)
+    }
+
+    DisposableEffect(engine) {
+        onDispose {
+            CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { runCatching { engine.close() } }
+        }
+    }
+    BackHandler(enabled = true) {
+        scope.launch {
+            if (engine.onScreenExit()) onBack() else saveError = true
+        }
+    }
+
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = System.currentTimeMillis() + 86_400_000L)
+    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = {
+                scope.launch { if (engine.onScreenExit()) onBack() else saveError = true }
+            }) { Text("‹  Back") }
+            Text(
+                when (saveState) {
+                    SaveState.Saved -> StringCatalog.text("editor.saved", selectedLanguage)
+                    SaveState.Pending -> StringCatalog.text("editor.saving", selectedLanguage)
+                    is SaveState.Failed -> StringCatalog.text("editor.saveFailed", selectedLanguage)
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = if (saveState is SaveState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
+            )
+            TextButton(onClick = { editMode = !editMode }) {
+                Text(if (editMode) StringCatalog.text("editor.view", selectedLanguage) else StringCatalog.text("editor.edit", selectedLanguage))
+            }
+        }
+
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!checklist) {
+                TextButton(onClick = { ruledLines = !ruledLines }) {
+                    Text(StringCatalog.text("editor.ruledLines", selectedLanguage))
+                }
+                TextButton(enabled = canUndo, onClick = {
+                    flushPendingTextRevision()
+                    history.undo()?.let {
+                        title = it.title
+                        body = TextFieldValue(it.body)
+                        bodyFormat = it.bodyFormat
+                        bold = 'b' in it.bodyFormat
+                        italic = 'i' in it.bodyFormat
+                        underline = 'u' in it.bodyFormat
+                        highlighted = 'h' in it.bodyFormat
+                        historyTick += 1
+                        queueSave(nextTitle = it.title, nextBody = it.body, nextFormat = it.bodyFormat)
+                    }
+                }) { Text(StringCatalog.text("editor.undo", selectedLanguage)) }
+                TextButton(enabled = canRedo, onClick = {
+                    flushPendingTextRevision()
+                    history.redo()?.let {
+                        title = it.title
+                        body = TextFieldValue(it.body)
+                        bodyFormat = it.bodyFormat
+                        bold = 'b' in it.bodyFormat
+                        italic = 'i' in it.bodyFormat
+                        underline = 'u' in it.bodyFormat
+                        highlighted = 'h' in it.bodyFormat
+                        historyTick += 1
+                        queueSave(nextTitle = it.title, nextBody = it.body, nextFormat = it.bodyFormat)
+                    }
+                }) { Text(StringCatalog.text("editor.redo", selectedLanguage)) }
+                TextButton(onClick = { val next = !bold; bold = next; updateFormatting('b', next) }) { Text("B", fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal) }
+                TextButton(onClick = { val next = !italic; italic = next; updateFormatting('i', next) }) { Text("I", fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal) }
+                TextButton(onClick = { val next = !underline; underline = next; updateFormatting('u', next) }) { Text("U", textDecoration = if (underline) TextDecoration.Underline else TextDecoration.None) }
+                TextButton(onClick = { val next = !highlighted; highlighted = next; updateFormatting('h', next) }) { Text("Highlight", color = if (highlighted) currentColor.foreground else MaterialTheme.colorScheme.primary) }
+                TextButton(onClick = {
+                    bulletMode = !bulletMode
+                    val raw = body.text
+                    val cursor = body.selection.start.coerceIn(0, raw.length)
+                    val lineStart = raw.lastIndexOf('\n', (cursor - 1).coerceAtLeast(0)) + 1
+                    val prefix = if (raw.substring(lineStart).startsWith("• ")) "" else "• "
+                    val next = raw.substring(0, lineStart) + prefix + raw.substring(lineStart)
+                    body = TextFieldValue(next, selection = androidx.compose.ui.text.TextRange((cursor + prefix.length).coerceAtMost(next.length)))
+                    recordText(nextBody = next)
+                    queueSave(nextBody = next)
+                }) { Text(if (bulletMode) "• ✓" else "•") }
+                TextButton(onClick = { findVisible = !findVisible }) { Text(StringCatalog.text("editor.find", selectedLanguage)) }
+            }
+            TextButton(onClick = { colorSheetVisible = true }) { Text(StringCatalog.text("editor.color", selectedLanguage)) }
+            TextButton(onClick = { pinned = !pinned; queueSave(nextPinned = pinned) }) {
+                Text(StringCatalog.text(if (pinned) "editor.unpin" else "editor.pin", selectedLanguage))
+            }
+            TextButton(onClick = { reminderDialogVisible = true }) {
+                Text(StringCatalog.text(if (reminder == null) "editor.reminder" else "editor.reminderSet", selectedLanguage))
+            }
+            TextButton(onClick = { locked = !locked; queueSave(nextLocked = locked) }) {
+                Text(StringCatalog.text(if (locked) "editor.unlock" else "editor.lock", selectedLanguage))
+            }
+        }
+
+        if (!checklist && findVisible) {
+            OutlinedTextField(
+                value = findQuery, onValueChange = { findQuery = it },
+                modifier = Modifier.fillMaxWidth().testTag("editor-find-bar"),
+                singleLine = true, label = { Text(StringCatalog.text("editor.findPlaceholder", selectedLanguage)) }
+            )
+            val count = EditorTextRules.matchingRanges(body.text, findQuery).size
+            Text(if (findQuery.isBlank()) " " else "$count ${StringCatalog.text("editor.matches", selectedLanguage)}", style = MaterialTheme.typography.labelSmall)
+        }
+
+        OutlinedTextField(
+            value = title,
+            onValueChange = { next -> title = next; recordText(nextTitle = next, deferTextEdit = true, editField = "title"); queueSave(nextTitle = next) },
+            modifier = Modifier.fillMaxWidth().testTag("editor-title"),
+            enabled = editMode, singleLine = true,
+            label = { Text(StringCatalog.text("editor.title", selectedLanguage)) },
+            textStyle = MaterialTheme.typography.titleLarge.copy(
+                textDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None
+            )
+        )
+
+        if (checklist) {
+            ChecklistEditorContent(
+                noteId = note.id, items = items, editMode = editMode, accent = currentColor,
+                selectedLanguage = selectedLanguage, onItemsChanged = ::updateItems
+            )
+            Text(
+                if (completed) StringCatalog.text("editor.completed", selectedLanguage) else "${items.count { it.isChecked }} / ${items.size} completed",
+                style = MaterialTheme.typography.labelMedium, color = currentColor.foreground
+            )
+        } else if (editMode) {
+            Box(
+                Modifier.fillMaxWidth().weight(1f)
+                    .background(currentColor.background.copy(alpha = if (highlighted) 0.62f else 0.18f))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) {
+                if (ruledLines) {
+                    Canvas(Modifier.matchParentSize()) {
+                        var y = 28.dp.toPx()
+                        while (y < size.height) {
+                            drawLine(
+                                color = currentColor.foreground.copy(alpha = 0.20f),
+                                start = Offset(0f, y), end = Offset(size.width, y),
+                                strokeWidth = 1.dp.toPx()
+                            )
+                            y += 28.dp.toPx()
+                        }
+                    }
+                }
+                BasicTextField(
+                    value = body, onValueChange = { next -> body = next; recordText(nextBody = next.text, deferTextEdit = true, editField = "body"); queueSave(nextBody = next.text) },
+                    modifier = Modifier.fillMaxSize().testTag("editor-body"),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        color = currentColor.foreground,
+                        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+                        fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
+                        textDecoration = if (underline) TextDecoration.Underline else TextDecoration.None,
+                        lineHeight = 28.sp
+                    ),
+                    decorationBox = { inner ->
+                        if (body.text.isEmpty()) Text(StringCatalog.text("editor.body", selectedLanguage), color = currentColor.foreground.copy(alpha = 0.62f))
+                        inner()
+                    }
+                )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("${EditorTextRules.wordCount(body.text)} ${StringCatalog.text("editor.words", selectedLanguage)}")
+                Text("${EditorTextRules.characterCount(body.text)} ${StringCatalog.text("editor.characters", selectedLanguage)}")
+            }
+        } else {
+            Column(
+                Modifier.fillMaxWidth().weight(1f)
+                    .background(currentColor.background.copy(alpha = if (highlighted) 0.62f else 0.18f))
+                    .padding(10.dp)
+            ) {
+                EntityAwareBody(body.text, currentColor.foreground, bold, italic, underline)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("${EditorTextRules.wordCount(body.text)} ${StringCatalog.text("editor.words", selectedLanguage)}")
+                Text("${EditorTextRules.characterCount(body.text)} ${StringCatalog.text("editor.characters", selectedLanguage)}")
+            }
+        }
+        if (saveError || saveState is SaveState.Failed) {
+            Text(StringCatalog.text("editor.saveFailed", selectedLanguage), color = MaterialTheme.colorScheme.error)
+        }
+    }
+
+    if (colorSheetVisible) {
+        ModalBottomSheet(onDismissRequest = { colorSheetVisible = false }) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(StringCatalog.text("editor.color", selectedLanguage), style = MaterialTheme.typography.titleMedium)
+                StickyNotePalette.colors.chunked(3).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        row.forEach { token ->
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.clickable {
+                                    colorId = token.name.lowercase()
+                                    queueSave(nextColor = colorId)
+                                    colorSheetVisible = false
+                                }.padding(8.dp).testTag("editor-color-${token.name.lowercase()}")
+                            ) {
+                                Surface(
+                                    modifier = Modifier.size(42.dp), shape = CircleShape, color = token.background,
+                                    border = androidx.compose.foundation.BorderStroke(
+                                        if (token.name.equals(colorId, true)) 3.dp else 1.dp, token.foreground
+                                    )
+                                ) {}
+                                Text(token.displayName, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+
+    if (reminderDialogVisible) {
+        DatePickerDialog(
+            onDismissRequest = { reminderDialogVisible = false },
+            confirmButton = {
+                TextButton(enabled = datePickerState.selectedDateMillis != null, onClick = {
+                    val selected = datePickerState.selectedDateMillis ?: return@TextButton
+                    val record = LocalReminder(
+                        id = reminder?.id ?: UUID.randomUUID().toString(), noteId = note.id,
+                        triggerAt = selected, reminderType = ReminderType.ALARM, isActive = true
+                    )
+                    scope.launch {
+                        withContext(Dispatchers.IO) { repository.upsertReminder(record) }
+                        reminder = record
+                        reminderDialogVisible = false
+                    }
+                }) { Text(StringCatalog.text("editor.saveReminder", selectedLanguage)) }
+            },
+            dismissButton = {
+                Row {
+                    if (reminder != null) {
+                        TextButton(onClick = {
+                            val id = reminder!!.id
+                            scope.launch {
+                                withContext(Dispatchers.IO) { repository.deleteReminder(id) }
+                                reminder = null
+                                reminderDialogVisible = false
+                            }
+                        }) { Text(StringCatalog.text("editor.delete", selectedLanguage)) }
+                    }
+                    TextButton(onClick = { reminderDialogVisible = false }) { Text(StringCatalog.text("editor.cancel", selectedLanguage)) }
+                }
+            }
+        ) {
+            Column(Modifier.padding(8.dp)) {
+                DatePicker(state = datePickerState)
+                Text(StringCatalog.text("editor.reminderRecordOnly", selectedLanguage), Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChecklistEditorContent(
+    noteId: String,
+    items: List<ChecklistItem>,
+    editMode: Boolean,
+    accent: StickyNoteColor,
+    selectedLanguage: String,
+    onItemsChanged: (List<ChecklistItem>) -> Unit
+) {
+    val haptics = LocalHapticFeedback.current
+    val ids = items.map { it.id }
+    val focusRequesters = remember(ids) { ids.associateWith { FocusRequester() } }
+    var focusTargetId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(focusTargetId, ids) {
+        val id = focusTargetId
+        if (id != null) {
+            focusRequesters[id]?.requestFocus()
+            focusTargetId = null
+        }
+    }
+    fun addRow() {
+        val row = ChecklistItem(UUID.randomUUID().toString(), noteId, "", false, items.size.toLong(), System.currentTimeMillis())
+        onItemsChanged(items + row)
+        focusTargetId = row.id
+    }
+
+    if (editMode) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { onItemsChanged(ChecklistEditorOperations.moveCheckedToBottom(items)) }, modifier = Modifier.weight(1f).testTag("checklist-move-checked")) {
+                Text(StringCatalog.text("editor.moveChecked", selectedLanguage))
+            }
+            OutlinedButton(onClick = { onItemsChanged(ChecklistEditorOperations.uncheckAll(items)) }, modifier = Modifier.weight(1f).testTag("checklist-uncheck-all")) {
+                Text(StringCatalog.text("editor.uncheckAll", selectedLanguage))
+            }
+        }
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 520.dp).testTag("checklist-items"),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
+            Row(Modifier.fillMaxWidth().background(accent.background.copy(alpha = 0.28f)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (editMode) {
+                    Box(
+                        Modifier.size(36.dp).pointerInput(item.id, items.size) {
+                            var accumulated = 0f
+                            var moved = false
+                            detectDragGestures(
+                                onDragEnd = { accumulated = 0f; moved = false },
+                                onDragCancel = { accumulated = 0f; moved = false }
+                            ) { change, amount ->
+                                change.consume()
+                                accumulated += amount.y
+                                if (!moved && abs(accumulated) > 40.dp.toPx() && items.size > 1) {
+                                    val target = (index + if (accumulated > 0f) 1 else -1).coerceIn(items.indices)
+                                    onItemsChanged(ChecklistEditorOperations.reorder(items, index, target))
+                                    moved = true
+                                }
+                            }
+                        },
+                        contentAlignment = Alignment.Center
+                    ) { Text("↕", fontSize = 22.sp, color = accent.foreground) }
+                    Checkbox(checked = item.isChecked, onCheckedChange = { checked ->
+                        onItemsChanged(items.map { if (it.id == item.id) it.copy(isChecked = checked) else it })
+                    })
+                    OutlinedTextField(
+                        value = item.content,
+                        onValueChange = { value -> onItemsChanged(items.map { if (it.id == item.id) it.copy(content = value) else it }) },
+                        modifier = Modifier.weight(1f).focusRequester(focusRequesters[item.id]!!).testTag("checklist-item-$index"),
+                        singleLine = true,
+                        placeholder = { Text(StringCatalog.text("editor.checklistAdd", selectedLanguage)) },
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(onNext = { addRow() }, onDone = { addRow() })
+                    )
+                    TextButton(onClick = {
+                        onItemsChanged(items.filterNot { it.id == item.id }.mapIndexed { order, row -> row.copy(sortOrder = order.toLong()) })
+                    }) { Text("×", color = MaterialTheme.colorScheme.error) }
+                } else {
+                    Row(
+                        Modifier.weight(1f).clickable {
+                            onItemsChanged(ChecklistEditorOperations.toggle(items, item.id))
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }.padding(vertical = 10.dp, horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(checked = item.isChecked, onCheckedChange = {
+                            onItemsChanged(ChecklistEditorOperations.toggle(items, item.id))
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        })
+                        Text(item.content, modifier = Modifier.weight(1f), color = accent.foreground,
+                            textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None)
+                    }
+                }
+            }
+        }
+    }
+    if (editMode) {
+        OutlinedButton(onClick = { addRow() }, modifier = Modifier.fillMaxWidth().testTag("checklist-add-item")) {
+            Text("+  ${StringCatalog.text("editor.checklistAdd", selectedLanguage)}")
+        }
+    }
+}
+
+@Composable
+private fun EntityAwareBody(
+    text: String,
+    contentColor: Color,
+    bold: Boolean,
+    italic: Boolean,
+    underline: Boolean
+) {
+    val context = LocalContext.current
+    val annotated = remember(text, contentColor) {
+        AnnotatedString.Builder().apply {
+            append(text)
+            EditorTextRules.detectEntities(text).forEach { entity ->
+                addStringAnnotation("entity", entity.value, entity.start, entity.endExclusive)
+                addStyle(SpanStyle(color = contentColor, textDecoration = TextDecoration.Underline), entity.start, entity.endExclusive)
+            }
+        }.toAnnotatedString()
+    }
+    ClickableText(
+        annotated,
+        style = MaterialTheme.typography.bodyLarge.copy(
+            color = contentColor,
+            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+            fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
+            textDecoration = if (underline) TextDecoration.Underline else TextDecoration.None
+        ),
+        onClick = { offset ->
+        val value = annotated.getStringAnnotations("entity", offset, offset).firstOrNull()?.item ?: return@ClickableText
+        val target = when {
+            value.startsWith("http://", true) || value.startsWith("https://", true) -> value
+            value.startsWith("www.", true) -> "https://$value"
+            value.contains('@') -> "mailto:$value"
+            else -> "tel:${value.filter { it.isDigit() || it == '+' }}"
+        }
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target))) }
+    })
+}

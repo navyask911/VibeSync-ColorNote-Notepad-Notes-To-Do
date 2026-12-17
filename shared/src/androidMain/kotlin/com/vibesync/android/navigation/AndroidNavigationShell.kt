@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -46,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.listSaver
@@ -65,6 +68,7 @@ import com.vibesync.shared.VibeTheme
 import com.vibesync.shared.data.AndroidEncryptedDatabase
 import com.vibesync.shared.data.Note
 import com.vibesync.shared.data.NoteStatus
+import com.vibesync.shared.data.NoteType
 import com.vibesync.shared.data.NotesRepository
 import com.vibesync.shared.data.SqlDatabase
 import com.vibesync.shared.navigation.ShellDestination
@@ -72,6 +76,7 @@ import com.vibesync.shared.navigation.ShellNavigationState
 import com.vibesync.shared.navigation.ShellRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 
@@ -238,7 +243,8 @@ fun VibeSyncNavigationShell(
                                         onLanguageSelected = onLanguageSelected,
                                         databaseLoading = databaseLoading,
                                         databaseFailed = databaseFailed,
-                                        onOpenNote = { id -> navigation = navigation.openNote(id) }
+                                        onOpenNote = { id -> navigation = navigation.openNote(id) },
+                                        onBackFromNote = { navigation = navigation.back() }
                                     )
                                 }
                             }
@@ -260,15 +266,18 @@ private fun ShellDestinationContent(
     onLanguageSelected: (String) -> Unit,
     databaseLoading: Boolean,
     databaseFailed: Boolean,
-    onOpenNote: (String) -> Unit
+    onOpenNote: (String) -> Unit,
+    onBackFromNote: () -> Unit
 ) {
     val screenModifier = Modifier.fillMaxSize().testTag(
         "shell-screen-${route.destination.routeSegment}"
     )
     if (route.noteId != null) {
-        PlaceholderScreen(
-            modifier = screenModifier,
-            message = StringCatalog.text("navigation.noteRoutePlaceholder", selectedLanguage)
+        NoteEditorScreen(
+            repository = repository,
+            noteId = route.noteId,
+            selectedLanguage = selectedLanguage,
+            onBack = onBackFromNote
         )
         return
     }
@@ -309,6 +318,7 @@ private fun NotesFeedScreen(
     onOpenNote: (String) -> Unit
 ) {
     var notes by remember(repository) { mutableStateOf(emptyList<Note>()) }
+    val creationScope = rememberCoroutineScope()
     LaunchedEffect(repository) {
         repository?.observeNotes(NoteStatus.ACTIVE)
             ?.flowOn(Dispatchers.IO)
@@ -316,6 +326,33 @@ private fun NotesFeedScreen(
     }
 
     Column(modifier) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Button(
+                enabled = repository != null,
+                onClick = {
+                    val target = repository ?: return@Button
+                    creationScope.launch {
+                        val created = withContext(Dispatchers.IO) { target.createNote(type = NoteType.TEXT) }
+                        onOpenNote(created.id)
+                    }
+                },
+                modifier = Modifier.weight(1f).testTag("create-text-note")
+            ) { Text(StringCatalog.text("editor.newText", selectedLanguage)) }
+            OutlinedButton(
+                enabled = repository != null,
+                onClick = {
+                    val target = repository ?: return@OutlinedButton
+                    creationScope.launch {
+                        val created = withContext(Dispatchers.IO) { target.createNote(type = NoteType.CHECKLIST) }
+                        onOpenNote(created.id)
+                    }
+                },
+                modifier = Modifier.weight(1f).testTag("create-checklist-note")
+            ) { Text(StringCatalog.text("editor.newChecklist", selectedLanguage)) }
+        }
         when {
             databaseLoading -> Box(
                 Modifier.fillMaxSize(),

@@ -20,7 +20,9 @@ data class Note(
     val status: NoteStatus,
     val createdAt: Long,
     val updatedAt: Long,
-    val deletedAt: Long? = null
+    val deletedAt: Long? = null,
+    val isComplete: Boolean = false,
+    val bodyFormat: String = ""
 )
 
 data class ChecklistItem(
@@ -53,7 +55,9 @@ data class EditorSnapshot(
     val colorId: String,
     val isPinned: Boolean,
     val isLocked: Boolean,
-    val items: List<ChecklistItem> = emptyList()
+    val items: List<ChecklistItem> = emptyList(),
+    val isComplete: Boolean = false,
+    val bodyFormat: String = ""
 )
 
 /**
@@ -162,7 +166,9 @@ class NotesRepository(
             status = existing?.status ?: NoteStatus.ACTIVE,
             createdAt = existing?.createdAt ?: timestamp,
             updatedAt = timestamp,
-            deletedAt = existing?.deletedAt
+            deletedAt = existing?.deletedAt,
+            isComplete = snapshot.isComplete,
+            bodyFormat = snapshot.bodyFormat
         )
         database.transaction {
             saveNoteInsideTransaction(note)
@@ -371,13 +377,14 @@ class NotesRepository(
         database.execute(
             """
             INSERT INTO notes(
-                id, type, title, body_cipher, color_id, is_pinned, is_locked,
+                id, type, title, body_cipher, color_id, is_pinned, is_locked, is_complete, body_format,
                 status, created_at, updated_at, deleted_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
                 type=excluded.type, title=excluded.title, body_cipher=excluded.body_cipher,
                 color_id=excluded.color_id, is_pinned=excluded.is_pinned,
-                is_locked=excluded.is_locked, status=excluded.status,
+                is_locked=excluded.is_locked, is_complete=excluded.is_complete,
+                body_format=excluded.body_format, status=excluded.status,
                 updated_at=excluded.updated_at, deleted_at=excluded.deleted_at
             """.trimIndent(),
             listOf(
@@ -385,8 +392,8 @@ class NotesRepository(
                 // SQLCipher encrypts every database page on disk; this BLOB is never stored in
                 // an ordinary SQLite persistence file. FTS rows are inside the same cipher DB.
                 SqlValue.Bytes(note.body.encodeToByteArray()), note.colorId.sql(),
-                note.isPinned.intValue(), note.isLocked.intValue(), note.status.name.sql(),
-                note.createdAt.number(), note.updatedAt.number(),
+                note.isPinned.intValue(), note.isLocked.intValue(), note.isComplete.intValue(),
+                note.bodyFormat.sql(), note.status.name.sql(), note.createdAt.number(), note.updatedAt.number(),
                 note.deletedAt?.number() ?: SqlValue.Null
             )
         )
@@ -418,6 +425,8 @@ class NotesRepository(
         colorId = row.text("color_id"),
         isPinned = row.bool("is_pinned"),
         isLocked = row.bool("is_locked"),
+        isComplete = row.bool("is_complete"),
+        bodyFormat = row.text("body_format"),
         status = NoteStatus.valueOf(row.text("status")),
         createdAt = row.long("created_at"),
         updatedAt = row.long("updated_at"),
