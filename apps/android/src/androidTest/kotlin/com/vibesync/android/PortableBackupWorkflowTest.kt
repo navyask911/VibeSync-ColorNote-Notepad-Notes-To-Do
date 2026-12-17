@@ -149,13 +149,21 @@ class PortableBackupWorkflowTest {
         val repository = NotesRepository(database) { System.currentTimeMillis() }
         try {
             val note = repository.createNote(title = "Original", body = "Before export")
+            val sourceOnlyTag = repository.upsertTag("Source-only archive tag")
+            repository.addTagToNote(note.id, sourceOnlyTag.tagId)
             val archive = VibeSyncBackupArchive.create(database, "Merge-Backup-Password".toCharArray())
             repository.updateNote(note.id) { it.copy(title = "Edited after export", body = "Keep this local edit") }
+            // Simulate a local state where the duplicate note remains but its archived tag was removed.
+            database.execute("DELETE FROM note_tags WHERE note_id = ?", listOf(com.vibesync.shared.data.SqlValue.Text(note.id)))
+            database.execute("DELETE FROM tags WHERE tag_id = ?", listOf(com.vibesync.shared.data.SqlValue.Text(sourceOnlyTag.tagId)))
             val decoded = VibeSyncBackupArchive.decode(archive, "Merge-Backup-Password".toCharArray())
             val result = VibeSyncBackupArchive.restore(database, decoded, BackupRestoreMode.MERGE)
             assertEquals(0, result.importedNotes)
+            assertEquals(0, result.tags)
             assertEquals(1, result.skippedNoteConflicts)
             assertEquals("Edited after export", repository.getNote(note.id)?.title)
+            assertTrue(repository.listTags(note.id).isEmpty())
+            assertTrue(database.query("SELECT tag_id FROM tags").isEmpty())
             archive.fill(0)
         } finally {
             database.close()
@@ -166,32 +174,54 @@ class PortableBackupWorkflowTest {
     }
 
     @Test
-    fun currentColorNoteBackupAndLegacyDocVariantsPreserveChecklistStatesAndTimestamps() {
-        val json = """[{"type":16,"title":"ColorNote list","note":"[V] Milk\n[ ] Bread","created_date":1710000000000,"modified_date":1710000005000,"encrypted":0,"active_state":0,"space":0,"color_index":1,"folder_id":0,"reminder_repeat":0}]"""
-        val current = encryptColorNote(json, "ColorNote-Password", offset = 28, iterations = 1)
-        val newBackup = ColorNoteImporter.parse("phone.backup", current, 0L, "ColorNote-Password".toCharArray())
-        assertEquals(1, newBackup.notes.size)
-        assertEquals(NoteType.CHECKLIST, newBackup.notes.single().note.type)
-        assertEquals(listOf(true, false), newBackup.notes.single().checklistItems.map { it.isChecked })
-        assertEquals(1_710_000_000_000L, newBackup.notes.single().note.createdAt)
-        assertEquals(1_710_000_005_000L, newBackup.notes.single().note.updatedAt)
-        assertEquals("red", newBackup.notes.single().note.colorId)
+    fun supportedColorNoteBackupAndDocFormatsPreserveChecklistStatesAndTimestamps() {
+        val json = """{"type":16,"title":"ColorNote list","note":"[V] Milk\n[ ] Bread","created_date":1710000000000,"modified_date":1710000005000,"encrypted":0,"active_state":0,"color_index":1,"folder_id":0,"reminder_repeat":0}"""
+        val formats = listOf(
+            Triple("phone-old71.doc", 7, 1),
+            Triple("phone-old72.doc", 7, 2),
+            Triple("phone-old81.doc", 8, 1),
+            Triple("phone-current91.backup", 9, 1)
+        )
+        formats.forEach { (name, major, minor) ->
+            val archive = encryptColorNoteBackup(json, "ColorNote-Password", major, minor)
+            val preview = ColorNoteImporter.parse(name, archive, 0L, "ColorNote-Password".toCharArray())
+            assertEquals("$major.$minor", 1, preview.notes.size)
+            assertEquals(NoteType.CHECKLIST, preview.notes.single().note.type)
+            assertEquals(listOf(true, false), preview.notes.single().checklistItems.map { it.isChecked })
+            assertEquals(1_710_000_000_000L, preview.notes.single().note.createdAt)
+            assertEquals(1_710_000_005_000L, preview.notes.single().note.updatedAt)
+            assertEquals("red", preview.notes.single().note.colorId)
+            archive.fill(0)
+        }
 
-        val legacy = encryptColorNote(json, "ColorNote-Password", offset = 0, iterations = 20)
-        val oldDoc = ColorNoteImporter.parse("phone.doc", legacy, 0L, "ColorNote-Password".toCharArray())
-        assertEquals(1, oldDoc.notes.size)
-        assertEquals(listOf(true, false), oldDoc.notes.single().checklistItems.map { it.isChecked })
-        current.fill(0)
-        legacy.fill(0)
+        val defaultPasswordArchive = encryptColorNoteBackup(json, "0000", 7, 1)
+        val defaultPassword = ColorNoteImporter.parse(
+            "default.doc", defaultPasswordArchive, 0L, CharArray(0)
+        )
+        assertEquals("ColorNote list", defaultPassword.notes.single().note.title)
+        defaultPasswordArchive.fill(0)
+
+        val wrongPasswordArchive = encryptColorNoteBackup(json, "ColorNote-Password", 9, 1)
+        assertThrows(com.vibesync.shared.backup.ColorNoteImportException::class.java) {
+            ColorNoteImporter.parse("wrong.backup", wrongPasswordArchive, 0L, "NotThePassword".toCharArray())
+        }
+        assertThrows(com.vibesync.shared.backup.ColorNoteImportException::class.java) {
+            ColorNoteImporter.parse("truncated.backup", wrongPasswordArchive.copyOf(18), 0L, "ColorNote-Password".toCharArray())
+        }
+        wrongPasswordArchive.fill(0)
     }
 
     @Test
     fun jsonTxtAndMarkdownImportsAreParsedOffline() {
         val json = """[{"type":0,"title":"JSON title","note":"JSON body","created_date":1700000000000,"modified_date":1700000001000,"encrypted":0,"active_state":0,"space":0,"color_index":3,"folder_id":0,"reminder_repeat":16,"reminder_base":1700001000000}]"""
         val jsonPreview = ColorNoteImporter.parse("colornote.json", json.encodeToByteArray())
+        val jsonTxtPreview = ColorNoteImporter.parse(
+            "colornote-export.txt", (" [ \n " + json.drop(1) + " ").encodeToByteArray()
+        )
+        assertEquals("JSON title", jsonTxtPreview.notes.single().note.title)
         assertEquals("JSON title", jsonPreview.notes.single().note.title)
         assertEquals(1_700_000_000_000L, jsonPreview.notes.single().note.createdAt)
-        assertEquals("FREQ=DAILY", jsonPreview.notes.single().reminder?.rrule)
+        assertTrue(jsonPreview.notes.single().reminder?.rrule?.startsWith("FREQ=DAILY") == true)
 
         val txt = ColorNoteImporter.parsePlainDocument("plain.txt", "[V] Bring charger\n[ ] Read roadmap", 1_700_000_123_000L)
         assertEquals("plain", txt.notes.single().note.title)
@@ -296,38 +326,89 @@ class PortableBackupWorkflowTest {
         }
     }
 
-    private fun encryptColorNote(text: String, password: String, offset: Int, iterations: Int): ByteArray {
-        val pass = password.toByteArray(Charsets.UTF_8)
-        val salt = "ColorNote Fixed Salt".toByteArray(Charsets.UTF_8)
-        val material = deriveOpenSslKeyIv(pass, salt, iterations)
+    private fun encryptColorNoteBackup(
+        recordJson: String,
+        password: String,
+        major: Int,
+        minor: Int
+    ): ByteArray {
+        val sections = ByteArrayOutputStream()
+        fun writeInt(value: Int) {
+            sections.write((value ushr 24) and 0xff)
+            sections.write((value ushr 16) and 0xff)
+            sections.write((value ushr 8) and 0xff)
+            sections.write(value and 0xff)
+        }
+        fun writeSection(kind: Int, records: List<String>) {
+            writeInt(kind)
+            writeInt(records.size)
+            records.forEach { record ->
+                val encoded = record.toByteArray(Charsets.UTF_8)
+                writeInt(encoded.size)
+                sections.write(encoded)
+                encoded.fill(0)
+            }
+        }
+
+        // Account records must be skipped as opaque data by the importer.
+        writeSection(1, listOf("""{"auth_token":"do-not-import-or-display"}"""))
+        writeSection(2, listOf(recordJson))
+        val uncompressed = sections.toByteArray()
+        val plaintext = if (major == 9) deflateColorNote(uncompressed) else uncompressed
+
+        val passwordChars = password.toCharArray()
+        val passwordBytes = ByteArray(passwordChars.size) { (passwordChars[it].code and 0xff).toByte() }
+        val salt = "ColorNote Fixed Salt".toByteArray(Charsets.US_ASCII)
+        val hashInput = passwordBytes + salt
+        val key = MessageDigest.getInstance("MD5").digest(hashInput)
+        val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+        cipher.init(
+            Cipher.ENCRYPT_MODE,
+            SecretKeySpec(key, "AES"),
+            IvParameterSpec(ByteArray(16))
+        )
+        val encrypted = cipher.doFinal(plaintext)
+        val header = java.nio.ByteBuffer.allocate(28)
+            .order(java.nio.ByteOrder.BIG_ENDIAN)
+            .put(byteArrayOf(0, 0x4e, 0, 0x4f, 0, 0x54, 0, 0x45))
+            .putInt(major)
+            .putInt(minor)
+            .putLong(1_710_000_000_000L)
+            .putInt(1)
+            .array()
         try {
-            val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
-            cipher.init(
-                Cipher.ENCRYPT_MODE,
-                SecretKeySpec(material.copyOfRange(0, 16), "AES"),
-                IvParameterSpec(material.copyOfRange(16, 32))
-            )
-            return ByteArray(offset) + cipher.doFinal(text.toByteArray(Charsets.UTF_8))
+            return header + encrypted
         } finally {
-            pass.fill(0)
-            material.fill(0)
+            passwordChars.fill('\u0000')
+            passwordBytes.fill(0)
+            salt.fill(0)
+            hashInput.fill(0)
+            key.fill(0)
+            encrypted.fill(0)
+            plaintext.fill(0)
+            if (uncompressed !== plaintext) uncompressed.fill(0)
+            sections.reset()
         }
     }
 
-    private fun deriveOpenSslKeyIv(password: ByteArray, salt: ByteArray, iterations: Int): ByteArray {
-        val md5 = MessageDigest.getInstance("MD5")
+    private fun deflateColorNote(input: ByteArray): ByteArray {
+        val deflater = java.util.zip.Deflater(java.util.zip.Deflater.DEFAULT_COMPRESSION, false)
         val output = ByteArrayOutputStream()
-        var previous = byteArrayOf()
-        while (output.size() < 32) {
-            md5.update(previous)
-            md5.update(password)
-            md5.update(salt)
-            var block = md5.digest()
-            repeat(iterations - 1) { block = md5.digest(block) }
-            output.write(block)
-            previous.fill(0)
-            previous = block
+        val buffer = ByteArray(8 * 1024)
+        try {
+            deflater.setInput(input)
+            deflater.finish()
+            while (!deflater.finished()) {
+                val count = deflater.deflate(buffer)
+                if (count <= 0) error("Unable to build the synthetic compressed ColorNote fixture.")
+                output.write(buffer, 0, count)
+            }
+            return output.toByteArray()
+        } finally {
+            deflater.end()
+            buffer.fill(0)
+            output.reset()
         }
-        return output.toByteArray().copyOf(32).also { previous.fill(0) }
     }
+
 }

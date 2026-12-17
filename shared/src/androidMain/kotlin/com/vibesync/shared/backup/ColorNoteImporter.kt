@@ -8,12 +8,7 @@ import com.vibesync.shared.data.SqlDatabase
 import com.vibesync.shared.data.SqlValue
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
-import java.security.MessageDigest
 import java.util.UUID
-import javax.crypto.Cipher
-import javax.crypto.spec.IvParameterSpec
-import javax.crypto.spec.SecretKeySpec
 
 data class LocalImportSourceFile(
     val name: String,
@@ -39,7 +34,8 @@ data class ImportedChecklistItem(
 data class ImportedReminder(
     val id: String,
     val triggerAt: Long,
-    val rrule: String?
+    val reminderType: ReminderType = ReminderType.ALARM,
+    val rrule: String? = null
 )
 
 data class ColorNoteImportPreview(
@@ -57,17 +53,15 @@ class ColorNoteImportException(message: String, cause: Throwable? = null) : Exce
 /**
  * Android-only, offline parser for ColorNote's documented local export family.
  *
- * Recognized proprietary backup variants are deliberately limited to the known legacy
- * AES-CBC layouts described in ANDROID-BACKUPS.md. Those legacy files have no MAC, so a
- * successful decrypt is accepted only after strict JSON-record and required-field checks.
- * This importer does not claim compatibility with every ColorNote release or encrypted
- * note body; encrypted per-note entries are skipped and included in the preview warnings.
+ * Proprietary ColorNote containers are decoded only when the UTF-16BE NOTE header and a
+ * supported format/version are present. The old AES-CBC container has no authentication
+ * tag, so decrypted data is accepted only after its bounded section table and JSON note
+ * records validate. Individually locked records are skipped and disclosed in the preview.
  */
 object ColorNoteImporter {
-    private const val FIXED_SALT = "ColorNote Fixed Salt"
     private val colorMap = mapOf(
         1 to "red", 2 to "orange", 3 to "yellow", 4 to "green",
-        5 to "blue", 6 to "purple", 7 to "gray", 8 to "gray", 9 to "yellow"
+        5 to "blue", 6 to "purple", 7 to "gray", 8 to "gray", 9 to "gray"
     )
 
     fun parse(
@@ -83,13 +77,13 @@ object ColorNoteImporter {
                 "backup", "doc" -> {
                     val password = backupPassword
                         ?: throw ColorNoteImportException("A ColorNote master password is required for this encrypted backup.")
-                    decryptColorNoteBackup(bytes, password)
+                    ColorNoteBackupDecoder.decode(bytes, password).records
                 }
                 "json" -> parseJsonRecords(decodeUtf8(bytes))
                 "md", "markdown" -> return plainDocument(fileName, decodeUtf8(bytes), lastModified, markdown = true)
                 "txt" -> {
                     val text = decodeUtf8(bytes)
-                    if (text.trimStart().startsWith("{") || text.trimStart().startsWith("[")) {
+                    if (isStructuredJson(text)) {
                         parseJsonRecords(text)
                     } else {
                         return plainDocument(fileName, text, lastModified, markdown = false)
@@ -207,7 +201,7 @@ object ColorNoteImporter {
                             SqlValue.Text(reminder.id),
                             SqlValue.Text(note.id),
                             SqlValue.Number(reminder.triggerAt),
-                            SqlValue.Text(ReminderType.ALARM.name),
+                            SqlValue.Text(reminder.reminderType.name),
                             reminder.rrule?.let(SqlValue::Text) ?: SqlValue.Null
                         )
                     )
@@ -290,46 +284,39 @@ object ColorNoteImporter {
         records: List<JSONObject>,
         fallbackTimestamp: Long
     ): ColorNoteImportPreview {
-        val folders = mutableMapOf<Long, String>()
-        records.filter { it.optInt("type", -1) == 128 }.forEach { row ->
-            runCatching {
-                val folderPayload = JSONObject(row.optString("note", "{}"))
-                val folderId = folderPayload.optLong("folder_id", 0L)
-                val name = row.optString("title", "").trim()
-                if (folderId > 0L && name.isNotBlank()) folders[folderId] = name
-            }
-        }
-
         val imported = mutableListOf<ImportedNote>()
         var skipped = 0
         val warnings = mutableListOf<String>()
         records.forEach { row ->
-            val type = row.optInt("type", 0)
-            if (type == 128 || type == 256) {
-                skipped++
-                return@forEach
-            }
-            if (row.optInt("encrypted", 0) != 0) {
-                skipped++
-                warnings += "One or more individually encrypted ColorNote entries were skipped; their content is not exposed by the export."
-                return@forEach
-            }
-            if (row.optInt("active_state", 0) == 16 || row.optInt("active_state", 0) == 32) {
+            val type = row.optInt("type", -1)
+            val state = row.optInt("active_state", 0)
+            val recordTitle = row.optString("title", "").trim()
+            if (type == 256 || state == 256 ||
+                recordTitle in setOf("syncable_settings", "name_master_password") ||
+                state == 32 || type !in setOf(0, 16)
+            ) {
                 skipped++
                 return@forEach
             }
             if (!row.has("title") || !row.has("note")) {
                 skipped++
-                warnings += "A malformed ColorNote record without title/note fields was skipped."
+                warnings += "A ColorNote record without title or note content was skipped."
+                return@forEach
+            }
+            if (row.optInt("encrypted", 0) != 0) {
+                skipped++
+                warnings += "One or more individually locked ColorNote entries were skipped. Unlock them in ColorNote and make a new backup before importing."
                 return@forEach
             }
 
             val safeFallback = fallbackTimestamp.takeIf { it > 0L } ?: System.currentTimeMillis()
             val createdAt = normalizeEpoch(row.optLong("created_date", safeFallback)).takeIf { it > 0L } ?: safeFallback
             val updatedAt = normalizeEpoch(row.optLong("modified_date", createdAt)).takeIf { it > 0L } ?: createdAt
-            val noteText = row.optString("note", "")
+            val noteText = row.optString("note", "").replace("\r\n", "\n").replace('\r', '\n')
             val checklist = type == 16
-            val taskRows = if (checklist) noteText.lines().mapNotNull { parseTaskLine(it, false, colornote = true) } else emptyList()
+            val taskRows = if (checklist) {
+                noteText.lines().mapNotNull { parseTaskLine(it, false, colornote = true) }
+            } else emptyList()
             val note = Note(
                 id = UUID.randomUUID().toString(),
                 type = if (checklist) NoteType.CHECKLIST else NoteType.TEXT,
@@ -338,36 +325,66 @@ object ColorNoteImporter {
                 colorId = colorMap[row.optInt("color_index", 3)] ?: "yellow",
                 isPinned = false,
                 isLocked = false,
-                status = if (row.optInt("space", 0) == 16) NoteStatus.ARCHIVED else NoteStatus.ACTIVE,
+                status = if (state == 16) NoteStatus.TRASH else NoteStatus.ACTIVE,
                 createdAt = createdAt,
                 updatedAt = updatedAt,
-                isComplete = taskRows.isNotEmpty() && taskRows.all { it.second },
+                isComplete = (row.optInt("status", 0) and 16) != 0,
                 bodyFormat = ""
             )
             val items = taskRows.mapIndexed { index, task ->
                 ImportedChecklistItem(
-                    UUID.randomUUID().toString(), task.first, task.second, index.toLong(), updatedAt
-                )
-            }
-            val reminderBase = row.optLong("reminder_base", 0L).takeIf { it > 0L }
-                ?: row.optLong("reminder_date", 0L).takeIf { it > 0L }
-            val reminder = reminderBase?.let {
-                ImportedReminder(
                     id = UUID.randomUUID().toString(),
-                    triggerAt = normalizeEpoch(it),
-                    rrule = recurrenceRule(row.optInt("reminder_repeat", 0))
+                    content = task.first,
+                    isChecked = task.second,
+                    sortOrder = index.toLong(),
+                    updatedAt = updatedAt
                 )
             }
-            val folderName = folders[row.optLong("folder_id", 0L)]
-            imported += ImportedNote(note, items, reminder, listOfNotNull(folderName))
-            if (row.optString("note_ext").isNotBlank()) {
-                warnings += "Rich-text formatting metadata is not mapped; the original note text is preserved as plain text."
+
+            val reminderDate = row.optLong("reminder_date", 0L)
+            val reminderKind = row.optInt("reminder_type", 0)
+            val reminder = when {
+                reminderDate == -1L || reminderKind == 128 -> ImportedReminder(
+                    id = UUID.randomUUID().toString(),
+                    triggerAt = 1L,
+                    reminderType = ReminderType.PIN
+                )
+                reminderDate > 0L -> {
+                    val triggerAt = normalizeEpoch(reminderDate)
+                    val baseAt = normalizeEpoch(row.optLong("reminder_base", triggerAt))
+                        .takeIf { it > 0L } ?: triggerAt
+                    val repeat = row.optInt("reminder_repeat", 0)
+                    val rule = recurrenceRule(repeat, baseAt)
+                    if (repeat !in setOf(0, 16, 48, 96, 112, 128)) {
+                        warnings += "A ColorNote reminder uses an unknown or unsupported repeat pattern; it was imported as a one-time reminder."
+                    }
+                    if (reminderKind == 16) {
+                        warnings += "A ColorNote all-day reminder is represented as a local alarm at its original UTC-midnight timestamp because the current reminder schema has no all-day type."
+                    }
+                    if (row.optLong("reminder_repeat_ends", 0L) > 0L) {
+                        warnings += "ColorNote reminder end dates are not represented by the current reminder schema."
+                    }
+                    ImportedReminder(
+                        id = UUID.randomUUID().toString(),
+                        triggerAt = triggerAt,
+                        reminderType = ReminderType.ALARM,
+                        rrule = rule
+                    )
+                }
+                else -> null
             }
+            if (row.optLong("folder_id", 0L) > 0L) {
+                warnings += "ColorNote folder labels are not represented in the current VibeSync note schema; note content was imported without its original folder label."
+            }
+            if (row.optString("note_ext").isNotBlank()) {
+                warnings += "ColorNote rich-text formatting metadata is not mapped; the original note text is preserved as plain text."
+            }
+            imported += ImportedNote(note, items, reminder)
         }
 
         if (imported.isEmpty()) {
             throw ColorNoteImportException(
-                "No supported notes were found. The file may be a newer/unknown ColorNote version, a Word document, or contain only encrypted/deleted/settings entries."
+                "No supported ColorNote notes were found. The file may use an unsupported version, contain only locked/deleted/internal records, or be damaged."
             )
         }
         return ColorNoteImportPreview(fileName, imported, skipped, warnings.distinct())
@@ -395,18 +412,31 @@ object ColorNoteImporter {
         return null
     }
 
-    private fun recurrenceRule(value: Int): String? = when (value) {
-        0 -> null
-        16 -> "FREQ=DAILY"
-        32 -> "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR"
-        48 -> "FREQ=WEEKLY"
-        80, 96 -> "FREQ=MONTHLY"
-        112 -> "FREQ=YEARLY"
-        else -> null
+    private fun recurrenceRule(value: Int, anchorAt: Long): String? {
+        val frequency = when (value) {
+            0 -> return null
+            16 -> "FREQ=DAILY"
+            48 -> "FREQ=WEEKLY"
+            96 -> "FREQ=MONTHLY"
+            112 -> "FREQ=YEARLY"
+            128 -> "FREQ=YEARLY;X-CALENDAR=CHINESE-LUNISOLAR"
+            else -> return null
+        }
+        val zone = java.util.TimeZone.getDefault()
+        val anchor = java.text.SimpleDateFormat("yyyyMMdd'T'HHmm", Locale.US).apply {
+            timeZone = zone
+        }.format(java.util.Date(anchorAt))
+        return frequency + ";X-LOCAL=" + anchor + ";X-TZID=" + zone.id
     }
 
     private fun normalizeEpoch(value: Long): Long =
         if (value in 1..99_999_999_999L) value * 1000L else value
+
+    private fun isStructuredJson(value: String): Boolean {
+        val trimmed = value.trimStart().removePrefix("\uFEFF")
+        return trimmed.startsWith("{") ||
+            (trimmed.startsWith("[") && trimmed.drop(1).dropWhile(Char::isWhitespace).startsWith("{"))
+    }
 
     private fun parseJsonRecords(text: String): List<JSONObject> {
         val trimmed = text.trim().removePrefix("\uFEFF")
@@ -475,71 +505,6 @@ object ColorNoteImporter {
         }
         return found
     }
-
-    private fun decryptColorNoteBackup(bytes: ByteArray, password: CharArray): List<JSONObject> {
-        val candidates = listOf(
-            28 to 1, 0 to 20, 16 to 20, 28 to 20
-        )
-        val passBytes = String(password).toByteArray(Charsets.UTF_8)
-        val salt = FIXED_SALT.toByteArray(Charsets.UTF_8)
-        try {
-            for ((offset, iterations) in candidates) {
-                if (bytes.size <= offset + 16) continue
-                val material = deriveOpenSslKeyIv(passBytes, salt, iterations)
-                try {
-                    val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
-                    cipher.init(
-                        Cipher.DECRYPT_MODE,
-                        SecretKeySpec(material.copyOfRange(0, 16), "AES"),
-                        IvParameterSpec(material.copyOfRange(16, 32))
-                    )
-                    val clear = runCatching { cipher.doFinal(bytes, offset, bytes.size - offset) }.getOrNull()
-                        ?: continue
-                    try {
-                        val text = clear.toString(Charsets.UTF_8)
-                        val records = parseDecryptedRecords(text)
-                        if (records.isNotEmpty()) return records
-                    } finally {
-                        clear.fill(0)
-                    }
-                } catch (_: Exception) {
-                    // Try the next known legacy header/KDF variant; do not log file bytes or password.
-                } finally {
-                    material.fill(0)
-                }
-            }
-        } finally {
-            passBytes.fill(0)
-            password.fill('\u0000')
-        }
-        throw ColorNoteImportException(
-            "Unable to read this .backup/.doc file. Check the ColorNote master password; unsupported or damaged legacy variants are rejected."
-        )
-    }
-
-    private fun deriveOpenSslKeyIv(password: ByteArray, salt: ByteArray, iterations: Int): ByteArray {
-        val digest = MessageDigest.getInstance("MD5")
-        val output = ByteArrayOutputStream()
-        var previous = byteArrayOf()
-        while (output.size() < 32) {
-            digest.update(previous)
-            digest.update(password)
-            digest.update(salt)
-            var block = digest.digest()
-            repeat(iterations - 1) { block = digest.digest(block) }
-            output.write(block)
-            previous = block
-        }
-        return output.toByteArray().copyOf(32).also { previous.fill(0) }
-    }
-
-    private fun parseDecryptedRecords(text: String): List<JSONObject> {
-        val parsed = parseJsonRecordsOrEmpty(text.trimStart('\u0000', '\u0001', '\u0002', '\u0003'))
-        return parsed.filter { it.has("title") && it.has("note") }
-    }
-
-    private fun parseJsonRecordsOrEmpty(text: String): List<JSONObject> =
-        runCatching { parseJsonRecords(text) }.getOrDefault(emptyList())
 
     private fun decodeUtf8(bytes: ByteArray): String = try {
         Charsets.UTF_8.newDecoder()

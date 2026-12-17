@@ -242,10 +242,20 @@ object VibeSyncBackupArchive {
             }
 
             val tagIdMap = mutableMapOf<String, String>()
+            val noteTags = payload.getJSONArray("noteTags")
+            val neededTagIds = buildSet {
+                for (index in 0 until noteTags.length()) {
+                    val relation = noteTags.getJSONObject(index)
+                    if (relation.getString("noteId") in acceptedNoteIds) {
+                        add(relation.getString("tagId"))
+                    }
+                }
+            }
             val tags = payload.getJSONArray("tags")
             for (index in 0 until tags.length()) {
                 val tag = tags.getJSONObject(index)
                 val oldId = tag.getString("tagId")
+                if (oldId !in neededTagIds) continue
                 val name = tag.getString("name")
                 val existing = database.query(
                     "SELECT tag_id FROM tags WHERE name = ? COLLATE NOCASE",
@@ -267,7 +277,6 @@ object VibeSyncBackupArchive {
                 tagIdMap[oldId] = targetId
             }
 
-            val noteTags = payload.getJSONArray("noteTags")
             for (index in 0 until noteTags.length()) {
                 val relation = noteTags.getJSONObject(index)
                 val noteId = relation.getString("noteId")

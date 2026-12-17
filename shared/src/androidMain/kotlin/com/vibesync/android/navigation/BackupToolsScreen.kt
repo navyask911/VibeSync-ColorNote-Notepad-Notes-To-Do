@@ -461,7 +461,7 @@ fun BackupToolsScreen(
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Offline ColorNote import", style = MaterialTheme.typography.titleMedium)
-                Text("Supports known local ColorNote encrypted .backup / .doc variants, ColorNote JSON records, plain .txt exports, and folders of .md/.txt files. Unsupported versions and encrypted per-note entries are reported; source files are never changed.")
+                Text("Supports ColorNote encrypted .backup/.doc formats 7.1, 7.2, 8.1 and 9.1, compatible local JSON record files, plain UTF-8 TXT, and folders of Markdown/TXT files. Unsupported versions, damaged files, locked entries and unrepresentable metadata are disclosed; source files are never changed.")
                 Button(onClick = { importOpenLauncher.launch(arrayOf("*/*")) }, enabled = database != null) {
                     Text("Import one file…")
                 }
@@ -534,7 +534,7 @@ fun BackupToolsScreen(
                             BackupPasswordAction.EXPORT_FILE, BackupPasswordAction.EXPORT_SCHEDULED ->
                                 "Use at least 8 characters. VibeSync will not store this password; keep it somewhere safe."
                             BackupPasswordAction.RESTORE_ARCHIVE -> "The archive is not changed unless its authentication tag validates and all records pass schema checks."
-                            BackupPasswordAction.IMPORT_COLORNOTE -> "Used only to decrypt this legacy local ColorNote backup. It is not stored."
+                            BackupPasswordAction.IMPORT_COLORNOTE -> "Used only to decrypt this local ColorNote backup. Leave blank when no master password was configured (ColorNote's default is used). It is not stored."
                         }
                     )
                     OutlinedTextField(
@@ -585,7 +585,7 @@ fun BackupToolsScreen(
                             }
                         }
                     }
-                }, enabled = passwordValue.isNotEmpty()) { Text("Continue") }
+                }, enabled = passwordValue.isNotEmpty() || action == BackupPasswordAction.IMPORT_COLORNOTE) { Text("Continue") }
             },
             dismissButton = {
                 TextButton(onClick = {
