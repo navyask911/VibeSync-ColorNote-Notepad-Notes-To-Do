@@ -12,6 +12,8 @@ import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Box
@@ -112,7 +114,22 @@ class NavigationShellRenderTest {
                     .fetchSemanticsNodes().size == 1
             }
 
-            composeRule.onNodeWithText("Search notes").fetchSemanticsNode()
+            composeRule.onNodeWithTag("feed-search").performTextInput("local-only-search")
+            composeRule.onNodeWithTag("test-free-home-feed-banner").assertDoesNotExist()
+            composeRule.onNodeWithTag("feed-search").performTextClearance()
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                composeRule.onAllNodesWithTag("test-free-home-feed-banner")
+                    .fetchSemanticsNodes().size == 1
+            }
+            composeRule.onNodeWithTag("nav-tab-archive").performClick()
+            composeRule.onNodeWithTag("test-free-home-feed-banner").assertDoesNotExist()
+            composeRule.onNodeWithTag("nav-tab-notes").performClick()
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                composeRule.onAllNodesWithTag("test-free-home-feed-banner")
+                    .fetchSemanticsNodes().size == 1
+            }
+            composeRule.onNodeWithTag("nav-tab-trash").performClick()
+            composeRule.onNodeWithTag("test-free-home-feed-banner").assertDoesNotExist()
         } finally {
             composeRule.runOnUiThread { composeRule.activity.setContent { } }
             composeRule.waitForIdle()
