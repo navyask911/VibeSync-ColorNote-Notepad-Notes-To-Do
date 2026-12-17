@@ -517,6 +517,15 @@ class GooglePlayBillingGateway(context: Context) : BillingGateway {
     )
 }
 
+object PremiumFeatureAccess {
+    fun canExportPdf(isPremium: Boolean): Boolean = isPremium
+    fun canScheduleBackups(isPremium: Boolean): Boolean = isPremium
+    fun canUseCustomHexThemes(isPremium: Boolean): Boolean = isPremium
+    fun canUseTypographyControls(isPremium: Boolean): Boolean = isPremium
+    fun canViewNinetyDayHistory(isPremium: Boolean): Boolean = isPremium
+    fun canCreateVaultLocks(isPremium: Boolean): Boolean = isPremium
+}
+
 /** A small injectable gate so tests can prove Premium never invokes UMP or AdMob. */
 class AdsStartupGate(
     private val isPremiumNow: () -> Boolean,
