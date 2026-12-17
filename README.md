@@ -11,7 +11,7 @@ VibeSync is a planned local-first notes and checklist workspace for Android and 
 [![Telemetry](https://img.shields.io/badge/app%20telemetry-zero-228b22)](#zero-cloud-zero-telemetry)
 [![License](https://img.shields.io/badge/license-proprietary-lightgrey)](LICENSE)
 
-> **Status: Phase 2 Step 2 is merged; Phase 2 Step 3 — Android wiki-style note links and on-device voice input — is in implementation on `phase2/step3-links-voice`.** This pass adds local `[[Note Title]]` navigation, backlinks derived from existing note rows, and opt-in Android offline speech recognition. Android CI is the gate; iOS source remains present but unverified/deferred, and Desktop is out of scope.
+> **Status: Phase 2 is merged; Phase 3 Step 1 — Android OS-native local alarms, persistent reminder pins, and calendar/journal — is in implementation on `phase3/step1-local-alarms`.** This Android-only pass reuses the existing schema-v3 SQLCipher reminders table, schedules local OS alarms/notifications, and adds a monthly calendar with date-specific journal notes. Android CI is the gate; iOS source is preserved but not gated or verified, and Desktop is out of scope.
 
 ## Product at a glance
 

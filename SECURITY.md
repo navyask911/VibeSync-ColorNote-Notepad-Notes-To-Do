@@ -4,7 +4,7 @@
 **Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
 **Security contact:** admin@vibesyncro.com
 
-> **Development status:** Phase 2 Step 3 Android implementation. iOS source remains preserved but is not gated or verified in this pass; Desktop remains out of scope. Version 1.0 remains a support-policy placeholder; it does not indicate that a production application has shipped.
+> **Development status:** Phase 3 Step 1 Android local reminder/alarm implementation. iOS source remains preserved but is not gated or verified in this pass; Desktop remains out of scope. Version 1.0 remains a support-policy placeholder; it does not indicate that a production application has shipped.
 
 ## Supported versions
 
@@ -37,7 +37,7 @@ In-scope components include:
 - VibeSync application code and local data repositories.
 - SQLCipher configuration, database migrations, and FTS indexes.
 - Key generation, key wrapping, unlock flows, biometric integration, and platform secure-storage adapters.
-- Local reminder scheduling and widget data exposure.
+- Local reminder scheduling, reboot recovery, notification content exposure, and widget data exposure.
 - Backup, restore, import, export, and deletion workflows.
 - AdMob / UMP integration boundaries and Premium ad suppression.
 - Play Billing and StoreKit 2 entitlement handling.
@@ -114,3 +114,12 @@ The iOS adapter calls the SQLCipher.swift 4.21.0 C API imported into the KMP App
 The SQLCipher database encrypts its complete on-disk pages, including the FTS5 index and revision blobs. Body and revision bytes are plaintext only while inside the unlocked application process/SQLCipher connection; column names ending in `_cipher` do not imply a second per-column encryption layer. Desktop persistent notes are out of scope in this step; no Desktop persistence implementation is present. Bundled SQLite exists only in in-memory test fixtures and is never an application persistence fallback.
 
 Automated Android and iOS runtime tests verify SQLCipher availability, FTS5 queries, database reopen, encrypted file-header/content checks, foreign-key cascade behavior, and first-query cold-open latency. The CI run and measured latency values must be included in the Phase 1 Step 2 review report; a source-level dependency or successful app build alone is not proof of encryption.
+
+
+## Phase 3 Step 1 Android reminder security notes
+
+Reminder metadata remains in the existing SQLCipher schema-v3 `reminders` table. AlarmManager PendingIntents use explicit receiver components, immutable/update-current flags, and reminder-specific data URIs; reminder actions re-open the SQLCipher database and validate that the reminder is still active before acting. Locked note titles are masked in notification content. Persistent pins expose only a Mark Done action; alarms expose the supported snooze actions and Mark Done.
+
+The Android app declares `SCHEDULE_EXACT_ALARM`, `POST_NOTIFICATIONS`, and `RECEIVE_BOOT_COMPLETED`. Exact alarm access and notification posting are checked at runtime; denial is handled without a plaintext or remote fallback. `USE_EXACT_ALARM` is not declared. Reboot/timezone/time-change and exact-alarm-permission restoration recovery reads only the existing encrypted reminder rows. The app does not maintain a second persistent schedule store.
+
+Android does not guarantee unconditional exact delivery during Doze or vendor battery restrictions. `setExactAndAllowWhileIdle` is still subject to platform idle quotas, and notification sound/vibration/visibility can be changed by the user or OS. Verify physical-device behavior and lock-screen notification privacy before release. The headless Android instrumentation suite tests the recovery planner and injected scheduling permissions; it does not prove real reboot, sound/vibration, notification shade, or Doze behavior.

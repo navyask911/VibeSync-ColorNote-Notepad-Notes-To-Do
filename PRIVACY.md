@@ -69,9 +69,9 @@ The annual purchase is processed by the relevant app store using Google Play Bil
 
 ## 5. Local reminders and widgets
 
-Reminders are scheduled using the operating system's local notification facilities. They do not require a remote scheduler. Widgets read the local app data made available to the widget extension or platform process.
+Reminders are scheduled using the operating system's local alarm and notification facilities. Android reminder records remain in the app's existing on-device SQLCipher database; no remote scheduler, account, or cloud notification service is used. Widgets read the local app data made available to the widget extension or platform process.
 
-Notification delivery and widget refresh behavior depend on operating-system permissions, background execution rules, and device settings.
+Android alarm delivery and notification posting depend on user-granted exact-alarm and notification access, notification-channel preferences, Doze quotas, background-execution rules, and device battery settings. Notification content may be displayed by Android according to the user's lock-screen privacy settings. Persistent status-bar pins remain until the user marks them done in the notification.
 
 ## 6. Backups, restore, and export
 

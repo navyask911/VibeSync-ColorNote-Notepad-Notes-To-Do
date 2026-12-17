@@ -117,6 +117,12 @@ fun VibeSyncNavigationApp(startRoute: String? = null) {
         onDispose { database?.close() }
     }
 
+    LaunchedEffect(databaseState) {
+        if (databaseState is LocalDatabaseState.Ready) {
+            withContext(Dispatchers.IO) { rescheduleAllLocalReminders(appContext) }
+        }
+    }
+
     VibeSyncNavigationShell(
         repository = (databaseState as? LocalDatabaseState.Ready)?.value?.repository,
         initialRoute = startRoute,
@@ -306,7 +312,11 @@ private fun ShellDestinationContent(
             selectedLanguage = selectedLanguage,
             onLanguageSelected = onLanguageSelected
         )
-        ShellDestination.CALENDAR,
+        ShellDestination.CALENDAR -> ReminderCalendarScreen(
+            modifier = screenModifier,
+            repository = repository,
+            onOpenNote = onOpenNote
+        )
         ShellDestination.BACKUP_VAULT -> PlaceholderScreen(
             modifier = screenModifier,
             message = StringCatalog.text("navigation.placeholder", selectedLanguage)
