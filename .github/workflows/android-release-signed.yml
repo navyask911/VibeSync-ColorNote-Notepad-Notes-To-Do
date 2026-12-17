@@ -49,8 +49,6 @@ jobs:
     if: needs.check-signing-secrets.outputs.signing_ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      VIBESYNC_KEYSTORE_PATH: ${{ runner.temp }}/vibesync-release.keystore
     steps:
       - uses: actions/checkout@v4
 
@@ -74,10 +72,13 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
+          set -euo pipefail
           set +x
           umask 077
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$VIBESYNC_KEYSTORE_PATH"
-          test -s "$VIBESYNC_KEYSTORE_PATH"
+          keystore_path="$RUNNER_TEMP/vibesync-release.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore_path"
+          test -s "$keystore_path"
+          printf 'VIBESYNC_KEYSTORE_PATH=%s\n' "$keystore_path" >> "$GITHUB_ENV"
 
       - name: Build signed release APK and Android App Bundle
         shell: bash
@@ -99,11 +100,11 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      # The keystore is deliberately not part of the artifact paths. This runs
-      # after success or failure so the runner-local signing file is removed.
+      # Only signed build outputs are artifacts; the keystore remains runner-local.
+      # This always() step runs after successful or failed steps, including upload failures.
       - name: Remove temporary release keystore
         if: always()
         shell: bash
         run: |
           set +x
-          rm -f "$RUNNER_TEMP/vibesync-release.keystore"
+          rm -f -- "$RUNNER_TEMP/vibesync-release.keystore"
