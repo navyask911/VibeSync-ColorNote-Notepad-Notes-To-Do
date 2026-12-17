@@ -515,7 +515,7 @@ fun BackupToolsScreen(
                                 return@Button
                             }
                             runCatching {
-                                ScheduledLocalBackup.schedule(context, requireNotNull(selectedTreeUri), frequency)
+                                ScheduledLocalBackup.schedule(context, requireNotNull(selectedTreeUri), frequency, isPremium)
                                 status = "${frequency.name.lowercase().replaceFirstChar { it.uppercase() }} local backup due reminder scheduled."
                             }.onFailure { status = "Could not schedule local backup: ${it.message}" }
                         }
