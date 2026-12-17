@@ -23,6 +23,9 @@ import com.vibesync.android.monetization.PurchasesQuery
 import com.vibesync.android.monetization.StorePurchase
 import com.vibesync.android.monetization.SubscriptionRepository
 import com.vibesync.android.monetization.VerifiedPurchase
+import com.vibesync.shared.data.AndroidEncryptedDatabase
+import com.vibesync.shared.data.NotesRepository
+import java.io.File
 import com.vibesync.android.monetization.GooglePlayPurchaseVerifier
 import com.vibesync.android.monetization.PREMIUM_PRODUCT_ID
 import com.vibesync.android.navigation.PremiumUpgradeDialog
@@ -205,6 +208,42 @@ class MonetizationWorkflowTest {
         assertTrue(PremiumFeatureAccess.canUseTypographyControls(true))
         assertTrue(PremiumFeatureAccess.canViewNinetyDayHistory(true))
         assertTrue(PremiumFeatureAccess.canCreateVaultLocks(true))
+    }
+
+    @Test
+    fun revisionRetentionKeepsNinetyDayPremiumWindowAndOneFreePreviousVersion() {
+        val databaseName = "monetization-revisions-" + UUID.randomUUID() + ".db"
+        val databaseFile = context.getDatabasePath(databaseName)
+        var now = 1_800_000_000_000L
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val repository = NotesRepository(database) { now }
+        try {
+            val note = repository.createNote(title = "Revision policy note")
+            val ninetyDays = 90L * 24L * 60L * 60L * 1000L
+            val cutoff = now - ninetyDays
+            now = cutoff - 1_000L
+            repository.saveRevision(note.id, "older than ninety days".toByteArray())
+            now = cutoff + 1_000L
+            repository.saveRevision(note.id, "inside ninety days 1".toByteArray())
+            now += 1_000L
+            repository.saveRevision(note.id, "inside ninety days 2".toByteArray())
+
+            repository.pruneRevisions(note.id, cutoff, 0)
+            assertEquals(2, repository.listRevisions(note.id).size)
+            assertTrue(repository.listRevisions(note.id).none {
+                String(it.snapshot) == "older than ninety days"
+            })
+
+            repository.pruneRevisions(note.id, Long.MIN_VALUE, 1)
+            val freeHistory = repository.listRevisions(note.id)
+            assertEquals(1, freeHistory.size)
+            assertEquals("inside ninety days 2", String(freeHistory.single().snapshot))
+        } finally {
+            database.close()
+            databaseFile.delete()
+            File(databaseFile.path + "-wal").delete()
+            File(databaseFile.path + "-shm").delete()
+        }
     }
 
     @Test
