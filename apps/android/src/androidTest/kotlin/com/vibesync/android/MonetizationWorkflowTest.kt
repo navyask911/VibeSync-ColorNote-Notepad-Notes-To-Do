@@ -1,0 +1,294 @@
+package com.vibesync.android
+
+import android.app.Activity
+import android.content.pm.PackageManager
+import android.util.Base64
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.vibesync.android.monetization.AdsStartupGate
+import com.vibesync.android.monetization.AndroidKeystoreEntitlementStore
+import com.vibesync.android.monetization.BillingGateway
+import com.vibesync.android.monetization.EntitlementSnapshot
+import com.vibesync.android.monetization.EntitlementTier
+import com.vibesync.android.monetization.PremiumFeatureAccess
+import com.vibesync.android.monetization.ProductListing
+import com.vibesync.android.monetization.ProtectedEntitlementStore
+import com.vibesync.android.monetization.PurchaseVerifier
+import com.vibesync.android.monetization.PurchasesQuery
+import com.vibesync.android.monetization.StorePurchase
+import com.vibesync.android.monetization.SubscriptionRepository
+import com.vibesync.android.monetization.VerifiedPurchase
+import com.vibesync.android.monetization.GooglePlayPurchaseVerifier
+import com.vibesync.android.monetization.PREMIUM_PRODUCT_ID
+import com.vibesync.android.navigation.PremiumUpgradeDialog
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.security.KeyPairGenerator
+import java.security.Signature
+import kotlinx.coroutines.runBlocking
+
+@RunWith(AndroidJUnit4::class)
+class MonetizationWorkflowTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun freeTierIsCachedAndRestorePurchasesQueriesPlayAgain() = runBlocking {
+        val clock = 1_800_000_000_000L
+        val cache = MemoryEntitlementStore()
+        val billing = FakeBillingGateway()
+        val repository = SubscriptionRepository(billing, cache, PurchaseVerifier { null }) { clock }
+
+        val free = repository.refresh()
+        assertEquals(EntitlementTier.FREE, free.tier)
+        assertFalse(free.isPremium)
+        assertEquals(PREMIUM_PRODUCT_ID, cache.snapshot?.productId)
+        assertEquals("₹299.00", repository.product.value?.formattedPrice)
+
+        val beforeRestore = billing.ownershipQueries
+        val restored = repository.restorePurchases()
+        assertEquals(EntitlementTier.FREE, restored.tier)
+        assertEquals(beforeRestore + 1, billing.ownershipQueries)
+        assertTrue(billing.productQueries >= 2)
+    }
+
+    @Test
+    fun verifiedPremiumCacheSurvivesRepositoryRestartAndOfflinePlay() = runBlocking {
+        val now = 1_800_000_000_000L
+        val cache = MemoryEntitlementStore()
+        val verifiedPurchase = StorePurchase(
+            productIds = listOf(PREMIUM_PRODUCT_ID),
+            purchased = true,
+            pending = false,
+            purchaseTimeMillis = now - 5L * 24L * 60L * 60L * 1000L,
+            originalJson = "{\"productId\":\"vibesync_premium_annual\"}",
+            signature = "test-signature",
+            purchaseToken = "test-purchase-token",
+            acknowledged = false
+        )
+        val onlineBilling = FakeBillingGateway(PurchasesQuery.Success(listOf(verifiedPurchase)))
+        val verifier = PurchaseVerifier { purchase ->
+            if (purchase.purchaseToken == "test-purchase-token" && purchase.purchased) {
+                VerifiedPurchase(
+                    PREMIUM_PRODUCT_ID,
+                    purchase.purchaseTimeMillis,
+                    purchase.purchaseToken,
+                    purchase.acknowledged
+                )
+            } else null
+        }
+        val onlineRepository = SubscriptionRepository(onlineBilling, cache, verifier) { now }
+        assertTrue(onlineRepository.refresh().isPremium)
+        assertEquals(listOf("test-purchase-token"), onlineBilling.acknowledgedTokens)
+
+        val offlineBilling = FakeBillingGateway(PurchasesQuery.Unavailable("Play Store is offline.")).apply {
+            listing = null
+        }
+        val restartedRepository = SubscriptionRepository(offlineBilling, cache, verifier) { now + 1_000L }
+        val offline = restartedRepository.refresh()
+        assertEquals(EntitlementTier.PREMIUM, offline.tier)
+        assertTrue(offline.isPremium)
+        assertEquals("protected offline cache", offline.source)
+    }
+
+    @Test
+    fun encryptedAndroidKeystoreEntitlementCachePersistsAcrossStoreInstances() {
+        val store = AndroidKeystoreEntitlementStore(context)
+        val snapshot = EntitlementSnapshot(
+            tier = EntitlementTier.PREMIUM,
+            productId = PREMIUM_PRODUCT_ID,
+            expiresAtMillis = System.currentTimeMillis() + 30L * 24L * 60L * 60L * 1000L,
+            verifiedAtMillis = System.currentTimeMillis(),
+            purchaseTimeMillis = System.currentTimeMillis()
+        )
+        try {
+            assertTrue(store.save(snapshot))
+            val reloaded = AndroidKeystoreEntitlementStore(context).load()
+            assertNotNull(reloaded)
+            assertEquals(snapshot, reloaded)
+            val encoded = context.getSharedPreferences("vibesync.premium.entitlement", 0)
+                .getString("encrypted_entitlement_v1", null)
+            assertNotNull(encoded)
+            assertFalse(requireNotNull(encoded).contains("PREMIUM"))
+            assertTrue(
+                store.protectionLevel() == "hardware-backed Keystore" ||
+                    store.protectionLevel() == "software-backed Android Keystore"
+            )
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test
+    fun purchaseSignatureMustVerifyBeforePremiumIsGranted() {
+        val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val json = "{\"productId\":\"vibesync_premium_annual\",\"purchaseTime\":1800000000000}"
+        val signer = Signature.getInstance("SHA1withRSA")
+        signer.initSign(pair.private)
+        signer.update(json.toByteArray(Charsets.UTF_8))
+        val signature = Base64.encodeToString(signer.sign(), Base64.NO_WRAP)
+        val publicKey = Base64.encodeToString(pair.public.encoded, Base64.NO_WRAP)
+        val verifier = GooglePlayPurchaseVerifier(publicKey)
+        val purchase = StorePurchase(
+            productIds = listOf(PREMIUM_PRODUCT_ID),
+            purchased = true,
+            pending = false,
+            purchaseTimeMillis = 1_800_000_000_000L,
+            originalJson = json,
+            signature = signature,
+            purchaseToken = "signature-test-token",
+            acknowledged = true
+        )
+        assertNotNull(verifier.verify(purchase))
+        assertNull(verifier.verify(purchase.copy(originalJson = json.replace("1800000000000", "1800000000001"))))
+        assertNull(verifier.verify(purchase.copy(pending = true)))
+        assertNull(verifier.verify(purchase.copy(productIds = listOf("other.sku"))))
+    }
+
+    @Test
+    fun premiumNeverRequestsConsentOrInitializesAdsAndFreeUsesNpaGate() = runBlocking {
+        var consentCalls = 0
+        var initCalls = 0
+        val premiumGate = AdsStartupGate(
+            isPremiumNow = { true },
+            requestConsent = { consentCalls++; true },
+            initializeAds = { initCalls++ }
+        )
+        assertFalse(premiumGate.prepare())
+        assertEquals(0, consentCalls)
+        assertEquals(0, initCalls)
+
+        val freeGate = AdsStartupGate(
+            isPremiumNow = { false },
+            requestConsent = { consentCalls++; true },
+            initializeAds = { initCalls++ }
+        )
+        assertTrue(freeGate.prepare())
+        assertEquals(1, consentCalls)
+        assertEquals(1, initCalls)
+
+        val upgradedDuringConsent = AdsStartupGate(
+            isPremiumNow = { true },
+            requestConsent = { consentCalls++; true },
+            initializeAds = { initCalls++ }
+        )
+        assertFalse(upgradedDuringConsent.prepare())
+        assertEquals(2, consentCalls)
+        assertEquals(1, initCalls)
+    }
+
+    @Test
+    fun premiumFeaturePolicyGatesOnlyMarkedCapabilities() {
+        assertFalse(PremiumFeatureAccess.canExportPdf(false))
+        assertFalse(PremiumFeatureAccess.canScheduleBackups(false))
+        assertFalse(PremiumFeatureAccess.canUseCustomHexThemes(false))
+        assertFalse(PremiumFeatureAccess.canUseTypographyControls(false))
+        assertFalse(PremiumFeatureAccess.canViewNinetyDayHistory(false))
+        assertFalse(PremiumFeatureAccess.canCreateVaultLocks(false))
+        assertTrue(PremiumFeatureAccess.canExportPdf(true))
+        assertTrue(PremiumFeatureAccess.canScheduleBackups(true))
+        assertTrue(PremiumFeatureAccess.canUseCustomHexThemes(true))
+        assertTrue(PremiumFeatureAccess.canUseTypographyControls(true))
+        assertTrue(PremiumFeatureAccess.canViewNinetyDayHistory(true))
+        assertTrue(PremiumFeatureAccess.canCreateVaultLocks(true))
+    }
+
+    @Test
+    fun premiumUpgradeDialogShowsPlayPriceSkuAndRestoreAction() = runBlocking {
+        val billing = FakeBillingGateway()
+        val repository = SubscriptionRepository(
+            billing,
+            MemoryEntitlementStore(),
+            PurchaseVerifier { null }
+        ) { System.currentTimeMillis() }
+        repository.refresh()
+        composeRule.setContent {
+            PremiumUpgradeDialog(repository) {}
+        }
+        composeRule.onNodeWithText("VibeSync Premium — ₹299/year").assertExists()
+        composeRule.onNodeWithTag("premium-localized-price").assertExists()
+        composeRule.onNodeWithText("₹299.00 / year").assertExists()
+        composeRule.onNodeWithText("Subscription product: vibesync_premium_annual").assertExists()
+        composeRule.onNodeWithTag("restore-purchases").assertExists()
+    }
+
+    @Test
+    fun fakeBillingClientExercisesAnnualPurchaseAndLocalizedListingPath() = runBlocking {
+        val billing = FakeBillingGateway()
+        val repository = SubscriptionRepository(
+            billing,
+            MemoryEntitlementStore(),
+            PurchaseVerifier { null }
+        ) { System.currentTimeMillis() }
+        repository.refresh()
+        assertEquals("₹299.00", repository.product.value?.formattedPrice)
+        assertTrue(repository.startPurchase(Activity()))
+        assertEquals(1, billing.purchaseLaunches)
+    }
+
+    @Test
+    fun manifestRequestsInternetButNoLocationPermissionForAds() {
+        val packageInfo = context.packageManager.getPackageInfo(
+            context.packageName,
+            PackageManager.GET_PERMISSIONS
+        )
+        val permissions = packageInfo.requestedPermissions.orEmpty().toSet()
+        assertTrue(permissions.contains("android.permission.INTERNET"))
+        assertFalse(permissions.contains("android.permission.ACCESS_COARSE_LOCATION"))
+        assertFalse(permissions.contains("android.permission.ACCESS_FINE_LOCATION"))
+    }
+
+    private class MemoryEntitlementStore : ProtectedEntitlementStore {
+        var snapshot: EntitlementSnapshot? = null
+        override fun load(): EntitlementSnapshot? = snapshot
+        override fun save(snapshot: EntitlementSnapshot): Boolean {
+            this.snapshot = snapshot
+            return true
+        }
+        override fun clear() { snapshot = null }
+        override fun protectionLevel(): String = "test fake"
+    }
+
+    private class FakeBillingGateway(
+        var query: PurchasesQuery = PurchasesQuery.Success(emptyList())
+    ) : BillingGateway {
+        var listing: ProductListing? = ProductListing("₹299.00", "P1Y", "VibeSync Premium")
+        var ownershipQueries = 0
+        var productQueries = 0
+        var purchaseLaunches = 0
+        val acknowledgedTokens = mutableListOf<String>()
+
+        override fun setOnPurchasesUpdatedListener(listener: () -> Unit) = Unit
+
+        override suspend fun queryOwnedSubscriptions(): PurchasesQuery {
+            ownershipQueries++
+            return query
+        }
+
+        override suspend fun queryProductListing(): ProductListing? {
+            productQueries++
+            return listing
+        }
+
+        override suspend fun launchAnnualPurchase(activity: Activity): Boolean {
+            purchaseLaunches++
+            return true
+        }
+
+        override suspend fun acknowledgePurchase(purchaseToken: String) {
+            acknowledgedTokens += purchaseToken
+        }
+    }
+}
