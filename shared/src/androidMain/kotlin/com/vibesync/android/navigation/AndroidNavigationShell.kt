@@ -101,10 +101,9 @@ fun VibeSyncNavigationApp(startRoute: String? = null) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val database = AndroidEncryptedDatabase.open(appContext)
-                OpenedLocalDatabase(
-                    database = database,
-                    repository = NotesRepository(database) { System.currentTimeMillis() }
-                )
+                val repository = NotesRepository(database) { System.currentTimeMillis() }
+                repository.setOnChangeListener { AndroidWidgetRefresh.request(appContext) }
+                OpenedLocalDatabase(database = database, repository = repository)
             }.fold(
                 onSuccess = { LocalDatabaseState.Ready(it) },
                 onFailure = { LocalDatabaseState.Failed }

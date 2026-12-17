@@ -3,7 +3,7 @@
 **Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
 **Publisher:** VibeSyncro Technologies Pvt Ltd  
 **Positioning:** Useful by design. Private by principle.  
-**Status:** Phase 2 is merged. Phase 3 Step 1 Android local alarms, persistent status-bar pins, and monthly calendar/journal are in implementation on `phase3/step1-local-alarms`. This pass is Android-only; iOS source remains present but is not gated or verified, and Desktop remains out of scope.
+**Status:** Phase 3 Step 1 is merged. Phase 3 Step 2 Android home-screen widgets are in implementation on `phase3/step2-widgets`. This pass is Android-only; iOS source remains present but is not gated or verified, and Desktop remains out of scope.
 
 > **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF referenced in the task were not available in the accessible files. This document organizes the requirements in the task brief into Sections A–D. It is not a verbatim transcription of the PDF's original Sections A–D, and the Free/Premium matrix must be reconciled against PDF page 7 before store listing or implementation sign-off.
 
@@ -113,11 +113,13 @@ Provide predictable sorting options such as recently updated, created date, titl
 
 ### Widgets
 
-- Provide platform-native home-screen widgets where the OS supports them.
-- Widgets read only locally available data and show user-selected notes or checklist summaries.
-- Respect locked-note and Vault privacy rules; protected content must not appear in an unlocked widget by default.
-- Provide sensible refresh and stale-data behavior according to OS limits.
-- Document platforms where a widget capability is unavailable rather than shipping a fake control.
+- The Android 1×1 Quick Sticky Shortcut creates a text note or checklist in one of the existing nine sticky colors and opens the new editor.
+- The Android 2×2 Single-Note Sticky Widget displays a selected active pinned note in its exact stored palette color and opens the note when tapped.
+- The Android 4×2 and 4×4 Scrollable Checklist Widget displays an active checklist and persists check/uncheck actions immediately through the existing `NotesRepository` and SQLCipher database.
+- Widgets use Android `RemoteViews` and native `AppWidgetProvider` / `RemoteViewsService` APIs. The widget configuration preferences store only note IDs, widget IDs, quick-create type, and selected color; note content is not copied into a second store.
+- Note edits, color changes, pin state, checklist changes, and quick-create writes request widget refresh through explicit local broadcasts. Widget providers also update on launcher update/resize callbacks.
+- Locked notes render a `Locked Note` state. The widget data model does not expose locked title, body, or checklist items; this is display-only masking and does not add Vault authentication.
+- iOS and Desktop widgets are outside this Android implementation pass; iOS stays unverified/manual-only and Desktop is deferred. Launcher/host-specific behavior still requires device QA.
 
 ## Section D — Vault, backups, revisions, monetization, and language
 

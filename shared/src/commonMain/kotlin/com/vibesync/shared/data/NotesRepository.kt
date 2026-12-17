@@ -73,6 +73,12 @@ class NotesRepository(
     private val now: () -> Long
 ) {
     private val invalidations = MutableStateFlow(0L)
+    private var changeListener: () -> Unit = {}
+
+    /** Android may connect this hook to OS-local widgets; common repository code stays platform-neutral. */
+    fun setOnChangeListener(listener: () -> Unit) {
+        changeListener = listener
+    }
 
     fun observeNotes(status: NoteStatus = NoteStatus.ACTIVE): Flow<List<Note>> =
         invalidations.map { listNotes(status) }
@@ -751,7 +757,11 @@ class NotesRepository(
         updatedAt = row.long("updated_at")
     )
 
-    private fun invalidate() { invalidations.value += 1L }
+    private fun invalidate() {
+        invalidations.value += 1L
+        // A widget refresh is a best-effort side effect; it must never undo a committed note write.
+        runCatching { changeListener() }
+    }
 }
 
 private const val MILLIS_PER_DAY = 24L * 60L * 60L * 1000L

@@ -4,7 +4,7 @@
 **Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
 **Security contact:** admin@vibesyncro.com
 
-> **Development status:** Phase 3 Step 1 Android local reminder/alarm implementation. iOS source remains preserved but is not gated or verified in this pass; Desktop remains out of scope. Version 1.0 remains a support-policy placeholder; it does not indicate that a production application has shipped.
+> **Development status:** Phase 3 Step 2 Android home-screen widget implementation. iOS source remains preserved but is not gated or verified in this pass; Desktop widgets and persistence are deferred. Version 1.0 remains a support-policy placeholder; it does not indicate that a production application has shipped.
 
 ## Supported versions
 
@@ -123,3 +123,12 @@ Reminder metadata remains in the existing SQLCipher schema-v3 `reminders` table.
 The Android app declares `SCHEDULE_EXACT_ALARM`, `POST_NOTIFICATIONS`, and `RECEIVE_BOOT_COMPLETED`. Exact alarm access and notification posting are checked at runtime; denial is handled without a plaintext or remote fallback. `USE_EXACT_ALARM` is not declared. Reboot/timezone/time-change and exact-alarm-permission restoration recovery reads only the existing encrypted reminder rows. The app does not maintain a second persistent schedule store.
 
 Android does not guarantee unconditional exact delivery during Doze or vendor battery restrictions. `setExactAndAllowWhileIdle` is still subject to platform idle quotas, and notification sound/vibration/visibility can be changed by the user or OS. Verify physical-device behavior and lock-screen notification privacy before release. The headless Android instrumentation suite tests the recovery planner and injected scheduling permissions; it does not prove real reboot, sound/vibration, notification shade, or Doze behavior.
+
+
+## Phase 3 Step 2 Android widget security notes
+
+Widget note reads use the app's existing Android SQLCipher database through `AndroidEncryptedDatabase` and `NotesRepository`. No widget-specific database, plaintext file, note-body preference, or remote content cache is introduced. Widget preferences hold identifiers and quick-create configuration only. Checklist actions validate the selected note is active, is a checklist, and is not locked before they upsert the changed item using the repository.
+
+Locked notes are mapped to a `Locked Note` presentation state before text or checklist rows are placed in a `RemoteViews`; the locked-state model contains no title, body, or child item list. If opening SQLCipher fails during a refresh, the widget uses an empty/fail-closed presentation instead of keeping stale note content visible. This masking is a widget display rule only and does not implement Vault authentication, biometrics, or another key-unlock path.
+
+The manifest registers native `AppWidgetProvider` receivers protected by `BIND_APPWIDGET`, a private `RemoteViewsService` protected by `BIND_REMOTEVIEWS`, and a non-exported widget action receiver. The action receiver performs checklist writes locally and does not expose a general exported database API. No `INTERNET` permission or external service is added. Android physical-device QA remains required for launcher lifecycle, stale widget snapshots, host resizing, and lock-state transitions; instrumentation does not prove every launcher implementation.

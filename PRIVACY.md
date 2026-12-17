@@ -37,7 +37,7 @@ Voice input is an optional, user-initiated editor feature. Android asks for `REC
 
 The app's local database is intended to store notes, checklist items, tags, reminders, note colors, local revisions, and settings. The database is designed to use SQLCipher AES-256 encryption at rest, with its key protected using the native security facilities available on the device.
 
-Your operating system may separately store notification schedules, widget snapshots, or application preferences needed to provide those operating-system features. Those remain under the device's local security and backup settings.
+Android may retain widget configuration metadata (selected note IDs, widget IDs, quick-create type, and sticky color) in app-private preferences. Widget text is rendered from the existing encrypted SQLCipher database into the operating-system launcher surface; VibeSync does not create a parallel content cache or send widget content to a server. Android and the launcher may manage rendered widget snapshots under the device's local security and backup settings. Locked notes are masked as “Locked Note” in VibeSync widget rendering.
 
 ## 3. Free version: advertising and consent
 
@@ -69,7 +69,7 @@ The annual purchase is processed by the relevant app store using Google Play Bil
 
 ## 5. Local reminders and widgets
 
-Reminders are scheduled using the operating system's local alarm and notification facilities. Android reminder records remain in the app's existing on-device SQLCipher database; no remote scheduler, account, or cloud notification service is used. Widgets read the local app data made available to the widget extension or platform process.
+Reminders are scheduled using the operating system's local alarm and notification facilities. Android reminder records remain in the app's existing on-device SQLCipher database; no remote scheduler, account, or cloud notification service is used. Android widgets read and update the local app data through the existing SQLCipher database and shared repository. The widget configuration stores identifiers and presentation choices only; it does not store a second copy of note or checklist content. Checklist check/uncheck actions write immediately through the repository. Locked-note content is masked in widget presentation. No account, remote sync, cloud scheduler, or cloud widget-content service is used.
 
 Android alarm delivery and notification posting depend on user-granted exact-alarm and notification access, notification-channel preferences, Doze quotas, background-execution rules, and device battery settings. Notification content may be displayed by Android according to the user's lock-screen privacy settings. Persistent status-bar pins remain until the user marks them done in the notification.
 
