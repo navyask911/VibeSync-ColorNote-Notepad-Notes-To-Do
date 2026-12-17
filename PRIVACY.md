@@ -130,3 +130,9 @@ Android resolves Premium before UMP or AdMob initialization. A Premium-first sta
 The no-backend design stores verified entitlement metadata locally in an AES-GCM envelope protected by Android Keystore. Hardware backing varies by device. Annual expiry is estimated from the purchase timestamp for offline continuity; refunds or revocations cannot be learned until Play Billing can be queried again.
 
 Manual encrypted backups, restore, ColorNote import and TXT/Markdown export remain Free. Formatted PDF export and scheduled local backup are Premium. A scheduled worker records a due marker only; users re-enter the backup password to write the archive. VibeSync never stores that password or its derived key. New per-note Vault lock creation is Premium; existing locked notes remain unlockable by Free users. Free retains at most one previous revision per note; Premium retains revisions for 90 days.
+
+
+
+### AdMob SDK collection clarification
+
+VibeSync does not add a separate Firebase Analytics, product-analytics, telemetry or crash-reporting SDK. However, the Free-tier Google Mobile Ads SDK may itself process IP address, product interactions, diagnostics and device/account identifiers for advertising, measurement and fraud prevention, as described by Google's current Mobile Ads data disclosure. Setting `npa=1` requests non-personalized ads but does not mean that the SDK processes no data. The publisher must keep the Google Play Data Safety disclosure and this policy aligned with the exact SDK version and production binary.
