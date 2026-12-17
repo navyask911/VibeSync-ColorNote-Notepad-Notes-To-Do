@@ -145,3 +145,15 @@ Biometric enrollment and unlock use AndroidX BiometricPrompt with a per-use-auth
 App lock records background time and checks the configured immediate/1/5/15-minute policy on resume; app lock enabled also gates a cold launch. Locked note routes are checked before the editor is composed with content, including widget/deep-link routes. Widgets continue to mask locked body/checklist payloads and reject checklist writes to locked notes. Master PIN/Keystore material remains local; no account, cloud sync, telemetry, analytics, crash-reporting, advertising, or purchase SDK is introduced.
 
 Automated instrumentation cannot prove a real sensor prompt, hardware-backed security level, StrongBox availability, invalidation after real biometric enrollment changes, OEM launcher privacy, or all lifecycle edge cases. These remain explicit physical-device QA items. iOS was not modified or verified in this Android-only pass; Desktop and Phase 4 remain out of scope.
+
+
+
+## Phase 4 Step 2 Android monetization security notes
+
+The Android manifest explicitly adds INTERNET for Google Play Billing and Free-tier AdMob/UMP. It declares Google advertising-ID and Play Billing permissions and does not request location permissions for ads. AdMob initialization is behind the resolved Free entitlement and UMP consent result. The only placement is one anchored adaptive banner in the main Home Feed; requests set `npa=1`. There are no interstitial, app-open or rewarded ad components.
+
+Purchase signatures are checked with the configured Play Console RSA public key and cross-checked against the signed product ID, package name, purchase state and timestamp. Entitlement metadata is encrypted using AES-256-GCM under a non-exportable Android Keystore key. The actual security level is queried; hardware-backed protection depends on device capability.
+
+No publisher billing backend is part of the product. Android derives an annual offline cache expiry estimate from the signed purchase timestamp. Play ownership is checked on launch and Restore Purchases where available. An offline device cannot detect an immediate refund, revocation, cancellation change or authoritative subscription expiry. The protected cache therefore provides offline continuity, not server-side receipt validation.
+
+Note titles/bodies, checklist values, tags, reminder contents, filenames, backup payloads and search terms are not supplied to Billing, UMP or ad request APIs. CI uses fake Billing and an injected ad-startup gate; real Play purchases, regional UMP forms and live ad delivery require manual device/store QA. A Free-to-Premium upgrade removes the banner but cannot unload an SDK that was initialized earlier in the same process; a Premium-first cold start bypasses UMP and AdMob.
