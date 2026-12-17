@@ -368,7 +368,7 @@ class PortableBackupWorkflowTest {
     }
 
     @Test
-    fun workManagerScheduleIsQueuedAndManifestDoesNotRequestInternet() {
+    fun workManagerScheduleUsesLocalStorageAndAdsBillingPermissionsAreScoped() {
         val destination = Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ADocuments")
         ScheduledLocalBackup.schedule(context, destination, ScheduledBackupFrequency.DAILY)
         try {
@@ -389,7 +389,10 @@ class PortableBackupWorkflowTest {
             val packageInfo = context.packageManager.getPackageInfo(
                 context.packageName, PackageManager.GET_PERMISSIONS
             )
-            assertFalse(packageInfo.requestedPermissions.orEmpty().contains("android.permission.INTERNET"))
+            val permissions = packageInfo.requestedPermissions.orEmpty().toSet()
+            assertTrue(permissions.contains("android.permission.INTERNET"))
+            assertFalse(permissions.contains("android.permission.ACCESS_COARSE_LOCATION"))
+            assertFalse(permissions.contains("android.permission.ACCESS_FINE_LOCATION"))
         } finally {
             ScheduledLocalBackup.cancel(context)
         }
