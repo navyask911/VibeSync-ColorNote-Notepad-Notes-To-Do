@@ -201,3 +201,31 @@ A release must not claim “Zero-Cloud, Zero-Telemetry” solely because the UI 
 Android supports an optional app-level lock and individual locked notes. Users set or change a 4- or 6-digit master PIN in Settings, may enroll fingerprint or strong face authentication, and select an auto-lock timeout: immediately on background, 1 minute, 5 minutes, or 15 minutes. Devices without enrolled strong biometrics remain usable through the PIN-only path.
 
 A locked note presents a “Locked Note • Tap to Unlock” shield in feed/list, grid, search, calendar, and widgets. Tapping a locked note prompts local authentication before the editor is allowed to display the note. Lock state and per-note key binding stay local. Existing SQLCipher remains the at-rest encryption boundary; individual Keystore AES keys add note-ID-bound vault key bindings and an authentication gate without encrypting body_cipher a second time or replacing FTS5 search. No cloud account, sync, remote storage, telemetry, or network permission is part of the Vault.
+
+
+
+## Phase 4 Step 2 Android entitlement and feature matrix (implementation amendment)
+
+This table is the current Android Phase 4 Step 2 gate and supersedes any earlier provisional Pro-utility wording above.
+
+| Capability | Free | Premium |
+|---|---|---|
+| Notes, checklists, views, links, local search, offline voice, reminders, widgets, Trash | Included | Included |
+| Manual encrypted backup/restore and offline ColorNote import | Included | Included |
+| TXT and Markdown export | Included | Included |
+| Formatted local PDF export | Locked | Included |
+| Automated scheduled local backup | Locked | Included; due marker only, then user re-enters archive password |
+| Custom hex accent themes | Locked | Included |
+| Expanded typography | Standard system typography | Sans Serif, Serif, Monospace or Cursive, with adjustable scale |
+| New individual-note AES Vault lock | Locked | Included |
+| Existing locked note unlock | Included | Included |
+| Local revision history | At most one previous revision per note | Revisions retained for 90 days |
+| Advertising | One adaptive banner at bottom of main Home Feed | No UMP/AdMob initialization on Premium-first startup; no app-created ad requests |
+
+The India reference subscription is ₹299/year for `vibesync_premium_annual`. The upgrade sheet shows the price/period returned by Google Play. Regional prices are supplied by the storefront.
+
+### Android monetization privacy boundary
+
+The Android app resolves protected entitlement state before UMP/AdMob startup. Premium bypasses the consent and advertising SDK path. Free users receive UMP consent handling, and banner requests default to Non-Personalized Ads (`npa=1`). Only the main Home Feed has an adaptive banner. No note content, search terms, checklist values, tags, reminder details, filenames, or backup payloads are supplied to purchase or ad SDK APIs.
+
+The Android manifest now requests INTERNET for Billing and Free-tier ads/consent. No location permission is added. Billing and advertising-ID declarations are included for the corresponding SDKs. Note-content operations remain local-only.
