@@ -128,6 +128,11 @@ tasks.configureEach {
         )
     ) {
         dependsOn(verifyReleaseSigning)
+    }
+}
+
+tasks.configureEach {
+    if (name in setOf("packageRelease", "assembleRelease", "bundleRelease")) {
         dependsOn(verifyProductionMonetization)
     }
 }
