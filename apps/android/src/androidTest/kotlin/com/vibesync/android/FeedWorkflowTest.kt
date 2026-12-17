@@ -1,5 +1,6 @@
 package com.vibesync.android
 
+import androidx.activity.compose.setContent
 import android.content.Context
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -180,12 +181,12 @@ class FeedWorkflowTest {
             }
 
             composeRule.waitUntil(10_000) {
-                composeRule.onAllNodesWithTag("feed-title-" + locked.id).fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag("feed-note-" + locked.id).fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithText("Locked Note").assertExists()
             composeRule.onNodeWithText("Private title must not appear").assertDoesNotExist()
-            composeRule.onNodeWithTag("feed-title-strikethrough-" + complete.id).assertExists()
-            composeRule.onNodeWithTag("feed-progress-" + complete.id).assertExists()
+            composeRule.onNodeWithTag("feed-title-strikethrough-" + complete.id, useUnmergedTree = true).assertExists()
+            composeRule.onNodeWithTag("feed-progress-" + complete.id, useUnmergedTree = true).assertExists()
 
             // Search previews remain visible and highlighted even in Compact List.
             composeRule.onNodeWithTag("feed-search").performTextInput("needlehighlight")
@@ -196,7 +197,7 @@ class FeedWorkflowTest {
             composeRule.onNodeWithTag("feed-search").performTextClearance()
 
             composeRule.onNodeWithTag("view-switcher").performClick()
-            composeRule.onNodeWithTag("feed-title-" + locked.id).assertExists()
+            composeRule.onNodeWithTag("feed-title-" + locked.id, useUnmergedTree = true).assertExists()
             composeRule.onNodeWithText("Private title must not appear").assertDoesNotExist()
 
             composeRule.onNodeWithTag("view-switcher").performClick()
@@ -307,6 +308,8 @@ class FeedWorkflowTest {
             val repository = NotesRepository(database) { clock.value }
             block(repository, clock)
         } finally {
+            composeRule.runOnUiThread { composeRule.activity.setContent { } }
+            composeRule.waitForIdle()
             database.close()
             context.deleteDatabase(databaseName)
         }

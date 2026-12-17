@@ -1,5 +1,6 @@
 package com.vibesync.android
 
+import androidx.activity.compose.setContent
 import android.content.Context
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.hasText
@@ -87,6 +88,8 @@ class NavigationShellRenderTest {
             composeRule.onNodeWithTag("nav-tab-notes").performClick()
             composeRule.onNodeWithText("Saved row 00").fetchSemanticsNode()
         } finally {
+            composeRule.runOnUiThread { composeRule.activity.setContent { } }
+            composeRule.waitForIdle()
             database.close()
             context.deleteDatabase(databaseName)
         }

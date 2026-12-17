@@ -435,7 +435,7 @@ private fun FeedResults(
     } else {
         LazyColumn(
             modifier = Modifier.fillMaxSize().testTag(
-                if (viewMode == FeedViewMode.COMPACT_LIST) "feed-compact-list" else "feed-detailed-list"
+                if (viewMode == FeedViewMode.COMPACT_LIST) "notes-feed-list" else "feed-detailed-list"
             ),
             state = rememberLazyListState(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
