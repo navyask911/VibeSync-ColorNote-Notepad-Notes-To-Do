@@ -143,7 +143,10 @@ interface ProtectedEntitlementStore {
     fun protectionLevel(): String
 }
 
-class GooglePlayPurchaseVerifier(private val publicKeyBase64: String) : PurchaseVerifier {
+class GooglePlayPurchaseVerifier(
+    private val publicKeyBase64: String,
+    private val expectedPackageName: String? = null
+) : PurchaseVerifier {
     override fun verify(purchase: StorePurchase): VerifiedPurchase? = runCatching {
         if (publicKeyBase64.isBlank()) return null
         if (PREMIUM_PRODUCT_ID !in purchase.productIds || !purchase.purchased || purchase.pending) return null
@@ -159,8 +162,11 @@ class GooglePlayPurchaseVerifier(private val publicKeyBase64: String) : Purchase
         signatureBytes.fill(0)
         if (!valid) return null
         val signedJson = JSONObject(purchase.originalJson)
-        val signedProduct = signedJson.optString("productId")
-        if (signedProduct.isNotBlank() && signedProduct != PREMIUM_PRODUCT_ID) return null
+        if (signedJson.optString("productId") != PREMIUM_PRODUCT_ID) return null
+        if (signedJson.optLong("purchaseTime") != purchase.purchaseTimeMillis) return null
+        if (signedJson.optInt("purchaseState", 0) != 0) return null
+        if (!expectedPackageName.isNullOrBlank() &&
+            signedJson.optString("packageName") != expectedPackageName) return null
         VerifiedPurchase(
             productId = PREMIUM_PRODUCT_ID,
             purchaseTimeMillis = purchase.purchaseTimeMillis,
@@ -604,7 +610,7 @@ class AndroidMonetizationRuntime(context: Context) {
     val subscriptionRepository = SubscriptionRepository(
         billing = GooglePlayBillingGateway(appContext),
         cache = AndroidKeystoreEntitlementStore(appContext),
-        verifier = GooglePlayPurchaseVerifier(metadata.getString(PLAY_PUBLIC_KEY_META).orEmpty())
+        verifier = GooglePlayPurchaseVerifier(metadata.getString(PLAY_PUBLIC_KEY_META).orEmpty(), appContext.packageName)
     )
     private val adsController = GoogleAdsController(appContext)
 
