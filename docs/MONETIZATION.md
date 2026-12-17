@@ -124,3 +124,9 @@ Premium gates formatted PDF export, scheduled local Daily/Weekly backups, custom
 Scheduled backup workers store no password or derived key. They record a local due marker only; the user must re-enter the backup password in the app to write the encrypted archive.
 
 A Free-to-Premium upgrade removes the banner view and prevents subsequent app-created banner requests. The Google Mobile Ads SDK cannot be unloaded after it has already initialized earlier in the same Free process. On a cold launch where Premium is resolved first, UMP and AdMob are skipped entirely.
+
+
+
+### AdMob SDK data-processing disclosure
+
+The app adds no separate Firebase Analytics, product-analytics, telemetry or crash-reporting SDK. This does not mean the AdMob SDK itself processes no diagnostic or measurement data. Google's current Mobile Ads 25.6.0 Data Safety disclosure identifies IP address, user product interactions, diagnostic information and device/account identifiers as data the SDK may automatically collect/share for advertising, analytics/measurement and fraud prevention. NPA (`npa=1`) is the request's non-personalized setting; it does not disable all AdMob SDK data processing. The publisher must complete the Play Data Safety form against Google's current SDK disclosure and the exact release binary before publishing.
