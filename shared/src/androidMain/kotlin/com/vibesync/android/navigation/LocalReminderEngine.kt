@@ -142,9 +142,9 @@ object ReminderSettings {
         }
 }
 
-internal const val ACTION_FIRE = "com.vibesync.android.action.REMINDER_FIRE"
-internal const val ACTION_DONE = "com.vibesync.android.action.REMINDER_DONE"
-internal const val ACTION_SNOOZE = "com.vibesync.android.action.REMINDER_SNOOZE"
+const val ACTION_FIRE = "com.vibesync.android.action.REMINDER_FIRE"
+const val ACTION_DONE = "com.vibesync.android.action.REMINDER_DONE"
+const val ACTION_SNOOZE = "com.vibesync.android.action.REMINDER_SNOOZE"
 private const val EXTRA_REMINDER_ID = "reminder_id"
 private const val EXTRA_SNOOZE = "snooze"
 private const val CHANNEL_ID = "vibesync_local_reminders"
@@ -188,12 +188,12 @@ class ReminderSystemReceiver : BroadcastReceiver() {
  * Notification side effects are isolated from reminder persistence and scheduling so
  * the Mark Done and snooze command paths can be verified without Android UI automation.
  */
-internal interface ReminderNotificationSink {
+interface ReminderNotificationSink {
     fun post(note: Note, reminder: LocalReminder, persistent: Boolean)
     fun cancel(reminderId: String)
 }
 
-internal class AndroidReminderNotificationSink(
+class AndroidReminderNotificationSink(
     private val context: Context
 ) : ReminderNotificationSink {
     override fun post(note: Note, reminder: LocalReminder, persistent: Boolean) {
@@ -205,7 +205,7 @@ internal class AndroidReminderNotificationSink(
     }
 }
 
-internal class ReminderActionProcessor(
+class ReminderActionProcessor(
     private val repository: NotesRepository,
     private val scheduler: ReminderAlarmScheduler,
     private val notifications: ReminderNotificationSink,
