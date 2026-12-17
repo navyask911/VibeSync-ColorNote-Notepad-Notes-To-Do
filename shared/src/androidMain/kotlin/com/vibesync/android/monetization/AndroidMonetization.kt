@@ -509,7 +509,7 @@ class GooglePlayBillingGateway(context: Context) : BillingGateway {
     }
 
     private fun toStorePurchase(purchase: Purchase) = StorePurchase(
-        productIds = purchase.products,
+        productIds = purchase.productsList,
         purchased = purchase.purchaseState == Purchase.PurchaseState.PURCHASED,
         pending = purchase.purchaseState == Purchase.PurchaseState.PENDING,
         purchaseTimeMillis = purchase.purchaseTime,
@@ -650,7 +650,7 @@ fun AdMobFeedBanner(modifier: Modifier = Modifier) {
         val adView = remember(context, bannerUnitId, widthDp) {
             AdView(context).apply {
                 adUnitId = bannerUnitId
-                setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, widthDp))
+                setAdSize(AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp))
             }
         }
         DisposableEffect(adView) {
