@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vibesync.android.monetization.AndroidMonetizationRuntime
+import com.vibesync.android.monetization.PremiumFeatureAccess
 import com.vibesync.android.monetization.SubscriptionRepository
 import com.vibesync.shared.ApplyVibeSyncTheme
 import com.vibesync.shared.LanguageCatalog
@@ -268,14 +269,14 @@ fun VibeSyncNavigationShell(
     val currentDestination = navigation.current.destination
 
     val customPrimary = remember(customHexColor, isPremium) {
-        if (!isPremium || !customHexColor.matches(Regex("^#[0-9A-Fa-f]{6}$"))) null
+        if (!PremiumFeatureAccess.canUseCustomHexThemes(isPremium) || !customHexColor.matches(Regex("^#[0-9A-Fa-f]{6}$"))) null
         else runCatching { androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(customHexColor)) }.getOrNull()
     }
     ApplyVibeSyncTheme(
         theme = selectedTheme,
         customPrimary = customPrimary,
-        fontScale = if (isPremium) fontScale else 1f,
-        customFontFamily = if (isPremium) when (fontFamilyChoice) {
+        fontScale = if (PremiumFeatureAccess.canUseTypographyControls(isPremium)) fontScale else 1f,
+        customFontFamily = if (PremiumFeatureAccess.canUseTypographyControls(isPremium)) when (fontFamilyChoice) {
             "serif" -> FontFamily.Serif
             "mono" -> FontFamily.Monospace
             "cursive" -> FontFamily.Cursive
@@ -625,7 +626,7 @@ private fun SettingsScreen(
                 OutlinedTextField(
                     value = customHexColor,
                     onValueChange = onCustomHexColorChange,
-                    enabled = isPremium,
+                    enabled = PremiumFeatureAccess.canUseCustomHexThemes(isPremium),
                     label = { Text("Custom hex color (#RRGGBB)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("premium-custom-hex")
@@ -634,7 +635,7 @@ private fun SettingsScreen(
                 var fontFamilyMenuExpanded by remember { mutableStateOf(false) }
                 Box {
                     OutlinedButton(
-                        enabled = isPremium,
+                        enabled = PremiumFeatureAccess.canUseTypographyControls(isPremium),
                         onClick = { fontFamilyMenuExpanded = true },
                         modifier = Modifier.testTag("premium-typography-family")
                     ) { Text(
@@ -662,7 +663,7 @@ private fun SettingsScreen(
                     value = fontScale.coerceIn(0.75f, 1.6f),
                     onValueChange = onFontScaleChange,
                     valueRange = 0.75f..1.6f,
-                    enabled = isPremium,
+                    enabled = PremiumFeatureAccess.canUseTypographyControls(isPremium),
                     modifier = Modifier.testTag("premium-typography-scale")
                 )
                 Text("Scale: " + (fontScale * 100f).toInt() + "%")
