@@ -55,7 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -162,6 +161,7 @@ private fun ActiveNoteEditor(
     var historyTick by remember { mutableIntStateOf(0) }
     val history = remember(note.id) { UndoRedoStack(TextRevision(note.title, note.body, note.bodyFormat)) }
     var pendingTextRevision by remember(note.id) { mutableStateOf<TextRevision?>(null) }
+    var pendingTextField by remember(note.id) { mutableStateOf<String?>(null) }
     val canUndo = historyTick >= 0 && (history.canUndo || pendingTextRevision != null)
     val canRedo = historyTick >= 0 && history.canRedo && pendingTextRevision == null
     val currentColor = StickyNotePalette.colors.firstOrNull { it.name.equals(colorId, true) } ?: initialColor
@@ -196,20 +196,27 @@ private fun ActiveNoteEditor(
         val pendingRevision = pendingTextRevision ?: return
         history.push(pendingRevision)
         pendingTextRevision = null
+        pendingTextField = null
         historyTick += 1
     }
 
     fun recordText(
         nextTitle: String = title,
         nextBody: String = body.text,
-        deferTextEdit: Boolean = false
+        deferTextEdit: Boolean = false,
+        editField: String? = null
     ) {
         val revision = TextRevision(nextTitle, nextBody, bodyFormat)
         if (deferTextEdit) {
-            // A platform text input may emit multiple onValueChange callbacks for one
-            // committed phrase. Keep only the final snapshot until focus leaves the field
-            // or an explicit editor action is invoked, so one Undo reverses one typing burst.
+            require(!editField.isNullOrBlank()) { "A deferred text edit must identify its editor field" }
+            // A platform text input may emit multiple callbacks for one committed phrase.
+            // Retain the last state per field until an explicit editor action is invoked.
+            // Switching from title to body (or vice versa) closes the previous edit group.
+            if (pendingTextField != null && pendingTextField != editField) {
+                flushPendingTextRevision()
+            }
             pendingTextRevision = revision
+            pendingTextField = editField
             historyTick += 1
         } else {
             flushPendingTextRevision()
@@ -336,8 +343,8 @@ private fun ActiveNoteEditor(
 
         OutlinedTextField(
             value = title,
-            onValueChange = { next -> title = next; recordText(nextTitle = next, deferTextEdit = true); queueSave(nextTitle = next) },
-            modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) flushPendingTextRevision() }.testTag("editor-title"),
+            onValueChange = { next -> title = next; recordText(nextTitle = next, deferTextEdit = true, editField = "title"); queueSave(nextTitle = next) },
+            modifier = Modifier.fillMaxWidth().testTag("editor-title"),
             enabled = editMode, singleLine = true,
             label = { Text(StringCatalog.text("editor.title", selectedLanguage)) },
             textStyle = MaterialTheme.typography.titleLarge.copy(
@@ -374,8 +381,8 @@ private fun ActiveNoteEditor(
                     }
                 }
                 BasicTextField(
-                    value = body, onValueChange = { next -> body = next; recordText(nextBody = next.text, deferTextEdit = true); queueSave(nextBody = next.text) },
-                    modifier = Modifier.fillMaxSize().onFocusChanged { if (!it.isFocused) flushPendingTextRevision() }.testTag("editor-body"),
+                    value = body, onValueChange = { next -> body = next; recordText(nextBody = next.text, deferTextEdit = true, editField = "body"); queueSave(nextBody = next.text) },
+                    modifier = Modifier.fillMaxSize().testTag("editor-body"),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = currentColor.foreground,
                         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
