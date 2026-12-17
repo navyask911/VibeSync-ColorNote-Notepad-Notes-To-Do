@@ -57,6 +57,7 @@ class MonetizationWorkflowTest {
         val repository = SubscriptionRepository(billing, cache, PurchaseVerifier { null }) { clock }
 
         val free = repository.refresh()
+        repository.refreshProductListing()
         assertEquals(EntitlementTier.FREE, free.tier)
         assertFalse(free.isPremium)
         assertEquals(PREMIUM_PRODUCT_ID, cache.snapshot?.productId)
@@ -66,7 +67,7 @@ class MonetizationWorkflowTest {
         val restored = repository.restorePurchases()
         assertEquals(EntitlementTier.FREE, restored.tier)
         assertEquals(beforeRestore + 1, billing.ownershipQueries)
-        assertTrue(billing.productQueries >= 2)
+        assertEquals(1, billing.productQueries)
     }
 
     @Test
@@ -256,6 +257,7 @@ class MonetizationWorkflowTest {
             PurchaseVerifier { null }
         ) { System.currentTimeMillis() }
         repository.refresh()
+        repository.refreshProductListing()
         composeRule.setContent {
             PremiumUpgradeDialog(repository) {}
         }
@@ -275,6 +277,7 @@ class MonetizationWorkflowTest {
             PurchaseVerifier { null }
         ) { System.currentTimeMillis() }
         repository.refresh()
+        repository.refreshProductListing()
         assertEquals("₹299.00", repository.product.value?.formattedPrice)
         assertTrue(repository.startPurchase(Activity()))
         assertEquals(1, billing.purchaseLaunches)
