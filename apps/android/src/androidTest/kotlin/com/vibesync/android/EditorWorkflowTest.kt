@@ -68,14 +68,14 @@ class EditorWorkflowTest {
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("editor-title")
-            composeRule.onNodeWithTag("editor-body")
-            composeRule.onNodeWithText("Ruled lines")
+            assertTagExists("editor-title")
+            assertTagExists("editor-body")
+            assertTextExists("Ruled lines")
             composeRule.onNodeWithText("Find in note").performScrollTo().performClick()
-            composeRule.onNodeWithTag("editor-find-bar")
+            assertTagExists("editor-find-bar")
 
             val originalBody = note.body
-            assertTagExists("editor-body"); //performTextInput(" updated")
+            composeRule.onNodeWithTag("editor-body").performTextInput(" updated")
             composeRule.waitUntil(10_000) {
                 repository.getNote(note.id)?.body?.contains("updated") == true
             }
@@ -94,11 +94,11 @@ class EditorWorkflowTest {
 
             VibeTheme.entries.forEach { theme ->
                 composeRule.runOnIdle { selectedTheme.value = theme }
-                composeRule.onNodeWithText(ThemeCatalog.tokensFor(theme).displayName)
+                assertTextExists(ThemeCatalog.tokensFor(theme).displayName)
             }
 
             composeRule.onNodeWithText("View").performClick()
-            composeRule.onNodeWithText("https://vibesyncro.com/help", substring = true)
+            assertTrue(composeRule.onNodeWithText("https://vibesyncro.com/help", substring = true).fetchSemanticsNodes().isNotEmpty())
         } finally {
             composeRule.setContent {}
             Thread.sleep(350)
@@ -133,14 +133,14 @@ class EditorWorkflowTest {
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("checklist-item-0").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("checklist-item-0")
-            assertTagExists("checklist-item-0"); //performTextInput("Milk")
+            assertTagExists("checklist-item-0")
+            composeRule.onNodeWithTag("checklist-item-0").performTextInput("Milk")
             composeRule.onNodeWithTag("checklist-item-0").performImeAction()
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("checklist-item-1").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("checklist-item-1")
-            assertTagExists("checklist-item-1"); //performTextInput("Tea")
+            assertTagExists("checklist-item-1")
+            composeRule.onNodeWithTag("checklist-item-1").performTextInput("Tea")
 
             composeRule.onNodeWithText("View").performClick()
             composeRule.onNodeWithText("Milk").performClick()
@@ -187,13 +187,13 @@ class EditorWorkflowTest {
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("editor-title")
+            assertTagExists("editor-title")
             composeRule.onNodeWithText("‹  Back").performClick()
             composeRule.onNodeWithTag("create-checklist-note").performClick()
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("checklist-items").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("checklist-items")
+            assertTagExists("checklist-items")
         } finally {
             composeRule.setContent {}
             Thread.sleep(350)
@@ -259,6 +259,7 @@ class EditorWorkflowTest {
         )
     }
 
+
     private fun assertTagExists(tag: String) {
         assertTrue(
             composeRule.onNodeWithTag(tag).fetchSemanticsNodes().isNotEmpty(),
@@ -272,4 +273,5 @@ class EditorWorkflowTest {
             "Expected semantics node with text: $text"
         )
     }
+
 }
