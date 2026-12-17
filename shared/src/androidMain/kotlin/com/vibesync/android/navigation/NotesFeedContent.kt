@@ -527,6 +527,7 @@ private fun FeedNoteCard(
                 if ((viewMode != FeedViewMode.COMPACT_LIST || item.snippet != null) && preview.isNotBlank()) {
                     Text(
                         highlightSnippet(preview, token?.foreground ?: MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.testTag("feed-preview-" + note.id),
                         color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
                         maxLines = when (viewMode) {
                             FeedViewMode.COMPACT_LIST -> 2
