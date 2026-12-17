@@ -253,7 +253,7 @@ class PortableBackupWorkflowTest {
 
     @Test
     fun jsonTxtAndMarkdownImportsAreParsedOffline() {
-        val json = """[{"type":0,"title":"JSON title","note":"JSON body","created_date":1700000000000,"modified_date":1700000001000,"encrypted":0,"active_state":0,"space":0,"color_index":3,"folder_id":0,"reminder_repeat":16,"reminder_base":1700001000000}]"""
+        val json = """[{"type":0,"title":"JSON title","note":"JSON body","created_date":1700000000000,"modified_date":1700000001000,"encrypted":0,"active_state":0,"space":0,"color_index":3,"folder_id":0,"reminder_date":1700001000000,"reminder_type":32,"reminder_repeat":16,"reminder_base":1700001000000}]"""
         val jsonPreview = ColorNoteImporter.parse("colornote.json", json.encodeToByteArray())
         val jsonTxtPreview = ColorNoteImporter.parse(
             "colornote-export.txt", (" [ \n " + json.drop(1) + " ").encodeToByteArray()
