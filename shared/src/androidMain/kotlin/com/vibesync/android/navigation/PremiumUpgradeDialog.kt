@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,6 +36,11 @@ fun PremiumUpgradeDialog(
     val entitlement by repository.status.collectAsState()
     val product by repository.product.collectAsState()
     val message by repository.message.collectAsState()
+
+    LaunchedEffect(repository) {
+        repository.refreshProductListing()
+    }
+
     val displayedPrice = product?.let { "${it.formattedPrice} / ${if (it.billingPeriod == "P1Y") "year" else it.billingPeriod}" }
         ?: "Price supplied by Google Play when the annual plan is available"
 
