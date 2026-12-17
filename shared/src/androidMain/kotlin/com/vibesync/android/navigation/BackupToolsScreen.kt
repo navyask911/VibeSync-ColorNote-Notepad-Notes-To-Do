@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
+import com.vibesync.android.monetization.PremiumFeatureAccess
 import com.vibesync.shared.backup.BackupRestoreMode
 import com.vibesync.shared.backup.ColorNoteImportPreview
 import com.vibesync.shared.backup.ColorNoteImporter
@@ -99,6 +100,8 @@ fun BackupToolsScreen(
     repository: NotesRepository?,
     database: SqlDatabase?,
     vaultManager: AndroidVaultManager,
+    isPremium: Boolean = false,
+    onPremiumUpgrade: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -127,6 +130,12 @@ fun BackupToolsScreen(
     }
 
     LaunchedEffect(repository) { reloadNotes() }
+    LaunchedEffect(isPremium) {
+        if (!isPremium) {
+            ScheduledLocalBackup.cancel(context)
+            backupDueAt = 0L
+        }
+    }
 
     fun fileName(uri: Uri): String {
         val cursor = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
@@ -264,6 +273,11 @@ fun BackupToolsScreen(
     }
 
     fun beginNoteExport(note: Note, format: String) {
+        if (format == "pdf" && !isPremium) {
+            onPremiumUpgrade()
+            status = "Formatted PDF export is a Premium feature."
+            return
+        }
         val repo = repository ?: return
         scope.launch {
             try {
@@ -296,6 +310,12 @@ fun BackupToolsScreen(
     }
 
     fun runBackup(password: CharArray, scheduled: Boolean) {
+        if (scheduled && !isPremium) {
+            password.fill('\u0000')
+            onPremiumUpgrade()
+            status = "Automated scheduled local backups require Premium."
+            return
+        }
         val db = database ?: return
         scope.launch {
             var archive: ByteArray? = null
@@ -460,7 +480,7 @@ fun BackupToolsScreen(
                     onClick = { restoreOpenLauncher.launch(arrayOf("application/octet-stream", "*/*")) },
                     enabled = database != null
                 ) { Text("Restore a .vibesync archive…") }
-                if (backupDueAt > 0L) {
+                if (isPremium && backupDueAt > 0L) {
                     Text("A scheduled backup is due. Enter the password to complete it.", color = MaterialTheme.colorScheme.primary)
                     Button(onClick = { startBackup(BackupPasswordAction.EXPORT_SCHEDULED) }) {
                         Text("Complete scheduled backup now")
@@ -472,30 +492,40 @@ fun BackupToolsScreen(
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Scheduled local backups", style = MaterialTheme.typography.titleMedium)
-                Text("Premium capability marker: Daily / Weekly WorkManager scheduling is implemented without an entitlement check. For security, the worker never stores a password; it marks a backup due and asks for your password when you open VibeSync.")
-                Text("Destination: ${selectedTreeUri?.lastPathSegment ?: "Not selected"}")
-                OutlinedButton(onClick = { folderOpenLauncher.launch(null) }) { Text("Choose local folder / SD card…") }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RadioButton(selected = frequency == ScheduledBackupFrequency.DAILY, onClick = { frequency = ScheduledBackupFrequency.DAILY })
-                    Text("Daily", modifier = Modifier.align(Alignment.CenterVertically))
-                    RadioButton(selected = frequency == ScheduledBackupFrequency.WEEKLY, onClick = { frequency = ScheduledBackupFrequency.WEEKLY })
-                    Text("Weekly", modifier = Modifier.align(Alignment.CenterVertically))
-                }
-                Button(
-                    enabled = selectedTreeUri != null,
-                    onClick = {
-                        runCatching {
-                            ScheduledLocalBackup.schedule(context, requireNotNull(selectedTreeUri), frequency)
-                            status = "${frequency.name.lowercase().replaceFirstChar { it.uppercase() }} local backup due reminder scheduled."
-                        }.onFailure { status = "Could not schedule local backup: ${it.message}" }
+                Text("Automated Daily / Weekly local backups are a Premium feature. The worker only records a due marker; the user must re-enter the archive password in the app. No password or key is stored.")
+                if (!isPremium) {
+                    Button(onClick = onPremiumUpgrade, modifier = Modifier.testTag("premium-scheduled-backup-upgrade")) {
+                        Text("Unlock scheduled backups")
                     }
-                ) { Text("Schedule local backup") }
-                TextButton(onClick = {
-                    ScheduledLocalBackup.cancel(context)
-                    selectedTreeUri = null
-                    backupDueAt = 0L
-                    status = "Local backup schedule cancelled."
-                }) { Text("Cancel schedule") }
+                } else {
+                    Text("Destination: ${selectedTreeUri?.lastPathSegment ?: "Not selected"}")
+                    OutlinedButton(onClick = { folderOpenLauncher.launch(null) }) { Text("Choose local folder / SD card…") }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RadioButton(selected = frequency == ScheduledBackupFrequency.DAILY, onClick = { frequency = ScheduledBackupFrequency.DAILY })
+                        Text("Daily", modifier = Modifier.align(Alignment.CenterVertically))
+                        RadioButton(selected = frequency == ScheduledBackupFrequency.WEEKLY, onClick = { frequency = ScheduledBackupFrequency.WEEKLY })
+                        Text("Weekly", modifier = Modifier.align(Alignment.CenterVertically))
+                    }
+                    Button(
+                        enabled = selectedTreeUri != null,
+                        onClick = {
+                            if (!PremiumFeatureAccess.canScheduleBackups(isPremium)) {
+                                onPremiumUpgrade()
+                                return@Button
+                            }
+                            runCatching {
+                                ScheduledLocalBackup.schedule(context, requireNotNull(selectedTreeUri), frequency)
+                                status = "${frequency.name.lowercase().replaceFirstChar { it.uppercase() }} local backup due reminder scheduled."
+                            }.onFailure { status = "Could not schedule local backup: ${it.message}" }
+                        }
+                    ) { Text("Schedule local backup") }
+                    TextButton(onClick = {
+                        ScheduledLocalBackup.cancel(context)
+                        selectedTreeUri = null
+                        backupDueAt = 0L
+                        status = "Local backup schedule cancelled."
+                    }) { Text("Cancel schedule") }
+                }
             }
         }
 
@@ -514,7 +544,7 @@ fun BackupToolsScreen(
         }
 
         Text("Export an individual note or checklist", style = MaterialTheme.typography.titleMedium)
-        Text("TXT and Markdown are Free exports. PDF is rendered locally (Premium capability marker; entitlement gating is Phase 4 Step 2).")
+        Text("TXT and Markdown exports are Free. Formatted PDF export is Premium and is rendered locally on this device.")
         OutlinedTextField(
             value = noteFilter,
             onValueChange = { noteFilter = it },
@@ -537,7 +567,7 @@ fun BackupToolsScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             TextButton(onClick = { beginNoteExport(note, "txt") }) { Text(".txt") }
                             TextButton(onClick = { beginNoteExport(note, "md") }) { Text(".md") }
-                            TextButton(onClick = { beginNoteExport(note, "pdf") }) { Text(".pdf") }
+                            TextButton(onClick = { beginNoteExport(note, "pdf") }) { Text(if (isPremium) ".pdf" else ".pdf · Premium") }
                         }
                     }
                 }
