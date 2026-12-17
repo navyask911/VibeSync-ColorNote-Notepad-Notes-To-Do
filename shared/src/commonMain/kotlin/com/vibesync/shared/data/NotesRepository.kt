@@ -1,5 +1,8 @@
 package com.vibesync.shared.data
 
+import com.vibesync.shared.editor.NoteLinkTarget
+import com.vibesync.shared.editor.ResolvedWikiLink
+import com.vibesync.shared.editor.WikiLinkParser
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -258,6 +261,66 @@ class NotesRepository(
     fun getNote(noteId: String): Note? =
         database.query("SELECT * FROM notes WHERE id = ?", listOf(noteId.sql()))
             .firstOrNull()?.let(::toNote)
+
+    /**
+     * Searches note titles using only the local notes table. Locked notes, Trash,
+     * and the note currently being edited are intentionally excluded from suggestions.
+     * Duplicate titles are omitted because title-only wiki syntax cannot identify them safely.
+     */
+    fun searchWikiLinkTargets(query: String, currentNoteId: String, limit: Int = 8): List<NoteLinkTarget> {
+        if (limit <= 0) return emptyList()
+        val term = query.trim()
+        val eligible = listNotes().filter {
+            it.id != currentNoteId && it.status != NoteStatus.TRASH && !it.isLocked &&
+                it.title.isNotBlank() && "]]" !in it.title && '\n' !in it.title && '\r' !in it.title
+        }
+        val titleCounts = eligible.groupingBy { it.title.trim().lowercase() }.eachCount()
+        return eligible.asSequence()
+            .filter { titleCounts[it.title.trim().lowercase()] == 1 }
+            .filter { term.isEmpty() || it.title.contains(term, ignoreCase = true) }
+            .sortedWith(
+                compareByDescending<Note> { term.isNotEmpty() && it.title.startsWith(term, ignoreCase = true) }
+                    .thenBy { it.title.lowercase() }
+                    .thenByDescending { it.updatedAt }
+            )
+            .take(limit)
+            .map { NoteLinkTarget(it.id, it.title) }
+            .toList()
+    }
+
+    /**
+     * Resolves title-based references against the current local notes rows.
+     * A missing, locked, trashed, or non-unique title is unresolved rather than guessed.
+     */
+    fun resolveWikiLinks(text: String): List<ResolvedWikiLink> {
+        val targetsByTitle = listNotes()
+            .filter { it.status != NoteStatus.TRASH && !it.isLocked && it.title.isNotBlank() }
+            .groupBy { it.title.trim().lowercase() }
+        return WikiLinkParser.parse(text).map { reference ->
+            val candidates = targetsByTitle[reference.title.trim().lowercase()].orEmpty()
+            ResolvedWikiLink(reference, candidates.singleOrNull()?.id)
+        }
+    }
+
+    /** Finds incoming body references without creating a table, FTS projection, or other index. */
+    fun listBacklinks(noteId: String): List<NoteLinkTarget> {
+        val rows = listNotes().filter {
+            it.status != NoteStatus.TRASH && !it.isLocked && it.title.isNotBlank()
+        }
+        val target = rows.singleOrNull { it.id == noteId } ?: return emptyList()
+        val canonicalTitle = target.title.trim().lowercase()
+        if (rows.count { it.title.trim().lowercase() == canonicalTitle } != 1) return emptyList()
+        return rows.asSequence()
+            .filter { it.id != target.id && it.type == NoteType.TEXT }
+            .filter { source ->
+                WikiLinkParser.parse(source.body).any {
+                    it.title.trim().lowercase() == canonicalTitle
+                }
+            }
+            .map { NoteLinkTarget(it.id, it.title) }
+            .sortedWith(compareBy<NoteLinkTarget> { it.title.lowercase() }.thenBy { it.id })
+            .toList()
+    }
 
     fun createNote(
         type: NoteType = NoteType.TEXT,

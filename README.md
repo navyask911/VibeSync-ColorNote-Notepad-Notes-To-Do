@@ -11,13 +11,15 @@ VibeSync is a planned local-first notes and checklist workspace for Android and 
 [![Telemetry](https://img.shields.io/badge/app%20telemetry-zero-228b22)](#zero-cloud-zero-telemetry)
 [![License](https://img.shields.io/badge/license-proprietary-lightgrey)](LICENSE)
 
-> **Status: Phase 2 Step 2 — Android multi-layout feed, filters, and local search are under implementation on `phase2/step2-feed-search`.** Phase 2 Step 1 (ruled text and checklist editors) is merged. This step adds repository-backed feed views, FTS5 search, color/tag filters, pinned grouping, batch operations, Archive, and 30-day Trash. Android CI is the gate; iOS source remains present but unverified/deferred, and Desktop is out of scope.
+> **Status: Phase 2 Step 2 is merged; Phase 2 Step 3 — Android wiki-style note links and on-device voice input — is in implementation on `phase2/step3-links-voice`.** This pass adds local `[[Note Title]]` navigation, backlinks derived from existing note rows, and opt-in Android offline speech recognition. Android CI is the gate; iOS source remains present but unverified/deferred, and Desktop is out of scope.
 
 ## Product at a glance
 
 ### Editors
 - Fast text notes and actionable checklists.
 - Automatic local saving with a 300 ms idle debounce.
+- Wiki-style `[[Note Title]]` links with local autocomplete, clickable navigation, and derived backlinks.
+- Android voice-to-note using the OS on-device speech recognizer only; an offline language pack is required and no cloud speech fallback is used.
 - Reorderable checklist items, pinning, and straightforward note management.
 - User-initiated sharing and export; the saved original remains in the local library.
 

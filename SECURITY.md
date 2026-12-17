@@ -4,7 +4,7 @@
 **Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
 **Security contact:** admin@vibesyncro.com
 
-> **Development status:** Phase 1 Step 2 implementation. Version 1.0 remains a support-policy placeholder; it does not indicate that a production application has shipped.
+> **Development status:** Phase 2 Step 3 Android implementation. iOS source remains preserved but is not gated or verified in this pass; Desktop remains out of scope. Version 1.0 remains a support-policy placeholder; it does not indicate that a production application has shipped.
 
 ## Supported versions
 

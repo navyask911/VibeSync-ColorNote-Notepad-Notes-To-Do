@@ -1,8 +1,13 @@
 package com.vibesync.android.navigation
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,6 +37,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -67,8 +74,12 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -87,11 +98,15 @@ import com.vibesync.shared.data.SaveState
 import com.vibesync.shared.data.UndoRedoStack
 import com.vibesync.shared.editor.ChecklistEditorOperations
 import com.vibesync.shared.editor.EditorTextRules
+import com.vibesync.shared.editor.NoteLinkTarget
+import com.vibesync.shared.editor.ResolvedWikiLink
+import com.vibesync.shared.editor.WikiLinkParser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import android.widget.Toast
 import java.util.UUID
 import kotlin.math.abs
 
@@ -102,7 +117,7 @@ private sealed interface EditorLoadState {
 }
 
 @Composable
-fun NoteEditorScreen(repository: NotesRepository?, noteId: String, selectedLanguage: String, onBack: () -> Unit) {
+fun NoteEditorScreen(repository: NotesRepository?, noteId: String, selectedLanguage: String, onBack: () -> Unit, onOpenNote: (String) -> Unit) {
     val loadState by produceState<EditorLoadState>(EditorLoadState.Loading, repository, noteId) {
         value = if (repository == null) EditorLoadState.Missing else withContext(Dispatchers.IO) {
             runCatching {
@@ -118,7 +133,7 @@ fun NoteEditorScreen(repository: NotesRepository?, noteId: String, selectedLangu
         EditorLoadState.Missing -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(StringCatalog.text("editor.noteMissing", selectedLanguage))
         }
-        is EditorLoadState.Ready -> ActiveNoteEditor(repository!!, state.note, state.items, state.reminders, selectedLanguage, onBack)
+        is EditorLoadState.Ready -> ActiveNoteEditor(repository!!, state.note, state.items, state.reminders, selectedLanguage, onBack, onOpenNote)
     }
 }
 
@@ -132,7 +147,8 @@ private fun ActiveNoteEditor(
     initialItems: List<ChecklistItem>,
     initialReminders: List<LocalReminder>,
     selectedLanguage: String,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenNote: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val engine = remember(note.id, repository) { AutoSaveEngine(repository) }
@@ -167,6 +183,36 @@ private fun ActiveNoteEditor(
     val currentColor = StickyNotePalette.colors.firstOrNull { it.name.equals(colorId, true) } ?: initialColor
     val checklist = note.type == NoteType.CHECKLIST
     val completed = checklist && ChecklistEditorOperations.isComplete(items)
+
+    var linkQuery by remember(note.id) { mutableStateOf<com.vibesync.shared.editor.WikiLinkQuery?>(null) }
+    var linkSuggestions by remember(note.id) { mutableStateOf(emptyList<NoteLinkTarget>()) }
+    var resolvedWikiLinks by remember(note.id) { mutableStateOf(emptyList<ResolvedWikiLink>()) }
+    var backlinks by remember(note.id) { mutableStateOf(emptyList<NoteLinkTarget>()) }
+    var backlinksExpanded by remember(note.id) { mutableStateOf(false) }
+    var voiceState by remember(note.id) { mutableStateOf<OfflineSpeechState?>(null) }
+    var showOfflineLanguagePrompt by remember(note.id) { mutableStateOf(false) }
+    val voiceController = remember(note.id) { OfflineSpeechController() }
+    val context = LocalContext.current
+
+    LaunchedEffect(repository, note.id, linkQuery) {
+        val activeQuery = linkQuery
+        linkSuggestions = if (activeQuery == null) emptyList() else withContext(Dispatchers.IO) {
+            repository.searchWikiLinkTargets(activeQuery.query, note.id)
+        }
+    }
+    LaunchedEffect(repository, note.id, editMode, body.text) {
+        if (!editMode) {
+            resolvedWikiLinks = withContext(Dispatchers.IO) { repository.resolveWikiLinks(body.text) }
+        } else {
+            resolvedWikiLinks = emptyList()
+        }
+    }
+    LaunchedEffect(repository, note.id, title, body.text) {
+        backlinks = withContext(Dispatchers.IO) { repository.listBacklinks(note.id) }
+    }
+    DisposableEffect(voiceController) {
+        onDispose { voiceController.destroy() }
+    }
 
     fun queueSave(
         nextTitle: String = title,
@@ -236,6 +282,50 @@ private fun ActiveNoteEditor(
         history.push(TextRevision(title, body.text, nextFormat))
         historyTick += 1
         queueSave(nextFormat = nextFormat)
+    }
+
+    fun applyVoiceState(state: OfflineSpeechState) {
+        voiceState = state
+        when (state) {
+            is OfflineSpeechState.Transcript -> {
+                val current = body
+                val start = minOf(current.selection.start, current.selection.end).coerceIn(0, current.text.length)
+                val end = maxOf(current.selection.start, current.selection.end).coerceIn(start, current.text.length)
+                val before = current.text.substring(0, start)
+                val after = current.text.substring(end)
+                val leadingSpace = if (before.isNotEmpty() && !before.last().isWhitespace()) " " else ""
+                val trailingSpace = if (after.isNotEmpty() && !after.first().isWhitespace()) " " else ""
+                val inserted = leadingSpace + state.text + trailingSpace
+                val nextText = before + inserted + after
+                val nextCursor = before.length + inserted.length
+                body = TextFieldValue(nextText, selection = TextRange(nextCursor))
+                linkQuery = WikiLinkParser.activeQuery(nextText, nextCursor)
+                recordText(nextBody = nextText)
+                queueSave(nextBody = nextText)
+            }
+            OfflineSpeechState.OfflineLanguagePackMissing -> showOfflineLanguagePrompt = true
+            else -> Unit
+        }
+    }
+
+    val microphonePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            voiceController.start(context, true, ::applyVoiceState)
+        } else {
+            voiceController.permissionDenied(::applyVoiceState)
+        }
+    }
+
+    fun startOfflineVoiceInput() {
+        val permissionGranted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        if (permissionGranted) {
+            voiceController.start(context, true, ::applyVoiceState)
+        } else {
+            microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
     }
 
     DisposableEffect(engine) {
@@ -326,6 +416,12 @@ private fun ActiveNoteEditor(
             TextButton(onClick = { reminderDialogVisible = true }) {
                 Text(StringCatalog.text(if (reminder == null) "editor.reminder" else "editor.reminderSet", selectedLanguage))
             }
+            if (!checklist) {
+                TextButton(
+                    onClick = ::startOfflineVoiceInput,
+                    modifier = Modifier.testTag("editor-voice-input")
+                ) { Text("🎙 Voice") }
+            }
             TextButton(onClick = { locked = !locked; queueSave(nextLocked = locked) }) {
                 Text(StringCatalog.text(if (locked) "editor.unlock" else "editor.lock", selectedLanguage))
             }
@@ -381,8 +477,15 @@ private fun ActiveNoteEditor(
                     }
                 }
                 BasicTextField(
-                    value = body, onValueChange = { next -> body = next; recordText(nextBody = next.text, deferTextEdit = true, editField = "body"); queueSave(nextBody = next.text) },
+                    value = body,
+                    onValueChange = { next ->
+                        body = next
+                        linkQuery = WikiLinkParser.activeQuery(next.text, next.selection.start)
+                        recordText(nextBody = next.text, deferTextEdit = true, editField = "body")
+                        queueSave(nextBody = next.text)
+                    },
                     modifier = Modifier.fillMaxSize().testTag("editor-body"),
+                    visualTransformation = WikiLinkVisualTransformation(),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = currentColor.foreground,
                         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
@@ -395,6 +498,33 @@ private fun ActiveNoteEditor(
                         inner()
                     }
                 )
+                DropdownMenu(
+                    expanded = linkQuery != null,
+                    onDismissRequest = { linkQuery = null }
+                ) {
+                    if (linkSuggestions.isEmpty()) {
+                        DropdownMenuItem(
+                            text = { Text("No matching local notes") },
+                            onClick = { linkQuery = null },
+                            enabled = false
+                        )
+                    } else {
+                        linkSuggestions.forEach { target ->
+                            DropdownMenuItem(
+                                text = { Text(target.title) },
+                                onClick = {
+                                    val active = linkQuery ?: return@DropdownMenuItem
+                                    val insertion = WikiLinkParser.insert(body.text, active, target.title)
+                                    body = TextFieldValue(insertion.text, selection = TextRange(insertion.cursor))
+                                    linkQuery = null
+                                    recordText(nextBody = insertion.text)
+                                    queueSave(nextBody = insertion.text)
+                                },
+                                modifier = Modifier.testTag("wiki-suggestion-" + target.id)
+                            )
+                        }
+                    }
+                }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("${EditorTextRules.wordCount(body.text)} ${StringCatalog.text("editor.words", selectedLanguage)}")
@@ -406,16 +536,72 @@ private fun ActiveNoteEditor(
                     .background(currentColor.background.copy(alpha = if (highlighted) 0.62f else 0.18f))
                     .padding(10.dp)
             ) {
-                EntityAwareBody(body.text, currentColor.foreground, bold, italic, underline)
+                EntityAwareBody(body.text, currentColor.foreground, bold, italic, underline, resolvedWikiLinks, onOpenNote)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("${EditorTextRules.wordCount(body.text)} ${StringCatalog.text("editor.words", selectedLanguage)}")
                 Text("${EditorTextRules.characterCount(body.text)} ${StringCatalog.text("editor.characters", selectedLanguage)}")
             }
         }
+        TextButton(
+            onClick = { backlinksExpanded = !backlinksExpanded },
+            modifier = Modifier.fillMaxWidth().testTag("wiki-backlinks-toggle")
+        ) { Text("Linked Backlinks (" + backlinks.size + ")  " + if (backlinksExpanded) "▾" else "▸") }
+        if (backlinksExpanded) {
+            if (backlinks.isEmpty()) {
+                Text("No incoming links.", style = MaterialTheme.typography.bodySmall)
+            } else {
+                backlinks.forEach { source ->
+                    TextButton(
+                        onClick = { onOpenNote(source.id) },
+                        modifier = Modifier.fillMaxWidth().testTag("wiki-backlink-" + source.id)
+                    ) { Text(source.title.ifBlank { "Untitled note" }) }
+                }
+            }
+        }
+        when (val currentVoiceState = voiceState) {
+            OfflineSpeechState.Listening -> Text("Listening with on-device speech recognition…", style = MaterialTheme.typography.bodySmall)
+            OfflineSpeechState.PermissionDenied -> Text("Microphone permission was denied. Enable it in Android app settings to use voice input.", color = MaterialTheme.colorScheme.error)
+            OfflineSpeechState.PermissionRequired -> Text("Microphone permission is required for voice input.", color = MaterialTheme.colorScheme.error)
+            OfflineSpeechState.OfflineLanguagePackMissing -> Text("An offline speech language pack is required. No online fallback is used.", color = MaterialTheme.colorScheme.error)
+            is OfflineSpeechState.Failed -> Text("Offline speech recognition failed (code " + currentVoiceState.errorCode + ").", color = MaterialTheme.colorScheme.error)
+            is OfflineSpeechState.Transcript -> Text("Voice text inserted.", color = MaterialTheme.colorScheme.secondary)
+            null -> Unit
+        }
+
+        if (voiceState == OfflineSpeechState.PermissionDenied) {
+            TextButton(onClick = {
+                val appSettings = Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null)
+                )
+                runCatching { context.startActivity(appSettings) }
+            }) { Text("Open app permission settings") }
+        }
         if (saveError || saveState is SaveState.Failed) {
             Text(StringCatalog.text("editor.saveFailed", selectedLanguage), color = MaterialTheme.colorScheme.error)
         }
+    }
+
+    if (showOfflineLanguagePrompt) {
+        AlertDialog(
+            onDismissRequest = { showOfflineLanguagePrompt = false },
+            title = { Text("Offline speech language pack required") },
+            text = {
+                Text("Install or enable an offline speech-recognition language pack in Android system settings. VibeSync uses only Android's on-device recognizer and will not send audio to a cloud speech service.")
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showOfflineLanguagePrompt = false
+                    val voiceSettings = Intent("android.settings.VOICE_INPUT_SETTINGS")
+                    val opened = runCatching { context.startActivity(voiceSettings) }.isSuccess
+                    if (!opened) runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                }) { Text("Open voice settings") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showOfflineLanguagePrompt = false }) { Text("Cancel") }
+            }
+        )
     }
 
     if (colorSheetVisible) {
@@ -599,13 +785,40 @@ private fun EntityAwareBody(
     contentColor: Color,
     bold: Boolean,
     italic: Boolean,
-    underline: Boolean
+    underline: Boolean,
+    wikiLinks: List<ResolvedWikiLink>,
+    onOpenNote: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val annotated = remember(text, contentColor) {
+    val annotated = remember(text, contentColor, wikiLinks) {
         AnnotatedString.Builder().apply {
             append(text)
-            EditorTextRules.detectEntities(text).forEach { entity ->
+            wikiLinks.forEach { link ->
+                val reference = link.reference
+                if (link.targetId != null) {
+                    addStringAnnotation("wiki-link", link.targetId, reference.start, reference.endExclusive)
+                    addStyle(
+                        SpanStyle(
+                            color = Color(0xFF1565C0),
+                            fontWeight = FontWeight.SemiBold,
+                            textDecoration = TextDecoration.Underline,
+                            background = contentColor.copy(alpha = 0.10f)
+                        ),
+                        reference.start,
+                        reference.endExclusive
+                    )
+                } else {
+                    addStringAnnotation("wiki-unresolved", reference.title, reference.start, reference.endExclusive)
+                    addStyle(
+                        SpanStyle(color = Color(0xFFB3261E), textDecoration = TextDecoration.Underline),
+                        reference.start,
+                        reference.endExclusive
+                    )
+                }
+            }
+            EditorTextRules.detectEntities(text).filter { entity ->
+                wikiLinks.none { entity.start < it.reference.endExclusive && entity.endExclusive > it.reference.start }
+            }.forEach { entity ->
                 addStringAnnotation("entity", entity.value, entity.start, entity.endExclusive)
                 addStyle(SpanStyle(color = contentColor, textDecoration = TextDecoration.Underline), entity.start, entity.endExclusive)
             }
@@ -613,6 +826,7 @@ private fun EntityAwareBody(
     }
     ClickableText(
         annotated,
+        modifier = Modifier.testTag("wiki-body"),
         style = MaterialTheme.typography.bodyLarge.copy(
             color = contentColor,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
@@ -620,6 +834,16 @@ private fun EntityAwareBody(
             textDecoration = if (underline) TextDecoration.Underline else TextDecoration.None
         ),
         onClick = { offset ->
+        val linkedNoteId = annotated.getStringAnnotations("wiki-link", offset, offset).firstOrNull()?.item
+        if (linkedNoteId != null) {
+            onOpenNote(linkedNoteId)
+            return@ClickableText
+        }
+        val unresolved = annotated.getStringAnnotations("wiki-unresolved", offset, offset).firstOrNull()?.item
+        if (unresolved != null) {
+            Toast.makeText(context, "Linked note was renamed or deleted.", Toast.LENGTH_SHORT).show()
+            return@ClickableText
+        }
         val value = annotated.getStringAnnotations("entity", offset, offset).firstOrNull()?.item ?: return@ClickableText
         val target = when {
             value.startsWith("http://", true) || value.startsWith("https://", true) -> value
@@ -629,4 +853,25 @@ private fun EntityAwareBody(
         }
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target))) }
     })
+}
+
+/** Styles wiki-link tokens in the editable field without changing text or cursor offsets. */
+private class WikiLinkVisualTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val styled = AnnotatedString.Builder().apply {
+            append(text)
+            WikiLinkParser.parse(text.text).forEach { reference ->
+                addStyle(
+                    SpanStyle(
+                        color = Color(0xFF1565C0),
+                        fontWeight = FontWeight.SemiBold,
+                        textDecoration = TextDecoration.Underline
+                    ),
+                    reference.start,
+                    reference.endExclusive
+                )
+            }
+        }.toAnnotatedString()
+        return TransformedText(styled, OffsetMapping.Identity)
+    }
 }

@@ -1,6 +1,6 @@
 # VibeSync Roadmap
 
-**Status:** Phase 1 Step 1 scaffolding is merged. Phase 1 Step 2 Android database/repository/autosave verification is complete; iOS verification is deferred to a later pass pending macOS runner availability. Desktop is deferred as a future option.
+**Status:** Phase 1 is merged and Phase 2 Step 1/2 are merged. Phase 2 Step 3 Android wiki-links and on-device voice input are in implementation on `phase2/step3-links-voice`; iOS verification remains deferred and Desktop remains out of scope.
 
 > **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF were not available in the accessible files for this task. The five phases below are an implementation sequence derived from the task brief. The “implementation notes” are newly authored guardrails, not quoted or claimed to be the PDF's original wording. Reconcile them with the source pack before treating them as a verbatim roadmap.
 
@@ -103,6 +103,19 @@ Phase 1 Step 2 implements the encrypted local SQLite/FTS5 database and auto-save
 - Render completed checklist titles with the persisted Step 1 completion flag. Mask locked note titles and previews in all feed layouts and FTS search results; do not add unlock or Vault authentication.
 - Add Android SQLCipher instrumentation for combined search/filter predicates, sort and pinned grouping, batch actions, 30-day retention and restore, checklist strikethrough, and locked-note masking.
 - Preserve the Android-only CI gate. Do not build or verify iOS, add Desktop persistence, implement Step 3 wiki-links/voice, Phase 3 alarms/widgets/Vault unlock, Phase 4 backup/ads/purchases, or add cloud, account, telemetry, analytics, or crash SDKs.
+### Phase 2 Step 3 — Wiki-style Internal Note Linking and On-Device Voice Input (Android)
+
+**Status:** Implementation on branch `phase2/step3-links-voice`; Android pull-request CI is the only automatic gate. iOS source remains present but is not gated or verified; Desktop remains out of scope.
+
+- Parse and style `[[Note Title]]` references in text-note bodies. While typing an unfinished `[[` fragment, show a floating autocomplete filtered from existing local note titles.
+- Insert the selected exact title as `[[Exact Note Title]]`; resolved links navigate through the existing `vibesync://notes/{noteId}` route.
+- Show a collapsible Linked Backlinks footer. Derive incoming references from existing note body rows on demand; add no backlink table or parallel index.
+- Resolve links through the existing local notes table. A renamed, deleted, trashed, locked, or ambiguous title is unresolved and must never crash or navigate to an arbitrary note.
+- Add an Android editor microphone action and a quick-create Voice note entry point. Request microphone permission only when voice capture is initiated.
+- Use only Android's native on-device SpeechRecognizer (API 31+ where available) with offline preference. Do not call the generic online-capable recognizer factory, cloud speech APIs, or any network service. Explain when the OS offline recognizer or language pack is unavailable and direct the user to system settings without an online fallback.
+- Keep links in the existing encrypted note body; preserve schema v3, the existing SQLCipher database, and the existing `notes_fts` FTS5 projection. No new database or index is required.
+- Add tests for parsing, autocomplete filtering/insertion/navigation, backlink resolution and rename/delete behavior, voice permission denial, missing offline pack, recognizer errors, fake recognizer transcript delivery, and no added Internet permission.
+- Preserve the Android-only automatic CI gate. Do not verify or change iOS, add Desktop support, implement Phase 3 reminders/alarms, widgets, or Vault authentication, or implement Phase 4 backup/ads/purchases.
 
 ### Deliverables
 - Text-note and checklist data models and repositories.
