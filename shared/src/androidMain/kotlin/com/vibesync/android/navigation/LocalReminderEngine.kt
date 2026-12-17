@@ -238,7 +238,9 @@ internal class ReminderActionProcessor(
                 val next = ReminderRules.nextAfter(reminder.rrule, reminder.triggerAt)
                 if (next != null) {
                     val nextRule = ReminderRules.encode(
-                        ReminderRules.recurrenceOf(reminder.rrule), next
+                        ReminderRules.recurrenceOf(reminder.rrule),
+                        next,
+                        recurrenceAnchorAt = ReminderRules.anchorAt(reminder.rrule) ?: reminder.triggerAt
                     )
                     val updated = notificationReminder.copy(
                         triggerAt = next,
@@ -271,7 +273,11 @@ internal class ReminderActionProcessor(
                 val newTime = ReminderRules.snoozeAt(choice, nowMillis())
                 val updated = reminder.copy(
                     triggerAt = newTime,
-                    rrule = ReminderRules.encode(ReminderRules.recurrenceOf(reminder.rrule), newTime)
+                    rrule = ReminderRules.encode(
+                        ReminderRules.recurrenceOf(reminder.rrule),
+                        newTime,
+                        recurrenceAnchorAt = ReminderRules.anchorAt(reminder.rrule) ?: reminder.triggerAt
+                    )
                 )
                 repository.upsertReminder(updated)
                 notifications.cancel(reminderId)
@@ -349,7 +355,11 @@ object ReminderRecoveryPlan {
                     shouldSchedule = false
                 )
             } else {
-                val nextRule = ReminderRules.encode(ReminderRules.recurrenceOf(source.rrule), next)
+                val nextRule = ReminderRules.encode(
+                    ReminderRules.recurrenceOf(source.rrule),
+                    next,
+                    recurrenceAnchorAt = ReminderRules.anchorAt(source.rrule) ?: source.triggerAt
+                )
                 val nextReminder = source.copy(
                     triggerAt = next,
                     rrule = ReminderRules.markPinPosted(nextRule)
@@ -361,7 +371,11 @@ object ReminderRecoveryPlan {
             val nextReminder = source.copy(
                 triggerAt = next ?: (nowMillis + 1_000L),
                 rrule = if (next == null) source.rrule
-                    else ReminderRules.encode(ReminderRules.recurrenceOf(source.rrule), next)
+                    else ReminderRules.encode(
+                        ReminderRules.recurrenceOf(source.rrule),
+                        next,
+                        recurrenceAnchorAt = ReminderRules.anchorAt(source.rrule) ?: source.triggerAt
+                    )
             )
             ReminderRecoveryItem(note, nextReminder, shouldPostPin = false, shouldSchedule = true)
         }
@@ -383,7 +397,9 @@ private fun rescheduleAfterSystemChange(context: Context) {
                 val anchor = ReminderRules.reanchorForTimeZoneChange(reminder.rrule, now)
                 if (anchor != null) {
                     val adjustedRule = ReminderRules.encode(
-                        ReminderRules.recurrenceOf(reminder.rrule), anchor
+                        ReminderRules.recurrenceOf(reminder.rrule),
+                        anchor,
+                        recurrenceAnchorAt = ReminderRules.anchorAt(reminder.rrule) ?: anchor
                     )
                     val adjusted = reminder.copy(
                         triggerAt = anchor,

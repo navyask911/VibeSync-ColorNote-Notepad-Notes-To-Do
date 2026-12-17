@@ -155,6 +155,14 @@ class Phase3Step1WorkflowTest {
         val monthlyCalendar = Calendar.getInstance(zone).apply { timeInMillis = monthly }
         assertEquals(Calendar.FEBRUARY, monthlyCalendar.get(Calendar.MONTH))
         assertEquals(28, monthlyCalendar.get(Calendar.DAY_OF_MONTH))
+        val marchMonthly = Calendar.getInstance(zone).apply {
+            timeInMillis = ReminderRules.nextAfter(
+                ReminderRules.encode(ReminderRecurrence.MONTHLY, monthlyBase, zone),
+                monthly, zone
+            )!!
+        }
+        assertEquals(Calendar.MARCH, marchMonthly.get(Calendar.MONTH))
+        assertEquals(31, marchMonthly.get(Calendar.DAY_OF_MONTH))
 
         val yearlyBase = Calendar.getInstance(zone).apply {
             set(2024, Calendar.FEBRUARY, 29, 9, 30, 0)
@@ -168,6 +176,20 @@ class Phase3Step1WorkflowTest {
         assertEquals(2025, yearlyCalendar.get(Calendar.YEAR))
         assertEquals(Calendar.FEBRUARY, yearlyCalendar.get(Calendar.MONTH))
         assertEquals(28, yearlyCalendar.get(Calendar.DAY_OF_MONTH))
+        val year2026 = ReminderRules.nextAfter(
+            ReminderRules.encode(ReminderRecurrence.YEARLY, yearlyBase, zone), yearly, zone
+        )!!
+        val year2027 = ReminderRules.nextAfter(
+            ReminderRules.encode(ReminderRecurrence.YEARLY, yearlyBase, zone), year2026, zone
+        )!!
+        val leapCycle = Calendar.getInstance(zone).apply {
+            timeInMillis = ReminderRules.nextAfter(
+                ReminderRules.encode(ReminderRecurrence.YEARLY, yearlyBase, zone), year2027, zone
+            )!!
+        }
+        assertEquals(2028, leapCycle.get(Calendar.YEAR))
+        assertEquals(Calendar.FEBRUARY, leapCycle.get(Calendar.MONTH))
+        assertEquals(29, leapCycle.get(Calendar.DAY_OF_MONTH))
 
         val lunarRule = ReminderRules.encode(ReminderRecurrence.LUNAR, base, zone)
         assertEquals(ReminderRecurrence.LUNAR, ReminderRules.recurrenceOf(lunarRule))
@@ -322,6 +344,7 @@ class Phase3Step1WorkflowTest {
         val database = AndroidEncryptedDatabase.open(context, databaseName)
         val repository = NotesRepository(database) { System.currentTimeMillis() }
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        var notificationToClean: Int? = null
         try {
             val note = repository.createNote(title = "Persistent reminder")
             val record = reminder(
@@ -331,6 +354,7 @@ class Phase3Step1WorkflowTest {
                 noteId = note.id
             )
             repository.upsertReminder(record)
+            notificationToClean = record.id.hashCode()
             val gateway = FakeAlarmGateway()
             val scheduler = ReminderAlarmScheduler(gateway, { true }, { true })
             val sink = AndroidReminderNotificationSink(context)
@@ -343,7 +367,7 @@ class Phase3Step1WorkflowTest {
             val posted = manager.activeNotifications.single { it.id == record.id.hashCode() }.notification
             assertTrue(
                 "Persistent pin notification must be ongoing",
-                posted.flags and Notification.FLAG_ONGOING_EVENT != 0
+                (posted.flags and Notification.FLAG_ONGOING_EVENT) != 0
             )
             assertEquals(
                 listOf("Mark Done"),
@@ -355,7 +379,7 @@ class Phase3Step1WorkflowTest {
             assertFalse(manager.activeNotifications.any { it.id == record.id.hashCode() })
             assertEquals(record.id, gateway.cancelledId)
         } finally {
-            manager.cancel("pin-action-cleanup".hashCode())
+            notificationToClean?.let { manager.cancel(it) }
             database.close()
             context.deleteDatabase(databaseName)
         }

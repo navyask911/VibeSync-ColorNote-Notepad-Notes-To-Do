@@ -38,7 +38,8 @@ object ReminderRules {
     fun encode(
         recurrence: ReminderRecurrence,
         triggerAt: Long,
-        timeZone: TimeZone = TimeZone.getDefault()
+        timeZone: TimeZone = TimeZone.getDefault(),
+        recurrenceAnchorAt: Long = triggerAt
     ): String {
         val frequency = when (recurrence) {
             ReminderRecurrence.NONE -> "FREQ=NONE"
@@ -51,7 +52,7 @@ object ReminderRules {
         }
         val anchor = SimpleDateFormat("yyyyMMdd'T'HHmm", Locale.US).apply {
             this.timeZone = timeZone
-        }.format(triggerAt)
+        }.format(recurrenceAnchorAt)
         return "$frequency;$LOCAL_ANCHOR_KEY=$anchor;$TIME_ZONE_KEY=${timeZone.id}"
     }
 
@@ -69,16 +70,57 @@ object ReminderRules {
     }
 
     /** Advances calendar fields rather than adding fixed milliseconds, preserving local wall time over DST. */
+    private fun localAnchorCalendar(
+        rule: String?,
+        timeZone: TimeZone
+    ): Calendar? {
+        val anchor = rule.orEmpty().split(';')
+            .firstOrNull { it.startsWith("$LOCAL_ANCHOR_KEY=") }
+            ?.substringAfter('=')
+            ?: return null
+        val parsed = runCatching {
+            SimpleDateFormat("yyyyMMdd'T'HHmm", Locale.US).apply {
+                this.timeZone = timeZone
+                isLenient = false
+            }.parse(anchor)?.time
+        }.getOrNull() ?: return null
+        return Calendar.getInstance(timeZone).apply { timeInMillis = parsed }
+    }
+
+    /** Original wall-clock anchor, interpreted in the current device timezone. */
+    fun anchorAt(
+        rule: String?,
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): Long? = localAnchorCalendar(rule, timeZone)?.timeInMillis
+
+    private fun Calendar.applyAnchorTime(anchor: Calendar?) {
+        if (anchor == null) return
+        set(Calendar.HOUR_OF_DAY, anchor.get(Calendar.HOUR_OF_DAY))
+        set(Calendar.MINUTE, anchor.get(Calendar.MINUTE))
+        set(Calendar.SECOND, anchor.get(Calendar.SECOND))
+        set(Calendar.MILLISECOND, anchor.get(Calendar.MILLISECOND))
+    }
+
+    /**
+     * Advances calendar fields while retaining the original local time and month/day anchor.
+     * This avoids DST drift and prevents Jan-31 / Feb-29 recurrences from drifting permanently
+     * to the clamped February date.
+     */
     fun nextAfter(
         rule: String?,
         afterMillis: Long,
         timeZone: TimeZone = TimeZone.getDefault()
     ): Long? {
+        val anchor = localAnchorCalendar(rule, timeZone)
+        val after = Calendar.getInstance(timeZone).apply { timeInMillis = afterMillis }
+        val anchorDay = anchor?.get(Calendar.DAY_OF_MONTH) ?: after.get(Calendar.DAY_OF_MONTH)
+        val anchorMonth = anchor?.get(Calendar.MONTH) ?: after.get(Calendar.MONTH)
         return when (recurrenceOf(rule)) {
             ReminderRecurrence.NONE -> null
             ReminderRecurrence.DAILY -> Calendar.getInstance(timeZone).apply {
                 timeInMillis = afterMillis
                 add(Calendar.DAY_OF_MONTH, 1)
+                applyAnchorTime(anchor)
             }.timeInMillis
             ReminderRecurrence.WEEKDAYS -> Calendar.getInstance(timeZone).apply {
                 timeInMillis = afterMillis
@@ -86,26 +128,27 @@ object ReminderRules {
                     add(Calendar.DAY_OF_MONTH, 1)
                 } while (get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY ||
                     get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY)
+                applyAnchorTime(anchor)
             }.timeInMillis
             ReminderRecurrence.WEEKLY -> Calendar.getInstance(timeZone).apply {
                 timeInMillis = afterMillis
                 add(Calendar.WEEK_OF_YEAR, 1)
+                applyAnchorTime(anchor)
             }.timeInMillis
             ReminderRecurrence.MONTHLY -> Calendar.getInstance(timeZone).apply {
                 timeInMillis = afterMillis
-                val originalDay = get(Calendar.DAY_OF_MONTH)
                 set(Calendar.DAY_OF_MONTH, 1)
                 add(Calendar.MONTH, 1)
-                set(Calendar.DAY_OF_MONTH, originalDay.coerceAtMost(getActualMaximum(Calendar.DAY_OF_MONTH)))
+                set(Calendar.DAY_OF_MONTH, anchorDay.coerceAtMost(getActualMaximum(Calendar.DAY_OF_MONTH)))
+                applyAnchorTime(anchor)
             }.timeInMillis
             ReminderRecurrence.YEARLY -> Calendar.getInstance(timeZone).apply {
                 timeInMillis = afterMillis
-                val originalMonth = get(Calendar.MONTH)
-                val originalDay = get(Calendar.DAY_OF_MONTH)
                 add(Calendar.YEAR, 1)
-                set(Calendar.MONTH, originalMonth)
+                set(Calendar.MONTH, anchorMonth)
                 set(Calendar.DAY_OF_MONTH, 1)
-                set(Calendar.DAY_OF_MONTH, originalDay.coerceAtMost(getActualMaximum(Calendar.DAY_OF_MONTH)))
+                set(Calendar.DAY_OF_MONTH, anchorDay.coerceAtMost(getActualMaximum(Calendar.DAY_OF_MONTH)))
+                applyAnchorTime(anchor)
             }.timeInMillis
             ReminderRecurrence.LUNAR -> ChineseCalendar(
                 IcuTimeZone.getTimeZone(timeZone.id),
@@ -113,6 +156,12 @@ object ReminderRules {
             ).apply {
                 timeInMillis = afterMillis
                 add(android.icu.util.Calendar.YEAR, 1)
+                if (anchor != null) {
+                    set(android.icu.util.Calendar.HOUR_OF_DAY, anchor.get(Calendar.HOUR_OF_DAY))
+                    set(android.icu.util.Calendar.MINUTE, anchor.get(Calendar.MINUTE))
+                    set(android.icu.util.Calendar.SECOND, anchor.get(Calendar.SECOND))
+                    set(android.icu.util.Calendar.MILLISECOND, anchor.get(Calendar.MILLISECOND))
+                }
             }.timeInMillis
         }
     }
@@ -176,17 +225,9 @@ object ReminderRules {
         nowMillis: Long,
         newTimeZone: TimeZone = TimeZone.getDefault()
     ): Long? {
-        val anchor = rule.orEmpty().split(';').firstOrNull { it.startsWith("$LOCAL_ANCHOR_KEY=") }
-            ?.substringAfter('=')
-            ?: return null
-        val parsed = runCatching {
-            SimpleDateFormat("yyyyMMdd'T'HHmm", Locale.US).apply {
-                timeZone = newTimeZone
-                isLenient = false
-            }.parse(anchor)?.time
-        }.getOrNull() ?: return null
+        val parsed = anchorAt(rule, newTimeZone) ?: return null
         if (parsed > nowMillis) return parsed
-        return nextAfter(rule, parsed, newTimeZone)
+        return nextAfter(rule, nowMillis, newTimeZone)
     }
 
     fun localAnchor(
