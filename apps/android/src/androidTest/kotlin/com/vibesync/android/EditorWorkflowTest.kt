@@ -30,6 +30,7 @@ import com.vibesync.shared.ThemeCatalog
 import com.vibesync.shared.VibeTheme
 import com.vibesync.shared.data.AndroidEncryptedDatabase
 import com.vibesync.shared.data.NotesRepository
+import com.vibesync.shared.data.NotesSchema
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -100,8 +101,7 @@ class EditorWorkflowTest {
             composeRule.onNodeWithText("View").performClick()
             composeRule.onNodeWithText("https://vibesyncro.com/help", substring = true).fetchSemanticsNode()
         } finally {
-            composeRule.setContent {}
-            Thread.sleep(350)
+            leaveEditorAndWait()
             database.close()
             context.deleteDatabase(databaseName)
         }
@@ -159,8 +159,7 @@ class EditorWorkflowTest {
                     repository.listChecklistItems(note.id).all { !it.isChecked }
             }
         } finally {
-            composeRule.setContent {}
-            Thread.sleep(350)
+            leaveEditorAndWait()
             database.close()
             context.deleteDatabase(databaseName)
         }
@@ -195,8 +194,7 @@ class EditorWorkflowTest {
             }
             assertTagExists("checklist-items")
         } finally {
-            composeRule.setContent {}
-            Thread.sleep(350)
+            leaveEditorAndWait()
             database.close()
             context.deleteDatabase(databaseName)
         }
@@ -266,6 +264,60 @@ class EditorWorkflowTest {
 
     private fun assertTextExists(text: String) {
         composeRule.onNodeWithText(text).fetchSemanticsNode()
+    }
+
+    @Test
+    fun encryptedSchemaV1ToV3AndV2ToV3MigrationsPreserveExistingNote() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "editor-schema-migration-${UUID.randomUUID()}.db"
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
+        try {
+            val original = repository.createNote(
+                type = NoteType.TEXT,
+                title = "Migration keeps title",
+                body = "Migration keeps encrypted body"
+            )
+
+            // Simulate a stored v1 shape with the v2 completion and v3 formatting
+            // columns absent. Run the production additive migration on SQLCipher.
+            database.execute("ALTER TABLE notes DROP COLUMN body_format")
+            database.execute("ALTER TABLE notes DROP COLUMN is_complete")
+            database.execute("PRAGMA user_version = 1")
+            NotesSchema.migrate(database)
+
+            var columns = database.query("PRAGMA table_info(notes)").map { it.text("name") }
+            assertTrue("is_complete" in columns)
+            assertTrue("body_format" in columns)
+            assertEquals(3L, database.query("PRAGMA user_version").single().long("user_version"))
+            var migrated = repository.getNote(original.id)
+            assertEquals("Migration keeps title", migrated?.title)
+            assertEquals("Migration keeps encrypted body", migrated?.body)
+            assertFalse(migrated?.isComplete ?: true)
+            assertEquals("", migrated?.bodyFormat)
+
+            // Independently exercise the v2 -> v3 transition.
+            database.execute("ALTER TABLE notes DROP COLUMN body_format")
+            database.execute("PRAGMA user_version = 2")
+            NotesSchema.migrate(database)
+            columns = database.query("PRAGMA table_info(notes)").map { it.text("name") }
+            assertTrue("body_format" in columns)
+            assertEquals(3L, database.query("PRAGMA user_version").single().long("user_version"))
+            migrated = repository.getNote(original.id)
+            assertEquals("Migration keeps title", migrated?.title)
+            assertEquals("Migration keeps encrypted body", migrated?.body)
+            assertEquals("", migrated?.bodyFormat)
+        } finally {
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    private fun leaveEditorAndWait() {
+        runCatching {
+            composeRule.onNodeWithText("‹  Back").performClick()
+            composeRule.waitForIdle()
+        }
     }
 
 }
