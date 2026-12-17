@@ -249,6 +249,7 @@ class MonetizationWorkflowTest {
         val permissions = packageInfo.requestedPermissions.orEmpty().toSet()
         assertTrue(permissions.contains("android.permission.INTERNET"))
         assertTrue(permissions.contains("com.google.android.gms.permission.AD_ID"))
+        assertTrue(permissions.contains("com.android.vending.BILLING"))
         assertFalse(permissions.contains("android.permission.ACCESS_COARSE_LOCATION"))
         assertFalse(permissions.contains("android.permission.ACCESS_FINE_LOCATION"))
     }
