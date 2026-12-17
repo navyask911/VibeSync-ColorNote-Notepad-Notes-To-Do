@@ -487,7 +487,7 @@ class NotesRepository(
         invalidate()
     }
 
-    // Reminder records are persistence-only in this step. No alarm or notification scheduler is created.
+    // Reminder records remain in the existing SQLCipher table; Android OS scheduling is owned by the platform adapter.
     fun upsertReminder(reminder: LocalReminder) {
         database.execute(
             """

@@ -1,6 +1,6 @@
 # VibeSync Roadmap
 
-**Status:** Phase 1 is merged and Phase 2 Step 1/2 are merged. Phase 2 Step 3 Android wiki-links and on-device voice input are in implementation on `phase2/step3-links-voice`; iOS verification remains deferred and Desktop remains out of scope.
+**Status:** Phase 1 and Phase 2 (including Step 3) are merged. Phase 3 Step 1 Android local alarms, persistent reminder pins, and calendar/journal are in implementation on `phase3/step1-local-alarms`. This pass gates Android only; iOS remains preserved but unverified/manual-only and Desktop remains out of scope.
 
 > **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF were not available in the accessible files for this task. The five phases below are an implementation sequence derived from the task brief. The “implementation notes” are newly authored guardrails, not quoted or claimed to be the PDF's original wording. Reconcile them with the source pack before treating them as a verbatim roadmap.
 
