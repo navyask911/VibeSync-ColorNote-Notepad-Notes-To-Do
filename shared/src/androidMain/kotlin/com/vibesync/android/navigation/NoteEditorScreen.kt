@@ -90,6 +90,8 @@ import com.vibesync.shared.data.LocalReminder
 import com.vibesync.shared.data.Note
 import com.vibesync.shared.data.NoteType
 import com.vibesync.shared.data.NotesRepository
+import com.vibesync.shared.data.AndroidNotesContainer
+import com.vibesync.shared.security.AndroidVaultManager
 import com.vibesync.shared.data.ReminderType
 import com.vibesync.shared.data.SaveState
 import com.vibesync.shared.data.UndoRedoStack
@@ -148,6 +150,8 @@ private fun ActiveNoteEditor(
     onOpenNote: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val vaultManager = remember(context) { AndroidVaultManager(context.applicationContext) }
     val engine = remember(note.id, repository) { AutoSaveEngine(repository) }
     val saveState by engine.state.collectAsState()
     val initialColor = StickyNotePalette.colors.firstOrNull { it.name.equals(note.colorId, true) } ?: StickyNoteColor.YELLOW
@@ -418,7 +422,33 @@ private fun ActiveNoteEditor(
                     modifier = Modifier.testTag("editor-voice-input")
                 ) { Text("🎙 Voice") }
             }
-            TextButton(onClick = { locked = !locked; queueSave(nextLocked = locked) }) {
+            TextButton(onClick = {
+                val nextLocked = !locked
+                if (nextLocked && !vaultManager.hasMasterPin()) {
+                    saveError = true
+                } else {
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching {
+                                val store = AndroidNotesContainer.get(context.applicationContext)
+                                if (nextLocked) vaultManager.ensureNoteKey(store.database, note.id)
+                                else if (vaultManager.hasNoteKeyRow(store.database, note.id)) {
+                                    check(vaultManager.verifyNoteKey(store.database, note.id)) {
+                                        "Per-note Vault key is missing or malformed"
+                                    }
+                                }
+                            }
+                        }
+                        if (result.isSuccess) {
+                            locked = nextLocked
+                            queueSave(nextLocked = nextLocked)
+                            saveError = false
+                        } else {
+                            saveError = true
+                        }
+                    }
+                }
+            }) {
                 Text(StringCatalog.text(if (locked) "editor.unlock" else "editor.lock", selectedLanguage))
             }
         }

@@ -69,6 +69,8 @@ import com.vibesync.shared.data.Note
 import com.vibesync.shared.data.NoteStatus
 import com.vibesync.shared.data.NoteType
 import com.vibesync.shared.data.NotesRepository
+import com.vibesync.shared.data.SqlDatabase
+import com.vibesync.shared.security.AndroidVaultManager
 import com.vibesync.shared.navigation.ShellDestination
 import com.vibesync.shared.navigation.ShellNavigationState
 import com.vibesync.shared.navigation.ShellRoute
@@ -85,12 +87,17 @@ private val navigationStateSaver = listSaver<ShellNavigationState, String>(
 
 /** Android app entry: opens the existing encrypted database off the main thread. */
 @Composable
-fun VibeSyncNavigationApp(startRoute: String? = null) {
+fun VibeSyncNavigationApp(
+    startRoute: String? = null,
+    appLocked: Boolean = false,
+    onAppUnlocked: () -> Unit = {}
+) {
     val appContext = LocalContext.current.applicationContext
     var selectedTheme by rememberSaveable { mutableStateOf(VibeTheme.PRIVACY_CLARITY) }
     var selectedLanguage by rememberSaveable {
         mutableStateOf(LanguageCatalog.DEFAULT_LANGUAGE_TAG)
     }
+    val vaultManager = remember(appContext) { AndroidVaultManager(appContext) }
 
     val databaseState by produceState<LocalDatabaseState>(
         initialValue = LocalDatabaseState.Loading,
@@ -108,9 +115,14 @@ fun VibeSyncNavigationApp(startRoute: String? = null) {
         }
     }
 
-    LaunchedEffect(databaseState) {
-        if (databaseState is LocalDatabaseState.Ready) {
-            withContext(Dispatchers.IO) { rescheduleAllLocalReminders(appContext) }
+    LaunchedEffect(databaseState, vaultManager) {
+        val ready = databaseState as? LocalDatabaseState.Ready
+        if (ready != null) {
+            withContext(Dispatchers.IO) {
+                rescheduleAllLocalReminders(appContext)
+                vaultManager.migrateLegacyLockedNotes(ready.value.database, ready.value.repository)
+                vaultManager.cleanupDeletedNoteKeys(ready.value.repository)
+            }
         }
     }
 
@@ -122,7 +134,11 @@ fun VibeSyncNavigationApp(startRoute: String? = null) {
         selectedLanguage = selectedLanguage,
         onLanguageSelected = { selectedLanguage = it },
         databaseLoading = databaseState == LocalDatabaseState.Loading,
-        databaseFailed = databaseState == LocalDatabaseState.Failed
+        databaseFailed = databaseState == LocalDatabaseState.Failed,
+        vaultDatabase = (databaseState as? LocalDatabaseState.Ready)?.value?.database,
+        vaultManager = vaultManager,
+        appLocked = appLocked,
+        onAppUnlocked = onAppUnlocked
     )
 }
 
@@ -143,8 +159,14 @@ fun VibeSyncNavigationShell(
     selectedLanguage: String,
     onLanguageSelected: (String) -> Unit,
     databaseLoading: Boolean = false,
-    databaseFailed: Boolean = false
+    databaseFailed: Boolean = false,
+    vaultDatabase: SqlDatabase? = null,
+    vaultManager: AndroidVaultManager? = null,
+    appLocked: Boolean = false,
+    onAppUnlocked: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val activeVaultManager = vaultManager ?: remember(context) { AndroidVaultManager(context) }
     var navigation by rememberSaveable(stateSaver = navigationStateSaver) {
         mutableStateOf(ShellNavigationState.fromDeepLink(initialRoute))
     }
@@ -167,7 +189,16 @@ fun VibeSyncNavigationShell(
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val useNavigationRail = maxWidth >= 600.dp
-                Scaffold(
+                Box(Modifier.fillMaxSize()) {
+                    if (appLocked) {
+                        VaultLockScreen(
+                            manager = activeVaultManager,
+                            database = null,
+                            onAuthenticated = onAppUnlocked,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Scaffold(
                     modifier = Modifier.fillMaxSize().testTag("navigation-shell"),
                     containerColor = MaterialTheme.colorScheme.background,
                     bottomBar = {
@@ -229,6 +260,8 @@ fun VibeSyncNavigationShell(
                                     ShellDestinationContent(
                                         route = navigation.current,
                                         repository = repository,
+                                        vaultDatabase = vaultDatabase,
+                                        vaultManager = activeVaultManager,
                                         selectedTheme = selectedTheme,
                                         onThemeSelected = onThemeSelected,
                                         selectedLanguage = selectedLanguage,
@@ -242,6 +275,8 @@ fun VibeSyncNavigationShell(
                             }
                         }
                     }
+                    }
+                    }
                 }
             }
         }
@@ -252,6 +287,8 @@ fun VibeSyncNavigationShell(
 private fun ShellDestinationContent(
     route: ShellRoute,
     repository: NotesRepository?,
+    vaultDatabase: SqlDatabase?,
+    vaultManager: AndroidVaultManager,
     selectedTheme: VibeTheme,
     onThemeSelected: (VibeTheme) -> Unit,
     selectedLanguage: String,
@@ -265,8 +302,10 @@ private fun ShellDestinationContent(
         "shell-screen-${route.destination.routeSegment}"
     )
     if (route.noteId != null) {
-        NoteEditorScreen(
+        GuardedNoteEditor(
             repository = repository,
+            database = vaultDatabase,
+            manager = vaultManager,
             noteId = route.noteId,
             selectedLanguage = selectedLanguage,
             onBack = onBackFromNote,
@@ -296,7 +335,8 @@ private fun ShellDestinationContent(
             selectedTheme = selectedTheme,
             onThemeSelected = onThemeSelected,
             selectedLanguage = selectedLanguage,
-            onLanguageSelected = onLanguageSelected
+            onLanguageSelected = onLanguageSelected,
+            vaultManager = vaultManager
         )
         ShellDestination.CALENDAR -> ReminderCalendarScreen(
             modifier = screenModifier,
@@ -347,8 +387,10 @@ private fun SettingsScreen(
     selectedTheme: VibeTheme,
     onThemeSelected: (VibeTheme) -> Unit,
     selectedLanguage: String,
-    onLanguageSelected: (String) -> Unit
+    onLanguageSelected: (String) -> Unit,
+    vaultManager: AndroidVaultManager
 ) {
+    var showBiometricSetup by remember { mutableStateOf(false) }
     var themeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var languageMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
@@ -395,6 +437,74 @@ private fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary
             )
+        }
+        VaultSettingsSection(vaultManager, onEnableBiometrics = { showBiometricSetup = true })
+    }
+    if (showBiometricSetup) {
+        VaultBiometricSetupDialog(
+            manager = vaultManager,
+            onDismiss = { showBiometricSetup = false },
+            onConfigured = { showBiometricSetup = false }
+        )
+    }
+}
+
+
+private sealed interface GuardedEditorState {
+    data object Loading : GuardedEditorState
+    data object Missing : GuardedEditorState
+    data class Loaded(val note: Note) : GuardedEditorState
+}
+
+@Composable
+private fun GuardedNoteEditor(
+    repository: NotesRepository?,
+    database: SqlDatabase?,
+    manager: AndroidVaultManager,
+    noteId: String,
+    selectedLanguage: String,
+    onBack: () -> Unit,
+    onOpenNote: (String) -> Unit
+) {
+    val state by produceState<GuardedEditorState>(GuardedEditorState.Loading, repository, noteId) {
+        value = if (repository == null) GuardedEditorState.Missing else withContext(Dispatchers.IO) {
+            runCatching { repository.getNote(noteId) }
+                .getOrNull()?.let(GuardedEditorState::Loaded) ?: GuardedEditorState.Missing
+        }
+    }
+    var authenticated by remember(noteId) { mutableStateOf(false) }
+    when (val current = state) {
+        GuardedEditorState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text("Checking note lock…")
+        }
+        GuardedEditorState.Missing -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(StringCatalog.text("editor.noteMissing", selectedLanguage))
+        }
+        is GuardedEditorState.Loaded -> {
+            if (current.note.isLocked && !authenticated) {
+                Column(
+                    Modifier.fillMaxSize().padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("Locked Note • Tap to Unlock", style = MaterialTheme.typography.titleLarge)
+                    Text("The note body and checklist content remain hidden until authentication succeeds.")
+                }
+                VaultUnlockDialog(
+                    manager = manager,
+                    database = database,
+                    noteId = noteId,
+                    onAuthenticated = { authenticated = true },
+                    onDismiss = onBack
+                )
+            } else {
+                NoteEditorScreen(
+                    repository = repository,
+                    noteId = noteId,
+                    selectedLanguage = selectedLanguage,
+                    onBack = onBack,
+                    onOpenNote = onOpenNote
+                )
+            }
         }
     }
 }

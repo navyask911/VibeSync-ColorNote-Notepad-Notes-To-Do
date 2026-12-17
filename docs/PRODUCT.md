@@ -194,3 +194,10 @@ The table below captures the commercial rules explicitly supplied in the task br
 ## Acceptance criteria for the product promise
 
 A release must not claim “Zero-Cloud, Zero-Telemetry” solely because the UI contains no sync button. Verify database location, SDK inventory, network traffic, backup behavior, ad payloads, logs, and platform integrations. A privacy review and platform-by-platform test report are required before first publication.
+
+
+## Phase 3 Step 3 — Local lock and individual note Vault
+
+Android supports an optional app-level lock and individual locked notes. Users set or change a 4- or 6-digit master PIN in Settings, may enroll fingerprint or strong face authentication, and select an auto-lock timeout: immediately on background, 1 minute, 5 minutes, or 15 minutes. Devices without enrolled strong biometrics remain usable through the PIN-only path.
+
+A locked note presents a “Locked Note • Tap to Unlock” shield in feed/list, grid, search, calendar, and widgets. Tapping a locked note prompts local authentication before the editor is allowed to display the note. Lock state and per-note key binding stay local. Existing SQLCipher remains the at-rest encryption boundary; individual Keystore AES keys add note-ID-bound vault key bindings and an authentication gate without encrypting body_cipher a second time or replacing FTS5 search. No cloud account, sync, remote storage, telemetry, or network permission is part of the Vault.

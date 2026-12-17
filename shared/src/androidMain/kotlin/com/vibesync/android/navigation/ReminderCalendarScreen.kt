@@ -265,7 +265,7 @@ fun ReminderCalendarScreen(
                                 onClick = { selectedDay = null; onOpenNote(note.id) },
                                 modifier = Modifier.fillMaxWidth().testTag("calendar-note-${note.id}")
                             ) {
-                                Text(if (note.isLocked) "Locked note" else note.title.ifBlank { "Untitled note" },
+                                Text(if (note.isLocked) "Locked Note • Tap to Unlock" else note.title.ifBlank { "Untitled note" },
                                     modifier = Modifier.fillMaxWidth())
                             }
                             // Checklist contents are part of the selected day view, but

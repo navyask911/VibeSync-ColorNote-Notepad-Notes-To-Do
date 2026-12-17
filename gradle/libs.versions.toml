@@ -4,6 +4,7 @@ agp = "9.4.1"
 compose = "1.13.0"
 sqlite = "2.7.1"
 activityCompose = "1.13.0"
+biometric = "1.4.0"
 sqlcipher = "4.22.0"
 coroutines = "1.10.2"
 androidxTestRunner = "1.6.2"
@@ -13,6 +14,7 @@ androidxTestExtJunit = "1.2.1"
 androidx-sqlite = { module = "androidx.sqlite:sqlite", version.ref = "sqlite" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipher" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

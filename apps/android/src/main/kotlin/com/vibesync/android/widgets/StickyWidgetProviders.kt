@@ -189,7 +189,7 @@ class SingleNoteWidgetProvider : AsyncAppWidgetProvider() {
                         setTextViewText(R.id.widget_single_body, "Choose a pinned note in widget settings.")
                     }
                     is SingleNoteWidgetContent.Locked -> {
-                        setTextViewText(R.id.widget_single_title, "Locked Note")
+                        setTextViewText(R.id.widget_single_title, "Locked Note • Tap to Unlock")
                         setTextViewText(R.id.widget_single_body, "")
                     }
                     is SingleNoteWidgetContent.Visible -> {
@@ -244,7 +244,7 @@ class ChecklistWidgetProvider : AsyncAppWidgetProvider() {
                     }
                     is ChecklistWidgetContent.Locked -> {
                         setTextViewText(R.id.widget_checklist_header, "")
-                        setTextViewText(R.id.widget_checklist_locked, "Locked Note")
+                        setTextViewText(R.id.widget_checklist_locked, "Locked Note • Tap to Unlock")
                         setViewVisibility(R.id.widget_checklist_locked, android.view.View.VISIBLE)
                         setViewVisibility(R.id.widget_checklist_list, android.view.View.GONE)
                         setViewVisibility(R.id.widget_checklist_empty, android.view.View.GONE)

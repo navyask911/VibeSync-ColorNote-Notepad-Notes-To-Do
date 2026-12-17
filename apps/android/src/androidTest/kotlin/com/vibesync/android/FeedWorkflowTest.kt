@@ -18,11 +18,13 @@ import androidx.compose.ui.test.longClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vibesync.android.navigation.NotesFeedContent
+import com.vibesync.android.navigation.ReminderCalendarScreen
 import com.vibesync.android.navigation.VibeSyncNavigationShell
 import com.vibesync.shared.ApplyVibeSyncTheme
 import com.vibesync.shared.LanguageCatalog
 import com.vibesync.shared.VibeTheme
 import com.vibesync.shared.data.AndroidEncryptedDatabase
+import com.vibesync.shared.security.AndroidVaultManager
 import com.vibesync.shared.data.ChecklistItem
 import com.vibesync.shared.data.FeedQuery
 import com.vibesync.shared.data.FeedViewMode
@@ -40,6 +42,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private const val DAY_MS = 24L * 60L * 60L * 1000L
 
@@ -154,6 +159,7 @@ class FeedWorkflowTest {
     @Test
     fun checklistCompletionAndLockedNotePresentationStayMaskedAcrossViewsAndSearch() {
         withRepository { repository, _ ->
+            var openedNote: String? = null
             val locked = repository.createNote(
                 title = "Private title must not appear",
                 body = "secretmasktoken confidential body",
@@ -180,7 +186,7 @@ class FeedWorkflowTest {
                     databaseLoading = false,
                     databaseFailed = false,
                     selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
-                    onOpenNote = {}
+                    onOpenNote = { openedNote = it }
                 )
                 }
             }
@@ -243,6 +249,106 @@ class FeedWorkflowTest {
                 ).fetchSemanticsNodes().isEmpty()
             )
             composeRule.onNodeWithText("Private title must not appear").assertDoesNotExist()
+            composeRule.onNodeWithTag("feed-locked-shield-" + locked.id).assertExists()
+            composeRule.onNodeWithTag("feed-note-" + locked.id).performClick()
+            composeRule.waitForIdle()
+            assertEquals("Locked feed cards must route to the authentication gate", locked.id, openedNote)
+        }
+    }
+
+    @Test
+    fun lockedCalendarNotesMaskTitleAndChecklistItemsButStillOpenTheUnlockRoute() {
+        withRepository { repository, _ ->
+            var openedNote: String? = null
+            val note = repository.createNote(
+                type = NoteType.CHECKLIST,
+                title = "Calendar private title",
+                body = "Calendar private body"
+            )
+            repository.upsertChecklistItem(
+                ChecklistItem("calendar-secret-item-" + note.id, note.id, "Calendar secret task", false, 0L, note.createdAt)
+            )
+            repository.updateNote(note.id) { it.copy(isLocked = true) }
+            val dayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(note.createdAt))
+
+            composeRule.setContent {
+                ReminderCalendarScreen(
+                    modifier = Modifier,
+                    repository = repository,
+                    onOpenNote = { openedNote = it }
+                )
+            }
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("calendar-day-" + dayKey).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("calendar-day-" + dayKey).performClick()
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("calendar-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Locked Note • Tap to Unlock").assertExists()
+            composeRule.onNodeWithText("Calendar private title").assertDoesNotExist()
+            composeRule.onNodeWithText("Calendar secret task").assertDoesNotExist()
+            composeRule.onNodeWithTag("calendar-note-" + note.id).performClick()
+            composeRule.waitForIdle()
+            assertEquals("Calendar note tap must route through the guarded editor", note.id, openedNote)
+        }
+    }
+
+    @Test
+    fun lockedDeepLinkKeepsEditorHiddenUntilPinAndPerNoteKeyAreVerified() {
+        val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "vault-guarded-editor-" + UUID.randomUUID() + ".db"
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
+        val manager = AndroidVaultManager(
+            context,
+            biometricAvailability = { false },
+            preferencesName = "vibesync.vault.test.ui." + UUID.randomUUID()
+        )
+        try {
+            manager.setMasterPin("8642")
+            val note = repository.createNote(
+                title = "Guarded private title",
+                body = "Sensitive unlocked content"
+            )
+            repository.updateNote(note.id) { it.copy(isLocked = true) }
+            manager.ensureNoteKey(database, note.id)
+
+            composeRule.setContent {
+                VibeSyncNavigationShell(
+                    repository = repository,
+                    initialRoute = "vibesync://notes/" + note.id,
+                    selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                    onThemeSelected = {},
+                    selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                    onLanguageSelected = {},
+                    vaultDatabase = database,
+                    vaultManager = manager
+                )
+            }
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithText("Locked Note • Tap to Unlock").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("editor-body").assertDoesNotExist()
+            composeRule.onNodeWithTag("vault-master-pin").performTextInput("1111")
+            composeRule.onNodeWithText("Unlock with PIN").performClick()
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithText("PIN or note-key verification failed. Check the PIN and try again.")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("editor-body").assertDoesNotExist()
+
+            composeRule.onNodeWithTag("vault-master-pin").performTextInput("8642")
+            composeRule.onNodeWithText("Unlock with PIN").performClick()
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("editor-body").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("editor-body").assertExists()
+        } finally {
+            composeRule.runOnUiThread { composeRule.activity.setContent { } }
+            composeRule.waitForIdle()
+            database.close()
+            context.deleteDatabase(databaseName)
         }
     }
 
