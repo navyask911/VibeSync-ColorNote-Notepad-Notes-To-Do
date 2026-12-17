@@ -376,6 +376,10 @@ class Phase3Step1WorkflowTest {
 
             processor.handle(ACTION_DONE, record.id)
             assertFalse(repository.listReminders(note.id).single().isActive)
+            // NotificationManager applies cancellation asynchronously through system_server.
+            composeRule.waitUntil(5_000) {
+                manager.activeNotifications.none { it.id == record.id.hashCode() }
+            }
             assertFalse(manager.activeNotifications.any { it.id == record.id.hashCode() })
             assertEquals(record.id, gateway.cancelledId)
         } finally {
@@ -544,9 +548,17 @@ class Phase3Step1WorkflowTest {
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("calendar-day-$dayKey").fetchSemanticsNodes().isNotEmpty()
             }
+            // Dots are descendants of a clickable date cell. Inspect the unmerged tree
+            // so their tags remain independently addressable by instrumentation.
             composeRule.waitUntil(10_000) {
-                composeRule.onAllNodesWithTag("calendar-note-dot-$dayKey-0").fetchSemanticsNodes().isNotEmpty() &&
-                    composeRule.onAllNodesWithTag("calendar-reminder-dot-$dayKey").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag(
+                    "calendar-note-dot-$dayKey-0",
+                    useUnmergedTree = true
+                ).fetchSemanticsNodes().isNotEmpty() &&
+                    composeRule.onAllNodesWithTag(
+                        "calendar-reminder-dot-$dayKey",
+                        useUnmergedTree = true
+                    ).fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithTag("calendar-day-$dayKey").performClick()
             composeRule.waitUntil(5_000) {
