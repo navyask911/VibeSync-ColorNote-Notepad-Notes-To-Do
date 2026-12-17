@@ -23,11 +23,15 @@ VibeSync is designed not to collect, upload, or maintain publisher-side records 
 - Note titles, note text, checklist content, tags, colors, or attachments.
 - Reminder titles, reminder schedules, or widget content.
 - A personal profile, account credentials, or contact list.
-- Location, contacts, microphone, camera, or photo-library data for advertising or analytics.
+- Location, contacts, microphone/audio, camera, or photo-library data for advertising or analytics.
 - App interaction analytics, behavioral profiles, crash analytics, or usage telemetry.
 - A remotely stored copy of your notes or backups.
 
 VibeSync does not require an account to create or use local notes.
+
+### Android voice-to-note
+
+Voice input is an optional, user-initiated editor feature. Android asks for `RECORD_AUDIO` permission only when the user starts voice capture. VibeSync requests Android's on-device speech recognizer and supplies the offline-preference flag; it does not send microphone audio to a publisher server or a cloud speech API. The app does not add the Android `INTERNET` permission for wiki links or voice input. Availability depends on the OS on-device recognition service and its installed offline language pack. When that service or pack is unavailable, the app explains the requirement and can open the system voice-input settings; it does not switch to an online recognizer. Once returned, the transcript is handled as note text and saved through the existing encrypted local repository.
 
 ## 2. Information stored on your device
 

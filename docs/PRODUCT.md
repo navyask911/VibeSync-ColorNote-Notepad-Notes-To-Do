@@ -3,7 +3,7 @@
 **Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
 **Publisher:** VibeSyncro Technologies Pvt Ltd  
 **Positioning:** Useful by design. Private by principle.  
-**Status:** Phase 2 Step 1 Android ruled text and smart checklist editors are merged. Phase 2 Step 2 Android multi-layout feed, filters, and FTS5 search are under implementation on `phase2/step2-feed-search`. This pass is Android-only; iOS source remains present but is not gated or verified, and Desktop remains out of scope.
+**Status:** Phase 2 Step 1 and Step 2 are merged. Phase 2 Step 3 Android wiki-style note linking and on-device voice input are in implementation on `phase2/step3-links-voice`. This pass is Android-only; iOS source remains present but is not gated or verified, and Desktop remains out of scope.
 
 > **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF referenced in the task were not available in the accessible files. This document organizes the requirements in the task brief into Sections A–D. It is not a verbatim transcription of the PDF's original Sections A–D, and the Free/Premium matrix must be reconciled against PDF page 7 before store listing or implementation sign-off.
 
@@ -17,6 +17,8 @@ VibeSync is a local-first notes and checklist product for Android and iOS. Deskt
 
 - Create, open, edit, duplicate, pin, archive, move to Trash, restore, and permanently delete notes.
 - Support a title and editable body with reliable cursor and selection behavior.
+- Support `[[Note Title]]` references with local autocomplete, clickable navigation, and incoming backlinks. Missing, renamed, or ambiguous targets remain visibly unresolved.
+- Offer user-initiated Android voice-to-note with the OS on-device recognizer; never send audio to a cloud speech API, and explain when an offline language pack is unavailable.
 - Auto-save after **300 ms** of inactivity following the most recent edit.
 - Show clear saving, saved, and failed-save states; never display “saved” before the local transaction succeeds.
 - Preserve the last saved version if an edit or process is interrupted.
@@ -33,6 +35,8 @@ VibeSync is a local-first notes and checklist product for Android and iOS. Deskt
 ### Editing behavior
 
 - Editing must remain available offline.
+- Wiki-link lookup and backlink resolution must use only local note records; no network request or second search index is permitted.
+- Android voice input must request microphone permission only when initiated and use on-device OS recognition only. Missing offline language packs must be explained without online fallback.
 - Keyboard, touch, accessibility, and desktop pointer/keyboard behavior must be considered on each platform.
 - Destructive actions must have clear confirmation or a recoverable Trash path.
 - Autosave is local database persistence, not a background upload.

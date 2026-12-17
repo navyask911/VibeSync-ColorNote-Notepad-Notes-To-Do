@@ -165,6 +165,19 @@ fun NotesFeedContent(
                     modifier = Modifier.weight(1f).testTag("create-checklist-note")
                 ) { Text(StringCatalog.text("editor.newChecklist", selectedLanguage)) }
             }
+            OutlinedButton(
+                enabled = repository != null,
+                onClick = {
+                    val target = repository ?: return@OutlinedButton
+                    scope.launch {
+                        val created = withContext(Dispatchers.IO) {
+                            target.createNote(type = NoteType.TEXT, title = "Voice note")
+                        }
+                        onOpenNote(created.id)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("quick-voice-note")
+            ) { Text("🎙 Voice note") }
         } else {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),

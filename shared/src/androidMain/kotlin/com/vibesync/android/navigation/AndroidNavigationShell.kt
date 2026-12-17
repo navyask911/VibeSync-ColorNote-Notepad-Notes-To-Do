@@ -277,7 +277,8 @@ private fun ShellDestinationContent(
             repository = repository,
             noteId = route.noteId,
             selectedLanguage = selectedLanguage,
-            onBack = onBackFromNote
+            onBack = onBackFromNote,
+            onOpenNote = onOpenNote
         )
         return
     }
