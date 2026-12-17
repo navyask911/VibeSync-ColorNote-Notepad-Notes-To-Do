@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -160,8 +161,9 @@ private fun ActiveNoteEditor(
     var saveError by remember(note.id) { mutableStateOf(false) }
     var historyTick by remember { mutableIntStateOf(0) }
     val history = remember(note.id) { UndoRedoStack(TextRevision(note.title, note.body, note.bodyFormat)) }
-    val canUndo = historyTick >= 0 && history.canUndo
-    val canRedo = historyTick >= 0 && history.canRedo
+    var pendingTextRevision by remember(note.id) { mutableStateOf<TextRevision?>(null) }
+    val canUndo = historyTick >= 0 && (history.canUndo || pendingTextRevision != null)
+    val canRedo = historyTick >= 0 && history.canRedo && pendingTextRevision == null
     val currentColor = StickyNotePalette.colors.firstOrNull { it.name.equals(colorId, true) } ?: initialColor
     val checklist = note.type == NoteType.CHECKLIST
     val completed = checklist && ChecklistEditorOperations.isComplete(items)
@@ -190,12 +192,34 @@ private fun ActiveNoteEditor(
         queueSave(nextItems = next)
     }
 
-    fun recordText(nextTitle: String = title, nextBody: String = body.text) {
-        history.push(TextRevision(nextTitle, nextBody, bodyFormat))
+    fun flushPendingTextRevision() {
+        val pendingRevision = pendingTextRevision ?: return
+        history.push(pendingRevision)
+        pendingTextRevision = null
         historyTick += 1
     }
 
+    fun recordText(
+        nextTitle: String = title,
+        nextBody: String = body.text,
+        deferTextEdit: Boolean = false
+    ) {
+        val revision = TextRevision(nextTitle, nextBody, bodyFormat)
+        if (deferTextEdit) {
+            // A platform text input may emit multiple onValueChange callbacks for one
+            // committed phrase. Keep only the final snapshot until focus leaves the field
+            // or an explicit editor action is invoked, so one Undo reverses one typing burst.
+            pendingTextRevision = revision
+            historyTick += 1
+        } else {
+            flushPendingTextRevision()
+            history.push(revision)
+            historyTick += 1
+        }
+    }
+
     fun updateFormatting(flag: Char, enabled: Boolean) {
+        flushPendingTextRevision()
         val nextFormat = if (enabled) {
             (bodyFormat + flag).toSortedSet().joinToString("")
         } else {
@@ -244,6 +268,7 @@ private fun ActiveNoteEditor(
                     Text(StringCatalog.text("editor.ruledLines", selectedLanguage))
                 }
                 TextButton(enabled = canUndo, onClick = {
+                    flushPendingTextRevision()
                     history.undo()?.let {
                         title = it.title
                         body = TextFieldValue(it.body)
@@ -257,6 +282,7 @@ private fun ActiveNoteEditor(
                     }
                 }) { Text(StringCatalog.text("editor.undo", selectedLanguage)) }
                 TextButton(enabled = canRedo, onClick = {
+                    flushPendingTextRevision()
                     history.redo()?.let {
                         title = it.title
                         body = TextFieldValue(it.body)
@@ -310,8 +336,8 @@ private fun ActiveNoteEditor(
 
         OutlinedTextField(
             value = title,
-            onValueChange = { next -> title = next; recordText(nextTitle = next); queueSave(nextTitle = next) },
-            modifier = Modifier.fillMaxWidth().testTag("editor-title"),
+            onValueChange = { next -> title = next; recordText(nextTitle = next, deferTextEdit = true); queueSave(nextTitle = next) },
+            modifier = Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) flushPendingTextRevision() }.testTag("editor-title"),
             enabled = editMode, singleLine = true,
             label = { Text(StringCatalog.text("editor.title", selectedLanguage)) },
             textStyle = MaterialTheme.typography.titleLarge.copy(
@@ -348,8 +374,8 @@ private fun ActiveNoteEditor(
                     }
                 }
                 BasicTextField(
-                    value = body, onValueChange = { next -> body = next; recordText(nextBody = next.text); queueSave(nextBody = next.text) },
-                    modifier = Modifier.fillMaxSize().testTag("editor-body"),
+                    value = body, onValueChange = { next -> body = next; recordText(nextBody = next.text, deferTextEdit = true); queueSave(nextBody = next.text) },
+                    modifier = Modifier.fillMaxSize().onFocusChanged { if (!it.isFocused) flushPendingTextRevision() }.testTag("editor-body"),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = currentColor.foreground,
                         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
