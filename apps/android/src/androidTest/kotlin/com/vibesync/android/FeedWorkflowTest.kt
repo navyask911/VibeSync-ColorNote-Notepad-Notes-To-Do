@@ -193,7 +193,10 @@ class FeedWorkflowTest {
             composeRule.onNodeWithText("Private title must not appear").assertDoesNotExist()
             assertTrue(
                 "Locked note must not expose a preview in Compact List",
-                composeRule.onAllNodesWithTag("feed-preview-" + locked.id).fetchSemanticsNodes().isEmpty()
+                composeRule.onAllNodesWithTag(
+                    "feed-preview-" + locked.id,
+                    useUnmergedTree = true
+                ).fetchSemanticsNodes().isEmpty()
             )
             composeRule.onNodeWithTag("feed-title-strikethrough-" + complete.id, useUnmergedTree = true).assertExists()
             composeRule.onNodeWithTag("feed-progress-" + complete.id, useUnmergedTree = true).assertExists()
@@ -203,7 +206,7 @@ class FeedWorkflowTest {
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithText("needlehighlight", substring = true).fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("feed-preview-" + visible.id).assertExists()
+            composeRule.onNodeWithTag("feed-preview-" + visible.id, useUnmergedTree = true).assertExists()
             composeRule.onNodeWithTag("feed-search").performTextClearance()
 
             composeRule.onNodeWithTag("view-switcher").performClick()
@@ -211,7 +214,10 @@ class FeedWorkflowTest {
             composeRule.onNodeWithText("Private title must not appear").assertDoesNotExist()
             assertTrue(
                 "Locked note must not expose a preview in Detailed List",
-                composeRule.onAllNodesWithTag("feed-preview-" + locked.id).fetchSemanticsNodes().isEmpty()
+                composeRule.onAllNodesWithTag(
+                    "feed-preview-" + locked.id,
+                    useUnmergedTree = true
+                ).fetchSemanticsNodes().isEmpty()
             )
 
             composeRule.onNodeWithTag("view-switcher").performClick()
@@ -220,7 +226,10 @@ class FeedWorkflowTest {
             composeRule.onNodeWithText("Locked Note").assertExists()
             assertTrue(
                 "Locked note must not expose a preview in Sticky Grid",
-                composeRule.onAllNodesWithTag("feed-preview-" + locked.id).fetchSemanticsNodes().isEmpty()
+                composeRule.onAllNodesWithTag(
+                    "feed-preview-" + locked.id,
+                    useUnmergedTree = true
+                ).fetchSemanticsNodes().isEmpty()
             )
 
             composeRule.onNodeWithTag("feed-search").performTextInput("secretmasktoken")
@@ -228,7 +237,10 @@ class FeedWorkflowTest {
             composeRule.onNodeWithText("Locked Note").assertExists()
             assertTrue(
                 "Locked note must not expose a preview in search results",
-                composeRule.onAllNodesWithTag("feed-preview-" + locked.id).fetchSemanticsNodes().isEmpty()
+                composeRule.onAllNodesWithTag(
+                    "feed-preview-" + locked.id,
+                    useUnmergedTree = true
+                ).fetchSemanticsNodes().isEmpty()
             )
             composeRule.onNodeWithText("Private title must not appear").assertDoesNotExist()
         }
