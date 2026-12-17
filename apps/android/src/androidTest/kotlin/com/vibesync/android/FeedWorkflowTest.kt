@@ -303,8 +303,10 @@ class FeedWorkflowTest {
                 preferencesName = "vibesync.vault.test.applock." + UUID.randomUUID()
             )
             manager.setMasterPin("6428")
-            var unlocked = false
             composeRule.setContent {
+                val appLockState = androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf(true)
+                }
                 VibeSyncNavigationShell(
                     repository = repository,
                     selectedTheme = VibeTheme.PRIVACY_CLARITY,
@@ -313,15 +315,17 @@ class FeedWorkflowTest {
                     onLanguageSelected = {},
                     vaultDatabase = database,
                     vaultManager = manager,
-                    appLocked = true,
-                    onAppUnlocked = { unlocked = true }
+                    appLocked = appLockState.value,
+                    onAppUnlocked = { appLockState.value = false }
                 )
             }
             composeRule.onNodeWithText("VibeSync is locked").assertExists()
             composeRule.onNodeWithTag("navigation-shell").assertDoesNotExist()
             composeRule.onNodeWithTag("vault-master-pin").performTextInput("6428")
             composeRule.onNodeWithText("Unlock with PIN").performClick()
-            composeRule.waitUntil(10_000) { unlocked }
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("navigation-shell").fetchSemanticsNodes().isNotEmpty()
+            }
             composeRule.onNodeWithTag("navigation-shell").assertExists()
         }
     }
