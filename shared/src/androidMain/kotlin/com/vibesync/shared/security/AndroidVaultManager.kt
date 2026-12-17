@@ -2,6 +2,7 @@ package com.vibesync.shared.security
 
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
@@ -42,6 +43,7 @@ enum class VaultAutoLockTimeout(val label: String, val durationMillis: Long) {
 class AndroidVaultManager(
     context: Context,
     private val clockMillis: () -> Long = { System.currentTimeMillis() },
+    private val monotonicClockMillis: () -> Long = { SystemClock.elapsedRealtime() },
     private val biometricAvailability: (() -> Boolean)? = null,
     private val preferencesName: String = "vibesync.android.vault"
 ) {
@@ -131,14 +133,14 @@ class AndroidVaultManager(
     }
     fun shouldLockOnLaunch(): Boolean = isAppLockEnabled()
     fun recordBackground() {
-        preferences.edit().putLong(BACKGROUND_AT, clockMillis()).commit()
+        preferences.edit().putLong(BACKGROUND_AT, monotonicClockMillis()).commit()
     }
     fun shouldLockAfterBackground(): Boolean {
         if (!isAppLockEnabled()) return false
         val backgroundAt = preferences.getLong(BACKGROUND_AT, -1L)
         if (backgroundAt < 0L) return false
         val timeout = autoLockTimeout().durationMillis
-        return timeout == 0L || clockMillis() - backgroundAt >= timeout
+        return timeout == 0L || monotonicClockMillis() - backgroundAt >= timeout
     }
     fun clearBackgroundMarker() {
         preferences.edit().remove(BACKGROUND_AT).commit()

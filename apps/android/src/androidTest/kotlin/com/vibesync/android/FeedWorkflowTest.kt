@@ -295,6 +295,38 @@ class FeedWorkflowTest {
     }
 
     @Test
+    fun appLevelLockHidesNavigationUntilMasterPinIsAccepted() {
+        withRepository { repository, database ->
+            val manager = AndroidVaultManager(
+                InstrumentationRegistry.getInstrumentation().targetContext,
+                biometricAvailability = { false },
+                preferencesName = "vibesync.vault.test.applock." + UUID.randomUUID()
+            )
+            manager.setMasterPin("6428")
+            var unlocked = false
+            composeRule.setContent {
+                VibeSyncNavigationShell(
+                    repository = repository,
+                    selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                    onThemeSelected = {},
+                    selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                    onLanguageSelected = {},
+                    vaultDatabase = database,
+                    vaultManager = manager,
+                    appLocked = true,
+                    onAppUnlocked = { unlocked = true }
+                )
+            }
+            composeRule.onNodeWithText("VibeSync is locked").assertExists()
+            composeRule.onNodeWithTag("navigation-shell").assertDoesNotExist()
+            composeRule.onNodeWithTag("vault-master-pin").performTextInput("6428")
+            composeRule.onNodeWithText("Unlock with PIN").performClick()
+            composeRule.waitUntil(10_000) { unlocked }
+            composeRule.onNodeWithTag("navigation-shell").assertExists()
+        }
+    }
+
+    @Test
     fun lockedDeepLinkKeepsEditorHiddenUntilPinAndPerNoteKeyAreVerified() {
         val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "vault-guarded-editor-" + UUID.randomUUID() + ".db"

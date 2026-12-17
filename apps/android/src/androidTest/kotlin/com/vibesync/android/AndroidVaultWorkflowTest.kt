@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vibesync.shared.data.AndroidEncryptedDatabase
 import com.vibesync.shared.data.NotesRepository
+import com.vibesync.shared.data.NotesSchema
 import com.vibesync.shared.data.SqlValue
 import com.vibesync.shared.security.AndroidVaultManager
 import com.vibesync.shared.security.VaultAutoLockTimeout
@@ -43,6 +44,7 @@ class AndroidVaultWorkflowTest {
         val manager = AndroidVaultManager(
             context,
             clockMillis = { now },
+            monotonicClockMillis = { now },
             biometricAvailability = { false },
             preferencesName = testPreferences("timeout")
         )
@@ -117,6 +119,30 @@ class AndroidVaultWorkflowTest {
             assertThrows(IllegalStateException::class.java) {
                 manager.ensureNoteKey(database, note.id)
             }
+        } finally {
+            database.close()
+            file.delete()
+            File(file.path + "-wal").delete()
+            File(file.path + "-shm").delete()
+        }
+    }
+
+    @Test
+    fun schemaV3DatabaseMigratesAdditivelyToVaultV4() {
+        val databaseName = "vault-schema-migration-" + UUID.randomUUID() + ".db"
+        val file = context.getDatabasePath(databaseName)
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        try {
+            database.execute("DROP TABLE note_vault_keys")
+            database.execute("PRAGMA user_version = 3")
+            NotesSchema.migrate(database)
+            assertEquals(4L, database.query("PRAGMA user_version").single().long("user_version"))
+            assertEquals(
+                1L,
+                database.query(
+                    "SELECT COUNT(*) AS row_count FROM sqlite_master WHERE type = 'table' AND name = 'note_vault_keys'"
+                ).single().long("row_count")
+            )
         } finally {
             database.close()
             file.delete()

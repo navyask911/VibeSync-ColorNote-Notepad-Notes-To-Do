@@ -70,6 +70,7 @@ import com.vibesync.shared.data.NoteStatus
 import com.vibesync.shared.data.NoteType
 import com.vibesync.shared.data.NotesRepository
 import com.vibesync.shared.data.SqlDatabase
+import com.vibesync.shared.data.SqlValue
 import com.vibesync.shared.security.AndroidVaultManager
 import com.vibesync.shared.navigation.ShellDestination
 import com.vibesync.shared.navigation.ShellNavigationState
@@ -453,7 +454,9 @@ private fun SettingsScreen(
 private sealed interface GuardedEditorState {
     data object Loading : GuardedEditorState
     data object Missing : GuardedEditorState
-    data class Loaded(val note: Note) : GuardedEditorState
+    data object Locked : GuardedEditorState
+    data object Unlocked : GuardedEditorState
+    data object Failed : GuardedEditorState
 }
 
 @Composable
@@ -466,22 +469,61 @@ private fun GuardedNoteEditor(
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit
 ) {
-    val state by produceState<GuardedEditorState>(GuardedEditorState.Loading, repository, noteId) {
-        value = if (repository == null) GuardedEditorState.Missing else withContext(Dispatchers.IO) {
-            runCatching { repository.getNote(noteId) }
-                .getOrNull()?.let(GuardedEditorState::Loaded) ?: GuardedEditorState.Missing
+    // In the production shell, read only the is_locked metadata column before authentication.
+    // Do not load Note.body/title/checklist content from the repository while a note is locked.
+    val state by produceState<GuardedEditorState>(
+        GuardedEditorState.Loading,
+        repository,
+        database,
+        noteId
+    ) {
+        value = if (repository == null) {
+            GuardedEditorState.Missing
+        } else {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    if (database != null) {
+                        val row = database.query(
+                            "SELECT is_locked FROM notes WHERE id = ?",
+                            listOf(SqlValue.Text(noteId))
+                        ).firstOrNull()
+                        when {
+                            row == null -> GuardedEditorState.Missing
+                            row.bool("is_locked") -> GuardedEditorState.Locked
+                            else -> GuardedEditorState.Unlocked
+                        }
+                    } else {
+                        // Compatibility for shell-only previews that don't provide the app DB handle.
+                        val note = repository.getNote(noteId)
+                        when {
+                            note == null -> GuardedEditorState.Missing
+                            note.isLocked -> GuardedEditorState.Locked
+                            else -> GuardedEditorState.Unlocked
+                        }
+                    }
+                }.getOrElse { GuardedEditorState.Failed }
+            }
         }
     }
     var authenticated by remember(noteId) { mutableStateOf(false) }
-    when (val current = state) {
+    when (state) {
         GuardedEditorState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text("Checking note lock…")
         }
         GuardedEditorState.Missing -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(StringCatalog.text("editor.noteMissing", selectedLanguage))
         }
-        is GuardedEditorState.Loaded -> {
-            if (current.note.isLocked && !authenticated) {
+        GuardedEditorState.Failed -> Box(
+            Modifier.fillMaxSize().padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                "Unable to verify the local Vault state. Note content remains hidden; close and retry.",
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        GuardedEditorState.Locked -> {
+            if (!authenticated) {
                 Column(
                     Modifier.fillMaxSize().padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -506,5 +548,12 @@ private fun GuardedNoteEditor(
                 )
             }
         }
+        GuardedEditorState.Unlocked -> NoteEditorScreen(
+            repository = repository,
+            noteId = noteId,
+            selectedLanguage = selectedLanguage,
+            onBack = onBack,
+            onOpenNote = onOpenNote
+        )
     }
 }
