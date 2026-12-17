@@ -55,3 +55,23 @@ Android, iOS, and Desktop for Windows, macOS, and Linux.
 ## Which languages are planned?
 
 52 languages, with English as the fallback. Runtime language switching is part of the product target.
+
+
+
+## What does Android Premium unlock?
+
+Android Premium uses Google Play subscription SKU `vibesync_premium_annual`. ₹299/year is the India reference price; the app displays the localized price and billing period returned by Google Play elsewhere. Premium adds Ad-Free operation, custom hex accent themes, expanded typography, per-note Vault lock creation, 90-day local version history, formatted PDF export and scheduled local backups.
+
+Core notes, checklists, views, links, offline voice input, reminders, widgets, Trash, manual encrypted backup/restore, ColorNote import and TXT/Markdown export remain Free. Existing locked notes remain unlockable after a downgrade.
+
+## Why does Android now need internet access?
+
+The INTERNET permission is used by Google Play Billing and the Free-tier AdMob/UMP consent path. Note content, search queries, checklists, reminders, Vault data and backup files are not sent to these services. Premium-first startup skips UMP and AdMob.
+
+## Why is a scheduled backup not completely unattended?
+
+The WorkManager worker records a local due marker. It cannot produce the password-encrypted archive without the backup password. VibeSync does not save the password or its derived key, so the user must re-enter the password in the app to complete the backup.
+
+## Can a Free user unlock a note created while Premium was active?
+
+Yes. New individual-note Vault lock creation is Premium-gated, but the unlock path for existing locked notes remains available to Free users so a downgrade does not strand protected notes.
