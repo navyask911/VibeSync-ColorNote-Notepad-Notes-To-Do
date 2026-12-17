@@ -111,59 +111,74 @@ object ReminderRules {
         afterMillis: Long,
         timeZone: TimeZone = TimeZone.getDefault()
     ): Long? {
+        val recurrence = recurrenceOf(rule)
+        if (recurrence == ReminderRecurrence.NONE) return null
         val anchor = localAnchorCalendar(rule, timeZone)
-        val after = Calendar.getInstance(timeZone).apply { timeInMillis = afterMillis }
-        val anchorDay = anchor?.get(Calendar.DAY_OF_MONTH) ?: after.get(Calendar.DAY_OF_MONTH)
-        val anchorMonth = anchor?.get(Calendar.MONTH) ?: after.get(Calendar.MONTH)
-        return when (recurrenceOf(rule)) {
-            ReminderRecurrence.NONE -> null
-            ReminderRecurrence.DAILY -> Calendar.getInstance(timeZone).apply {
-                timeInMillis = afterMillis
-                add(Calendar.DAY_OF_MONTH, 1)
-                applyAnchorTime(anchor)
-            }.timeInMillis
-            ReminderRecurrence.WEEKDAYS -> Calendar.getInstance(timeZone).apply {
-                timeInMillis = afterMillis
-                do {
+        var cursor = anchor?.timeInMillis ?: afterMillis
+        if (cursor > afterMillis) return cursor
+        val anchorDay = anchor?.get(Calendar.DAY_OF_MONTH)
+            ?: Calendar.getInstance(timeZone).apply { timeInMillis = afterMillis }
+                .get(Calendar.DAY_OF_MONTH)
+        val anchorMonth = anchor?.get(Calendar.MONTH)
+            ?: Calendar.getInstance(timeZone).apply { timeInMillis = afterMillis }
+                .get(Calendar.MONTH)
+
+        // Walk from the original occurrence, rather than the snoozed triggerAt. This keeps
+        // weekly weekdays and monthly/yearly dates stable after snoozing or delayed delivery.
+        repeat(100_000) {
+            val next = when (recurrence) {
+                ReminderRecurrence.NONE -> return null
+                ReminderRecurrence.DAILY -> Calendar.getInstance(timeZone).apply {
+                    timeInMillis = cursor
                     add(Calendar.DAY_OF_MONTH, 1)
-                } while (get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY ||
-                    get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY)
-                applyAnchorTime(anchor)
-            }.timeInMillis
-            ReminderRecurrence.WEEKLY -> Calendar.getInstance(timeZone).apply {
-                timeInMillis = afterMillis
-                add(Calendar.WEEK_OF_YEAR, 1)
-                applyAnchorTime(anchor)
-            }.timeInMillis
-            ReminderRecurrence.MONTHLY -> Calendar.getInstance(timeZone).apply {
-                timeInMillis = afterMillis
-                set(Calendar.DAY_OF_MONTH, 1)
-                add(Calendar.MONTH, 1)
-                set(Calendar.DAY_OF_MONTH, anchorDay.coerceAtMost(getActualMaximum(Calendar.DAY_OF_MONTH)))
-                applyAnchorTime(anchor)
-            }.timeInMillis
-            ReminderRecurrence.YEARLY -> Calendar.getInstance(timeZone).apply {
-                timeInMillis = afterMillis
-                add(Calendar.YEAR, 1)
-                set(Calendar.MONTH, anchorMonth)
-                set(Calendar.DAY_OF_MONTH, 1)
-                set(Calendar.DAY_OF_MONTH, anchorDay.coerceAtMost(getActualMaximum(Calendar.DAY_OF_MONTH)))
-                applyAnchorTime(anchor)
-            }.timeInMillis
-            ReminderRecurrence.LUNAR -> ChineseCalendar(
-                IcuTimeZone.getTimeZone(timeZone.id),
-                Locale.CHINA
-            ).apply {
-                timeInMillis = afterMillis
-                add(android.icu.util.Calendar.YEAR, 1)
-                if (anchor != null) {
-                    set(android.icu.util.Calendar.HOUR_OF_DAY, anchor.get(Calendar.HOUR_OF_DAY))
-                    set(android.icu.util.Calendar.MINUTE, anchor.get(Calendar.MINUTE))
-                    set(android.icu.util.Calendar.SECOND, anchor.get(Calendar.SECOND))
-                    set(android.icu.util.Calendar.MILLISECOND, anchor.get(Calendar.MILLISECOND))
-                }
-            }.timeInMillis
+                    applyAnchorTime(anchor)
+                }.timeInMillis
+                ReminderRecurrence.WEEKDAYS -> Calendar.getInstance(timeZone).apply {
+                    timeInMillis = cursor
+                    do {
+                        add(Calendar.DAY_OF_MONTH, 1)
+                    } while (get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY ||
+                        get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY)
+                    applyAnchorTime(anchor)
+                }.timeInMillis
+                ReminderRecurrence.WEEKLY -> Calendar.getInstance(timeZone).apply {
+                    timeInMillis = cursor
+                    add(Calendar.WEEK_OF_YEAR, 1)
+                    applyAnchorTime(anchor)
+                }.timeInMillis
+                ReminderRecurrence.MONTHLY -> Calendar.getInstance(timeZone).apply {
+                    timeInMillis = cursor
+                    set(Calendar.DAY_OF_MONTH, 1)
+                    add(Calendar.MONTH, 1)
+                    set(Calendar.DAY_OF_MONTH, anchorDay.coerceAtMost(getActualMaximum(Calendar.DAY_OF_MONTH)))
+                    applyAnchorTime(anchor)
+                }.timeInMillis
+                ReminderRecurrence.YEARLY -> Calendar.getInstance(timeZone).apply {
+                    timeInMillis = cursor
+                    add(Calendar.YEAR, 1)
+                    set(Calendar.MONTH, anchorMonth)
+                    set(Calendar.DAY_OF_MONTH, 1)
+                    set(Calendar.DAY_OF_MONTH, anchorDay.coerceAtMost(getActualMaximum(Calendar.DAY_OF_MONTH)))
+                    applyAnchorTime(anchor)
+                }.timeInMillis
+                ReminderRecurrence.LUNAR -> ChineseCalendar(
+                    IcuTimeZone.getTimeZone(timeZone.id),
+                    Locale.CHINA
+                ).apply {
+                    timeInMillis = cursor
+                    add(android.icu.util.Calendar.YEAR, 1)
+                    if (anchor != null) {
+                        set(android.icu.util.Calendar.HOUR_OF_DAY, anchor.get(Calendar.HOUR_OF_DAY))
+                        set(android.icu.util.Calendar.MINUTE, anchor.get(Calendar.MINUTE))
+                        set(android.icu.util.Calendar.SECOND, anchor.get(Calendar.SECOND))
+                        set(android.icu.util.Calendar.MILLISECOND, anchor.get(Calendar.MILLISECOND))
+                    }
+                }.timeInMillis
+            }
+            if (next > afterMillis) return next
+            cursor = next
         }
+        return null
     }
 
     fun presetAt(
