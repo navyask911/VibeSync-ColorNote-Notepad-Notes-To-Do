@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
 import java.security.KeyFactory
@@ -281,11 +282,16 @@ class SubscriptionRepository(
         }
     }
 
+    fun restoreCachedEntitlement(): EntitlementStatus {
+        val cached = readCachedSnapshot(clockMillis())
+        val restored = cached?.toStatus("protected offline cache") ?: EntitlementStatus.Unknown
+        _status.value = restored
+        return restored
+    }
+
     suspend fun refresh(): EntitlementStatus {
         val now = clockMillis()
-        val cached = runCatching { cache.load() }.getOrNull()
-            ?.takeIf { it.productId == PREMIUM_PRODUCT_ID && it.expiresAtMillis > now &&
-                (it.tier == EntitlementTier.FREE || it.tier == EntitlementTier.PREMIUM) }
+        val cached = readCachedSnapshot(now)
         _status.value = cached?.toStatus("protected offline cache") ?: EntitlementStatus.Unknown
 
         val listing = runCatching { billing.queryProductListing() }.getOrNull()
@@ -298,7 +304,7 @@ class SubscriptionRepository(
         }
         return when (query) {
             is PurchasesQuery.Unavailable -> {
-                if (cached == null) _status.value = EntitlementStatus.Unknown
+                // Keep a still-valid protected cache for offline continuity.
                 _message.value = query.message
                 _status.value
             }
@@ -358,6 +364,14 @@ class SubscriptionRepository(
         _message.value = null
     }
 
+    private fun readCachedSnapshot(now: Long): EntitlementSnapshot? =
+        runCatching { cache.load() }.getOrNull()
+            ?.takeIf {
+                it.productId == PREMIUM_PRODUCT_ID &&
+                    it.expiresAtMillis > now &&
+                    (it.tier == EntitlementTier.FREE || it.tier == EntitlementTier.PREMIUM)
+            }
+
     private fun saveFree(now: Long, pending: Boolean): EntitlementStatus {
         val snapshot = EntitlementSnapshot(
             tier = EntitlementTier.FREE,
@@ -395,21 +409,29 @@ class GooglePlayBillingGateway(context: Context) : BillingGateway {
 
     private suspend fun ensureConnected() {
         if (client.isReady) return
-        suspendCancellableCoroutine<Unit> { continuation ->
-            client.startConnection(object : BillingClientStateListener {
-                override fun onBillingSetupFinished(result: com.android.billingclient.api.BillingResult) {
-                    if (!continuation.isActive) return
-                    if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                        continuation.resume(Unit)
-                    } else {
-                        continuation.resumeWith(Result.failure(
-                            IllegalStateException(result.debugMessage.ifBlank { "Google Play Billing connection failed." })
-                        ))
+        withTimeout(8_000L) {
+            suspendCancellableCoroutine<Unit> { continuation ->
+                client.startConnection(object : BillingClientStateListener {
+                    override fun onBillingSetupFinished(result: com.android.billingclient.api.BillingResult) {
+                        if (!continuation.isActive) return
+                        if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                            continuation.resume(Unit)
+                        } else {
+                            continuation.resumeWith(Result.failure(
+                                IllegalStateException(result.debugMessage.ifBlank { "Google Play Billing connection failed." })
+                            ))
+                        }
                     }
-                }
 
-                override fun onBillingServiceDisconnected() = Unit
-            })
+                    override fun onBillingServiceDisconnected() {
+                        if (continuation.isActive) {
+                            continuation.resumeWith(Result.failure(
+                                IllegalStateException("Google Play Billing service disconnected.")
+                            ))
+                        }
+                    }
+                })
+            }
         }
     }
 
