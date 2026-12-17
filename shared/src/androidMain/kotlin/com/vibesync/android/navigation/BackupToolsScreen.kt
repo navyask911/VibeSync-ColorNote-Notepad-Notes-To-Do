@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,7 @@ import androidx.documentfile.provider.DocumentFile
 import com.vibesync.shared.backup.BackupRestoreMode
 import com.vibesync.shared.backup.ColorNoteImportPreview
 import com.vibesync.shared.backup.ColorNoteImporter
+import com.vibesync.shared.backup.DeviceLocalStoragePolicy
 import com.vibesync.shared.backup.DecodedBackup
 import com.vibesync.shared.backup.OfflineNoteExporter
 import com.vibesync.shared.backup.LocalImportSourceFile
@@ -58,6 +60,36 @@ import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+class LocalOnlyOpenDocument : ActivityResultContract<Array<String>, Uri?>() {
+    private val delegate = ActivityResultContracts.OpenDocument()
+
+    override fun createIntent(context: android.content.Context, input: Array<String>): Intent =
+        delegate.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? =
+        delegate.parseResult(resultCode, intent)
+}
+
+class LocalOnlyCreateDocument(mimeType: String) : ActivityResultContract<String, Uri?>() {
+    private val delegate = ActivityResultContracts.CreateDocument(mimeType)
+
+    override fun createIntent(context: android.content.Context, input: String): Intent =
+        delegate.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? =
+        delegate.parseResult(resultCode, intent)
+}
+
+class LocalOnlyOpenDocumentTree : ActivityResultContract<Uri?, Uri?>() {
+    private val delegate = ActivityResultContracts.OpenDocumentTree()
+
+    override fun createIntent(context: android.content.Context, input: Uri?): Intent =
+        delegate.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? =
+        delegate.parseResult(resultCode, intent)
+}
 
 private enum class BackupPasswordAction { EXPORT_FILE, EXPORT_SCHEDULED, RESTORE_ARCHIVE, IMPORT_COLORNOTE }
 private data class PendingNoteExport(val bytes: ByteArray, val fileName: String)
@@ -103,6 +135,7 @@ fun BackupToolsScreen(
     }
 
     fun readUri(uri: Uri, maxBytes: Long = 512L * 1024L * 1024L): ByteArray {
+        DeviceLocalStoragePolicy.requireDeviceLocal(uri)
         val input = context.contentResolver.openInputStream(uri) ?: error("Android could not open the selected file.")
         return input.use { stream -> readBounded(stream, maxBytes) }
     }
@@ -116,6 +149,7 @@ fun BackupToolsScreen(
         }
         scope.launch {
             try {
+                DeviceLocalStoragePolicy.requireDeviceLocal(uri)
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(export.bytes) }
                         ?: error("Android could not write the selected destination.")
@@ -138,13 +172,14 @@ fun BackupToolsScreen(
     }
 
     val backupCreateLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/octet-stream")
+        LocalOnlyCreateDocument("application/octet-stream")
     ) { uri ->
         val bytes = pendingArchiveBytes
         pendingArchiveBytes = null
         if (uri != null && bytes != null) {
             scope.launch {
                 try {
+                    DeviceLocalStoragePolicy.requireDeviceLocal(uri)
                     withContext(Dispatchers.IO) {
                         context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
                             ?: error("Android could not write the backup file.")
@@ -163,7 +198,7 @@ fun BackupToolsScreen(
         }
     }
 
-    val restoreOpenLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val restoreOpenLauncher = rememberLauncherForActivityResult(LocalOnlyOpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
                 try {
@@ -177,7 +212,7 @@ fun BackupToolsScreen(
         }
     }
 
-    val importOpenLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val importOpenLauncher = rememberLauncherForActivityResult(LocalOnlyOpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
                 try {
@@ -203,9 +238,10 @@ fun BackupToolsScreen(
         }
     }
 
-    val folderOpenLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    val folderOpenLauncher = rememberLauncherForActivityResult(LocalOnlyOpenDocumentTree()) { uri ->
         if (uri != null) {
             try {
+                DeviceLocalStoragePolicy.requireDeviceLocal(uri)
                 context.contentResolver.takePersistableUriPermission(
                     uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 )
@@ -217,13 +253,13 @@ fun BackupToolsScreen(
         }
     }
 
-    val noteTxtLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) {
+    val noteTxtLauncher = rememberLauncherForActivityResult(LocalOnlyCreateDocument("text/plain")) {
         saveAndShare(it, "text/plain")
     }
-    val noteMdLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) {
+    val noteMdLauncher = rememberLauncherForActivityResult(LocalOnlyCreateDocument("text/markdown")) {
         saveAndShare(it, "text/markdown")
     }
-    val notePdfLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) {
+    val notePdfLauncher = rememberLauncherForActivityResult(LocalOnlyCreateDocument("application/pdf")) {
         saveAndShare(it, "application/pdf")
     }
 
@@ -268,6 +304,7 @@ fun BackupToolsScreen(
                 if (scheduled) {
                     val treeUri = ScheduledLocalBackup.destination(context)
                         ?: error("Choose a local backup folder before scheduling.")
+                    DeviceLocalStoragePolicy.requireDeviceLocal(treeUri)
                     withContext(Dispatchers.IO) {
                         val tree = DocumentFile.fromTreeUri(context, treeUri)
                             ?: error("The selected backup folder is no longer available.")
@@ -391,9 +428,10 @@ fun BackupToolsScreen(
     }
 
     // The import folder picker is intentionally local-only and uses SAF persisted read permission.
-    val importFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    val importFolderPicker = rememberLauncherForActivityResult(LocalOnlyOpenDocumentTree()) { uri ->
         if (uri != null) {
             runCatching {
+                DeviceLocalStoragePolicy.requireDeviceLocal(uri)
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 importFolder(uri)
             }.onFailure { status = "Could not access selected folder: ${it.message}" }

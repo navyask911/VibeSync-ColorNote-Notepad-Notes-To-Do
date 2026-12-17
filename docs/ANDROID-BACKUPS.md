@@ -32,7 +32,7 @@ The encrypted archive is authenticated and its payload/schema/foreign-key relati
 
 ## ColorNote and plain-file importer compatibility
 
-Import is local-only and uses Android's Storage Access Framework. A selected file/folder is read but never modified. For .backup / .doc containers, the importer checks the UTF-16BE NOTE magic and parses the version header; it does not guess offsets or treat a Microsoft Word .doc file as a ColorNote backup.
+Import, restore, save and folder selection use Android's Storage Access Framework with Intent.EXTRA_LOCAL_ONLY. Returned URIs are additionally restricted to Android's built-in external-storage, Downloads and Media document providers; other authorities (including cloud/remote providers) are rejected before file I/O. A selected file/folder is read but never modified. For .backup / .doc containers, the importer checks the UTF-16BE NOTE magic and parses the version header; it does not guess offsets or treat a Microsoft Word .doc file as a ColorNote backup.
 
 | Input | Supported behavior |
 |---|---|
@@ -61,7 +61,7 @@ This is intentionally a password-confirmed scheduled backup, not a silent unatte
 
 ## Offline and security boundaries
 
-Backup, restore, import, TXT/Markdown/PDF export and scheduled-due handling make no network request. They add no INTERNET permission or cloud/account dependency. Application persistence continues to use the existing SQLCipher database; there is no ordinary SQLite persistence adapter and no plaintext backup fallback. This feature does not add analytics, telemetry, crash reporting, advertising or purchase SDKs.
+Backup, restore, import, TXT/Markdown/PDF export and scheduled-due handling contain no network client or remote service call; SAF file access is restricted to built-in device-local providers. They add no INTERNET permission or cloud/account dependency. Application persistence continues to use the existing SQLCipher database; there is no ordinary SQLite persistence adapter and no plaintext backup fallback. This feature does not add analytics, telemetry, crash reporting, advertising or purchase SDKs.
 
 ## Android physical-device QA still required
 
@@ -80,3 +80,5 @@ Security reports: admin@vibesyncro.com.
 
 - ColorNote's official FAQ: https://www.colornote.com/faq/ (backup files and Android storage guidance).
 - Independent format description and tested format-version notes: https://github.com/ladosha/obsidian_colornote_importer/blob/master/docs/FORMAT.md . This is a community reverse-engineered specification, not a ColorNote vendor specification; the app's own physical backup files still need device QA.
+
+Android SAF local-only picker reference: https://developer.android.com/guide/components/intents-common#Documents.

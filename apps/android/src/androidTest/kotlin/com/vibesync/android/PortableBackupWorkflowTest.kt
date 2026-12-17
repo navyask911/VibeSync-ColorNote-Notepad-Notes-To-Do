@@ -1,5 +1,6 @@
 package com.vibesync.android
 
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
@@ -12,6 +13,7 @@ import androidx.work.WorkManager
 import com.vibesync.shared.backup.BackupArchiveException
 import com.vibesync.shared.backup.BackupRestoreMode
 import com.vibesync.shared.backup.ColorNoteImporter
+import com.vibesync.shared.backup.DeviceLocalStoragePolicy
 import com.vibesync.shared.backup.LocalImportSourceFile
 import com.vibesync.shared.backup.OfflineNoteExporter
 import com.vibesync.shared.backup.ScheduledBackupFrequency
@@ -25,6 +27,9 @@ import com.vibesync.shared.data.NotesRepository
 import com.vibesync.shared.data.ReminderType
 import com.vibesync.shared.data.SqlValue
 import com.vibesync.shared.security.AndroidVaultManager
+import com.vibesync.android.navigation.LocalOnlyCreateDocument
+import com.vibesync.android.navigation.LocalOnlyOpenDocument
+import com.vibesync.android.navigation.LocalOnlyOpenDocumentTree
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -335,6 +340,30 @@ class PortableBackupWorkflowTest {
         } finally {
             pdfFile.delete()
             pdf.fill(0)
+        }
+    }
+
+    @Test
+    fun safPickerIntentsAndUrisAreRestrictedToDeviceLocalStorage() {
+        val openIntent = LocalOnlyOpenDocument().createIntent(context, arrayOf("*/*"))
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT, openIntent.action)
+        assertTrue(openIntent.getBooleanExtra(Intent.EXTRA_LOCAL_ONLY, false))
+
+        val createIntent = LocalOnlyCreateDocument("text/plain").createIntent(context, "note.txt")
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, createIntent.action)
+        assertTrue(createIntent.getBooleanExtra(Intent.EXTRA_LOCAL_ONLY, false))
+
+        val treeIntent = LocalOnlyOpenDocumentTree().createIntent(context, null)
+        assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE, treeIntent.action)
+        assertTrue(treeIntent.getBooleanExtra(Intent.EXTRA_LOCAL_ONLY, false))
+
+        DeviceLocalStoragePolicy.requireDeviceLocal(
+            Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ADocuments")
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            DeviceLocalStoragePolicy.requireDeviceLocal(
+                Uri.parse("content://com.google.android.apps.docs.storage/document/remote")
+            )
         }
     }
 

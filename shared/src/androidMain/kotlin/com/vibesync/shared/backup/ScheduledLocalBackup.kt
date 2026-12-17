@@ -9,6 +9,25 @@ import androidx.work.WorkerParameters
 import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
 
+/**
+ * Only built-in Android on-device document providers are accepted. This is a second
+ * guard after EXTRA_LOCAL_ONLY so a cloud-backed DocumentsProvider cannot initiate
+ * remote downloads or uploads through a SAF URI.
+ */
+object DeviceLocalStoragePolicy {
+    private val allowedAuthorities = setOf(
+        "com.android.externalstorage.documents",
+        "com.android.providers.downloads.documents",
+        "com.android.providers.media.documents"
+    )
+
+    fun requireDeviceLocal(uri: Uri) {
+        require(uri.scheme == "content" && uri.authority in allowedAuthorities) {
+            "Choose a folder or file on this device or an SD card. Cloud and remote storage providers are not supported."
+        }
+    }
+}
+
 enum class ScheduledBackupFrequency(val intervalDays: Long) {
     DAILY(1L),
     WEEKLY(7L)
@@ -31,6 +50,7 @@ object ScheduledLocalBackup {
     private const val KEY_COMPLETED_AT = "backup_completed_at"
 
     fun schedule(context: Context, destination: Uri, frequency: ScheduledBackupFrequency) {
+        DeviceLocalStoragePolicy.requireDeviceLocal(destination)
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         check(prefs.edit()
             .putString(KEY_DESTINATION, destination.toString())
