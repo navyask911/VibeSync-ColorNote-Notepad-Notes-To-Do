@@ -22,7 +22,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                         if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
                             val type = WidgetPreferences.quickType(appContext, widgetId)
                             val color = WidgetPreferences.quickColor(appContext, widgetId)
-                            val note = WidgetRepositoryAccess.withRepository(appContext, notifyWidgetsOnChange = true) {
+                            val note = WidgetRepositoryAccess.withRepository(appContext) {
                                 AndroidWidgetData.createQuickNote(it, type, color)
                             }
                             appContext.startActivity(openNoteIntent(appContext, note.id))
@@ -32,7 +32,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
                         val noteId = intent.getStringExtra(EXTRA_NOTE_ID).orEmpty()
                         val itemId = intent.getStringExtra(EXTRA_ITEM_ID).orEmpty()
                         if (noteId.isNotBlank() && itemId.isNotBlank()) {
-                            WidgetRepositoryAccess.withRepository(appContext, notifyWidgetsOnChange = true) {
+                            WidgetRepositoryAccess.withRepository(appContext) {
                                 AndroidWidgetData.toggleChecklistItem(it, noteId, itemId)
                             }
                             AndroidWidgetRefresh.request(appContext)

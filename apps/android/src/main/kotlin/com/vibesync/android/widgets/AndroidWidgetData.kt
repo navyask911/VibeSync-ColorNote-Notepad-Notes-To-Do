@@ -2,7 +2,7 @@ package com.vibesync.android.widgets
 
 import android.content.Context
 import com.vibesync.android.navigation.AndroidWidgetRefresh
-import com.vibesync.shared.data.AndroidEncryptedDatabase
+import com.vibesync.shared.data.AndroidNotesContainer
 import com.vibesync.shared.data.ChecklistItem
 import com.vibesync.shared.data.Note
 import com.vibesync.shared.data.NoteStatus
@@ -98,21 +98,13 @@ object AndroidWidgetData {
 }
 
 object WidgetRepositoryAccess {
-    fun <T> withRepository(
-        context: Context,
-        notifyWidgetsOnChange: Boolean = false,
-        block: (NotesRepository) -> T
-    ): T {
+    fun store(context: Context): AndroidNotesContainer.Store {
         val appContext = context.applicationContext
-        val database = AndroidEncryptedDatabase.open(appContext)
-        try {
-            val repository = NotesRepository(database) { System.currentTimeMillis() }
-            if (notifyWidgetsOnChange) {
-                repository.setOnChangeListener { AndroidWidgetRefresh.request(appContext) }
-            }
-            return block(repository)
-        } finally {
-            database.close()
+        return AndroidNotesContainer.get(appContext) {
+            AndroidWidgetRefresh.request(appContext)
         }
     }
+
+    fun <T> withRepository(context: Context, block: (NotesRepository) -> T): T =
+        block(store(context).repository)
 }

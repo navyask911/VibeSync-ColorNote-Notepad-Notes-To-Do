@@ -42,7 +42,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,12 +64,11 @@ import com.vibesync.shared.StickyNotePalette
 import com.vibesync.shared.StringCatalog
 import com.vibesync.shared.ThemeCatalog
 import com.vibesync.shared.VibeTheme
-import com.vibesync.shared.data.AndroidEncryptedDatabase
+import com.vibesync.shared.data.AndroidNotesContainer
 import com.vibesync.shared.data.Note
 import com.vibesync.shared.data.NoteStatus
 import com.vibesync.shared.data.NoteType
 import com.vibesync.shared.data.NotesRepository
-import com.vibesync.shared.data.SqlDatabase
 import com.vibesync.shared.navigation.ShellDestination
 import com.vibesync.shared.navigation.ShellNavigationState
 import com.vibesync.shared.navigation.ShellRoute
@@ -100,20 +98,14 @@ fun VibeSyncNavigationApp(startRoute: String? = null) {
     ) {
         value = withContext(Dispatchers.IO) {
             runCatching {
-                val database = AndroidEncryptedDatabase.open(appContext)
-                val repository = NotesRepository(database) { System.currentTimeMillis() }
-                repository.setOnChangeListener { AndroidWidgetRefresh.request(appContext) }
-                OpenedLocalDatabase(database = database, repository = repository)
+                AndroidNotesContainer.get(appContext) {
+                    AndroidWidgetRefresh.request(appContext)
+                }
             }.fold(
                 onSuccess = { LocalDatabaseState.Ready(it) },
                 onFailure = { LocalDatabaseState.Failed }
             )
         }
-    }
-
-    DisposableEffect(databaseState) {
-        val database = (databaseState as? LocalDatabaseState.Ready)?.value?.database
-        onDispose { database?.close() }
     }
 
     LaunchedEffect(databaseState) {
@@ -136,14 +128,9 @@ fun VibeSyncNavigationApp(startRoute: String? = null) {
 
 private sealed interface LocalDatabaseState {
     data object Loading : LocalDatabaseState
-    data class Ready(val value: OpenedLocalDatabase) : LocalDatabaseState
+    data class Ready(val value: AndroidNotesContainer.Store) : LocalDatabaseState
     data object Failed : LocalDatabaseState
 }
-
-private data class OpenedLocalDatabase(
-    val database: SqlDatabase,
-    val repository: NotesRepository
-)
 
 /** Public so Android instrumentation can exercise the real shell with an isolated repository. */
 @OptIn(ExperimentalMaterial3Api::class)

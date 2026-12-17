@@ -8,8 +8,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.vibesync.android.widgets.AndroidWidgetData
 import com.vibesync.android.widgets.ChecklistWidgetContent
 import com.vibesync.android.widgets.SingleNoteWidgetContent
+import com.vibesync.android.widgets.WidgetRepositoryAccess
 import com.vibesync.android.widgets.openNoteIntent
 import com.vibesync.shared.data.AndroidEncryptedDatabase
+import com.vibesync.shared.data.AndroidNotesContainer
 import com.vibesync.shared.data.ChecklistItem
 import com.vibesync.shared.data.NoteType
 import com.vibesync.shared.data.NotesRepository
@@ -17,6 +19,7 @@ import com.vibesync.shared.navigation.ShellRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,6 +110,41 @@ class AndroidWidgetsWorkflowTest {
     }
 
     @Test
+    fun widgetToggleUsesTheSameApplicationScopedDatabaseAndRepositoryAsTheApp() {
+        val appStore = AndroidNotesContainer.get(context)
+        val widgetStore = WidgetRepositoryAccess.store(context)
+
+        assertSame(appStore, widgetStore)
+        assertSame(appStore.database, widgetStore.database)
+        assertSame(appStore.repository, widgetStore.repository)
+        assertEquals(
+            context.getDatabasePath(AndroidNotesContainer.DATABASE_NAME).absolutePath,
+            appStore.databasePath
+        )
+
+        val note = appStore.repository.createNote(NoteType.CHECKLIST, "Shared widget handle")
+        try {
+            appStore.repository.upsertChecklistItem(
+                ChecklistItem("shared-widget-task", note.id, "Visible in app", false, 0, System.currentTimeMillis())
+            )
+
+            val widgetToggle = WidgetRepositoryAccess.withRepository(context) { widgetRepository ->
+                assertSame(appStore.repository, widgetRepository)
+                AndroidWidgetData.toggleChecklistItem(widgetRepository, note.id, "shared-widget-task")
+            }
+
+            assertTrue(widgetToggle)
+            assertTrue(
+                "The app-side repository must observe the widget toggle without reopening SQLCipher",
+                appStore.repository.listChecklistItems(note.id)
+                    .first { it.id == "shared-widget-task" }.isChecked
+            )
+        } finally {
+            appStore.repository.deleteNote(note.id)
+        }
+    }
+
+    @Test
     fun quickShortcutCreatesSelectedColoredNoteOrChecklistAndTargetsItsEditor() =
         withRepository { repository ->
             val note = AndroidWidgetData.createQuickNote(repository, NoteType.TEXT, "pink")
@@ -152,6 +190,7 @@ class AndroidWidgetsWorkflowTest {
                 PackageManager.GET_META_DATA
             )
             assertNotNull(receiver.metaData)
+            assertEquals(context.packageName, receiver.processName ?: context.packageName)
             assertTrue(
                 receiver.metaData?.getInt("android.appwidget.provider", 0) != 0
             )
@@ -164,6 +203,8 @@ class AndroidWidgetsWorkflowTest {
             PackageManager.GET_META_DATA
         )
         assertEquals("android.permission.BIND_REMOTEVIEWS", service.permission)
+        assertEquals(context.packageName, service.processName ?: context.packageName)
+        assertEquals(context.packageName, context.applicationInfo.processName)
 
         val permissions = manager.getPackageInfo(
             context.packageName,
