@@ -128,6 +128,7 @@ fun NoteEditorScreen(
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
     isPremium: Boolean = false,
+    entitlementResolved: Boolean = false,
     onPremiumUpgrade: () -> Unit = {}
 ) {
     val loadState by produceState<EditorLoadState>(EditorLoadState.Loading, repository, noteId) {
@@ -147,7 +148,7 @@ fun NoteEditorScreen(
         }
         is EditorLoadState.Ready -> ActiveNoteEditor(
             repository!!, state.note, state.items, state.reminders, selectedLanguage, onBack, onOpenNote,
-            isPremium, onPremiumUpgrade
+            isPremium, entitlementResolved, onPremiumUpgrade
         )
     }
 }
@@ -217,6 +218,7 @@ private fun ActiveNoteEditor(
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
     isPremium: Boolean,
+    entitlementResolved: Boolean,
     onPremiumUpgrade: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -232,10 +234,12 @@ private fun ActiveNoteEditor(
     var revisionJob by remember(note.id) { mutableStateOf<Job?>(null) }
     var revisionRows by remember(note.id) { mutableStateOf(emptyList<com.vibesync.shared.data.LocalRevision>()) }
     var showVersionHistory by remember(note.id) { mutableStateOf(false) }
-    LaunchedEffect(note.id, isPremium) {
-        val cutoff = if (isPremium) System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L else Long.MIN_VALUE
-        withContext(Dispatchers.IO) {
-            repository.pruneRevisions(note.id, cutoff, if (isPremium) 0 else 1)
+    LaunchedEffect(note.id, isPremium, entitlementResolved) {
+        if (entitlementResolved) {
+            val cutoff = if (isPremium) System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L else Long.MIN_VALUE
+            withContext(Dispatchers.IO) {
+                repository.pruneRevisions(note.id, cutoff, if (isPremium) 0 else 1)
+            }
         }
     }
     var title by remember(note.id) { mutableStateOf(note.title) }
@@ -326,8 +330,16 @@ private fun ActiveNoteEditor(
                 if (pending != previous) {
                     withContext(Dispatchers.IO) {
                         repository.saveRevision(note.id, encodeLocalRevision(previous))
-                        val cutoff = if (isPremium) System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L else Long.MIN_VALUE
-                        repository.pruneRevisions(note.id, cutoff, if (isPremium) 0 else 1)
+                        val cutoff = when {
+                            !entitlementResolved -> Long.MIN_VALUE
+                            isPremium -> System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
+                            else -> Long.MIN_VALUE
+                        }
+                        repository.pruneRevisions(
+                            note.id,
+                            cutoff,
+                            if (!entitlementResolved || isPremium) 0 else 1
+                        )
                     }
                     revisionBaseline = pending
                     revisionPending = null
@@ -345,8 +357,16 @@ private fun ActiveNoteEditor(
         if (pending != previous) {
             withContext(Dispatchers.IO) {
                 repository.saveRevision(note.id, encodeLocalRevision(previous))
-                val cutoff = if (isPremium) System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L else Long.MIN_VALUE
-                repository.pruneRevisions(note.id, cutoff, if (isPremium) 0 else 1)
+                val cutoff = when {
+                    !entitlementResolved -> Long.MIN_VALUE
+                    isPremium -> System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
+                    else -> Long.MIN_VALUE
+                }
+                repository.pruneRevisions(
+                    note.id,
+                    cutoff,
+                    if (!entitlementResolved || isPremium) 0 else 1
+                )
             }
             revisionBaseline = pending
             revisionPending = null
