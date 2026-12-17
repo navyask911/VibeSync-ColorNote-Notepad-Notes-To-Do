@@ -490,6 +490,7 @@ private fun ShellDestinationContent(
             database = vaultDatabase,
             vaultManager = vaultManager,
             isPremium = isPremium,
+            entitlementResolved = entitlementResolved,
             onPremiumUpgrade = onPremiumUpgrade,
             modifier = screenModifier
         )
