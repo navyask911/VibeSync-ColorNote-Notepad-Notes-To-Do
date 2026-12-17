@@ -1,6 +1,5 @@
 package com.vibesync.android.navigation
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,16 +10,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vibesync.shared.StickyNotePalette
 import com.vibesync.shared.data.LocalReminder
 import com.vibesync.shared.data.Note
@@ -51,13 +49,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-private data class CalendarDayData(
-    val dayStart: Long,
-    val notes: List<Note>,
-    val reminders: List<Pair<Note, LocalReminder>>
-)
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderCalendarScreen(
     modifier: Modifier,
@@ -113,8 +104,9 @@ fun ReminderCalendarScreen(
     val todayKey = dayKey(now)
     val daysOfWeek = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
+    Box(modifier.fillMaxSize()) {
     Column(
-        modifier.fillMaxSize().padding(12.dp),
+        Modifier.fillMaxSize().padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
@@ -165,6 +157,7 @@ fun ReminderCalendarScreen(
                                 )
                                 .clickable { selectedDay = timestamp }
                                 .testTag("calendar-day-$key")
+                                .then(if (selected) Modifier.testTag("calendar-day-selected") else Modifier)
                                 .padding(vertical = 3.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceBetween
@@ -222,17 +215,40 @@ fun ReminderCalendarScreen(
         val selectedNotes = notes.filter { it.createdAt >= start && it.createdAt < end }
         val selectedReminders = reminders.filter { it.second.triggerAt >= start && it.second.triggerAt < end }
         val label = SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(Date(start))
-        ModalBottomSheet(
-            onDismissRequest = { selectedDay = null },
-            modifier = Modifier.testTag("calendar-day-drawer")
+
+        // In-layout bottom drawer: it remains in the same Compose semantics tree as
+        // the calendar, so date selection and accessibility actions are deterministic.
+        Box(
+            Modifier.fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.32f))
+                .clickable { selectedDay = null }
+                .testTag("calendar-day-drawer-scrim")
+        )
+        Surface(
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(8.dp)
+                .heightIn(max = 360.dp)
+                .testTag("calendar-day-drawer"),
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 8.dp,
+            shadowElevation = 12.dp
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text(label, style = MaterialTheme.typography.titleLarge)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(label, style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f))
+                    TextButton(onClick = { selectedDay = null }) { Text("Close") }
+                }
                 Text("Notes and tasks", style = MaterialTheme.typography.titleSmall)
                 if (selectedNotes.isEmpty() && selectedReminders.isEmpty()) {
                     Text("Nothing scheduled or created on this date.", style = MaterialTheme.typography.bodyMedium)
                 }
-                LazyColumn(Modifier.height(240.dp)) {
+                LazyColumn(Modifier.heightIn(max = 180.dp)) {
                     items(selectedNotes, key = { "note-${it.id}" }) { note ->
                         TextButton(
                             onClick = { selectedDay = null; onOpenNote(note.id) },
@@ -268,9 +284,11 @@ fun ReminderCalendarScreen(
                     },
                     modifier = Modifier.fillMaxWidth().testTag("calendar-create-journal")
                 ) { Text("Write Daily Journal Note") }
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(12.dp))
             }
         }
+    }
+}
     }
 }
 

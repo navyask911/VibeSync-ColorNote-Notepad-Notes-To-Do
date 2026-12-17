@@ -436,6 +436,9 @@ class Phase3Step1WorkflowTest {
                     composeRule.onAllNodesWithTag("calendar-reminder-dot-$dayKey").fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithTag("calendar-day-$dayKey").performClick()
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithTag("calendar-day-selected").fetchSemanticsNodes().isNotEmpty()
+            }
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("calendar-create-journal").fetchSemanticsNodes().isNotEmpty()
             }
