@@ -1,9 +1,10 @@
 package com.vibesync.android
 
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import android.content.Context
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -45,7 +46,7 @@ private const val DAY_MS = 24L * 60L * 60L * 1000L
 @RunWith(AndroidJUnit4::class)
 class FeedWorkflowTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun searchSnippetsColorTagAndCombinedFiltersUseExistingFtsIndex() {
