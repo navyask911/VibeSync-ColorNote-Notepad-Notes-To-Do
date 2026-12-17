@@ -124,16 +124,18 @@ fun VibeSyncNavigationApp(
         mutableStateOf(monetizationPreferences.getString("font_family", "sans") ?: "sans")
     }
     var adsReady by remember { mutableStateOf(false) }
+    var entitlementResolved by remember { mutableStateOf(false) }
     var showPremiumUpgrade by rememberSaveable { mutableStateOf(false) }
     val monetizationScope = rememberCoroutineScope()
     val vaultManager = remember(appContext) { AndroidVaultManager(appContext) }
 
     LaunchedEffect(monetization) {
         monetization.start()
+        entitlementResolved = true
     }
-    LaunchedEffect(entitlement.tier, activity) {
+    LaunchedEffect(entitlement.tier, activity, entitlementResolved) {
         adsReady = false
-        if (entitlement.canShowFreeAds && activity != null) {
+        if (entitlementResolved && entitlement.canShowFreeAds && activity != null) {
             adsReady = monetization.prepareFreeAds(activity) {
                 subscriptionRepository.status.value.isPremium
             }
@@ -181,6 +183,7 @@ fun VibeSyncNavigationApp(
         appLocked = appLocked,
         onAppUnlocked = onAppUnlocked,
         isPremium = entitlement.isPremium,
+        entitlementResolved = entitlementResolved,
         adsReady = adsReady && !entitlement.isPremium,
         subscriptionRepository = subscriptionRepository,
         onPremiumUpgrade = { showPremiumUpgrade = true },
@@ -233,6 +236,7 @@ fun VibeSyncNavigationShell(
     appLocked: Boolean = false,
     onAppUnlocked: () -> Unit = {},
     isPremium: Boolean = false,
+    entitlementResolved: Boolean = false,
     adsReady: Boolean = false,
     subscriptionRepository: SubscriptionRepository? = null,
     onPremiumUpgrade: () -> Unit = {},
@@ -366,6 +370,7 @@ fun VibeSyncNavigationShell(
                                         onOpenNote = { id -> navigation = navigation.openNote(id) },
                                         onBackFromNote = { navigation = navigation.back() },
                                         isPremium = isPremium,
+                                        entitlementResolved = entitlementResolved,
                                         adsReady = adsReady,
                                         subscriptionRepository = subscriptionRepository,
                                         onPremiumUpgrade = onPremiumUpgrade,
@@ -406,6 +411,7 @@ private fun ShellDestinationContent(
     onOpenNote: (String) -> Unit,
     onBackFromNote: () -> Unit,
     isPremium: Boolean,
+    entitlementResolved: Boolean,
     adsReady: Boolean,
     subscriptionRepository: SubscriptionRepository?,
     onPremiumUpgrade: () -> Unit,
@@ -432,6 +438,7 @@ private fun ShellDestinationContent(
             onBack = onBackFromNote,
             onOpenNote = onOpenNote,
             isPremium = isPremium,
+            entitlementResolved = entitlementResolved,
             onPremiumUpgrade = onPremiumUpgrade
         )
         return
