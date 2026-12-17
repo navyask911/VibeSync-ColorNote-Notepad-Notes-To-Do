@@ -82,3 +82,11 @@ Security reports: admin@vibesyncro.com.
 - Independent format description and tested format-version notes: https://github.com/ladosha/obsidian_colornote_importer/blob/master/docs/FORMAT.md . This is a community reverse-engineered specification, not a ColorNote vendor specification; the app's own physical backup files still need device QA.
 
 Android SAF local-only picker reference: https://developer.android.com/guide/components/intents-common#Documents.
+
+
+
+## Phase 4 Step 2 Premium entitlement amendments
+
+Formatted PDF export is Premium-gated; TXT/Markdown export remains Free and all file generation remains local. Daily/Weekly WorkManager scheduling is Premium-gated; the worker stores only schedule metadata and a due marker. The user must re-enter the backup password in the app to create the encrypted archive. Neither password nor derived key is persisted. Manual encrypted backup/restore and ColorNote import remain Free.
+
+The Android INTERNET permission introduced in Phase 4 Step 2 is for Google Play Billing and Free-tier AdMob/UMP only. Backup, restore, import, export and note-content paths remain local-only and do not use those SDKs.
