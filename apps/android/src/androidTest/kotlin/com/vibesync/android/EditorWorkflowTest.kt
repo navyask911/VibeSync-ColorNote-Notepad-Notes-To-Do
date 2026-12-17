@@ -98,7 +98,7 @@ class EditorWorkflowTest {
             }
 
             composeRule.onNodeWithText("View").performClick()
-            assertTrue(composeRule.onNodeWithText("https://vibesyncro.com/help", substring = true).fetchSemanticsNodes().isNotEmpty())
+            composeRule.onNodeWithText("https://vibesyncro.com/help", substring = true).fetchSemanticsNode()
         } finally {
             composeRule.setContent {}
             Thread.sleep(350)
@@ -261,17 +261,11 @@ class EditorWorkflowTest {
 
 
     private fun assertTagExists(tag: String) {
-        assertTrue(
-            composeRule.onNodeWithTag(tag).fetchSemanticsNodes().isNotEmpty(),
-            "Expected semantics node with tag: $tag"
-        )
+        composeRule.onNodeWithTag(tag).fetchSemanticsNode()
     }
 
     private fun assertTextExists(text: String) {
-        assertTrue(
-            composeRule.onNodeWithText(text).fetchSemanticsNodes().isNotEmpty(),
-            "Expected semantics node with text: $text"
-        )
+        composeRule.onNodeWithText(text).fetchSemanticsNode()
     }
 
 }
