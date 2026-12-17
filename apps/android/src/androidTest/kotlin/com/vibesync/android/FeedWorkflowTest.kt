@@ -1,10 +1,7 @@
 package com.vibesync.android
 
 import android.content.Context
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assertDoesNotExist
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -171,7 +168,7 @@ class FeedWorkflowTest {
             composeRule.setContent {
                 ApplyVibeSyncTheme(VibeTheme.PRIVACY_CLARITY) {
                 NotesFeedContent(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier,
                     repository = repository,
                     status = NoteStatus.ACTIVE,
                     databaseLoading = false,
@@ -221,7 +218,7 @@ class FeedWorkflowTest {
             composeRule.setContent {
                 ApplyVibeSyncTheme(VibeTheme.PRIVACY_CLARITY) {
                     NotesFeedContent(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier,
                         repository = repository,
                         status = NoteStatus.ACTIVE,
                         databaseLoading = false,
