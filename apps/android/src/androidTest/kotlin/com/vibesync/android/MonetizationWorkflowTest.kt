@@ -134,13 +134,13 @@ class MonetizationWorkflowTest {
     @Test
     fun purchaseSignatureMustVerifyBeforePremiumIsGranted() {
         val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
-        val json = "{\"productId\":\"vibesync_premium_annual\",\"purchaseTime\":1800000000000}"
+        val json = "{\"productId\":\"vibesync_premium_annual\",\"purchaseTime\":1800000000000,\"purchaseState\":0,\"packageName\":\"com.vibesync.android\"}"
         val signer = Signature.getInstance("SHA1withRSA")
         signer.initSign(pair.private)
         signer.update(json.toByteArray(Charsets.UTF_8))
         val signature = Base64.encodeToString(signer.sign(), Base64.NO_WRAP)
         val publicKey = Base64.encodeToString(pair.public.encoded, Base64.NO_WRAP)
-        val verifier = GooglePlayPurchaseVerifier(publicKey)
+        val verifier = GooglePlayPurchaseVerifier(publicKey, context.packageName)
         val purchase = StorePurchase(
             productIds = listOf(PREMIUM_PRODUCT_ID),
             purchased = true,
