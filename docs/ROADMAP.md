@@ -1,6 +1,6 @@
 # VibeSync Roadmap
 
-**Status:** Phase 1 and Phase 2 (including Step 3) are merged. Phase 3 Step 1 Android local alarms, persistent reminder pins, and calendar/journal are in implementation on `phase3/step1-local-alarms`. This pass gates Android only; iOS remains preserved but unverified/manual-only and Desktop remains out of scope.
+**Status:** Phase 1, Phase 2, and Phase 3 Step 1 are merged. Phase 3 Step 2 Android home-screen widgets are in implementation on `phase3/step2-widgets`. This pass gates Android only; iOS remains preserved but unverified/manual-only and Desktop remains deferred.
 
 > **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF were not available in the accessible files for this task. The five phases below are an implementation sequence derived from the task brief. The “implementation notes” are newly authored guardrails, not quoted or claimed to be the PDF's original wording. Reconcile them with the source pack before treating them as a verbatim roadmap.
 
@@ -171,6 +171,22 @@ Phase 1 Step 2 implements the encrypted local SQLite/FTS5 database and auto-save
 - Replace the Android Calendar placeholder with a monthly grid, colored note/reminder date dots, a day drawer listing that day's notes/tasks, and a journal note whose stored creation date is the selected day.
 - Test presets/custom date-time, all recurrence modes (including the Chinese-lunisolar option), snooze options, injected scheduler permission states, pin/alarm action models, reboot recovery planning, schema-v3 reminder persistence, calendar dots/day drawer/journal timestamps, and manifest permissions/receivers.
 - Keep Backup & Vault, widgets, biometric lock, Vault, backups, and every Phase 4 feature out of this step. Keep the existing Android-only CI gate; iOS remains skipped/manual.
+
+
+### Phase 3 Step 2 — Android home-screen widgets
+
+**Status:** Implementation on `phase3/step2-widgets`; Android pull-request CI is the only automatic gate. iOS source is preserved and remains manual/skipped and unverified. Desktop widgets and Desktop persistence are deferred.
+
+- Provide a 1×1 Quick Sticky Shortcut. It creates a text note or checklist through the existing local repository entry point, with a selected color from the nine-color sticky palette, then opens the new note.
+- Provide a 2×2 Single-Note Sticky Widget for a user-selected active pinned note. Display its stored sticky color and open the same note route when tapped.
+- Provide 4×2 and 4×4 resizable/scrollable checklist widgets. Use Android's native collection widget API; each check/uncheck action must persist through the existing `NotesRepository` and schema-v3 SQLCipher database.
+- Use the existing Android SQLCipher database and shared repository directly. Widget preferences may hold widget configuration metadata only (widget ID, selected note ID, quick-create type, and color); do not cache note text or checklist items in preferences or create a parallel database.
+- Refresh widgets when note title/body/color/pinned/locked state, checklist items, or quick-create records change. Handle provider update, resize, reconfiguration, and deletion callbacks.
+- Mask a locked note as `Locked Note`; do not pass its title, body, or checklist rows into the widget display model. This remains display-only masking and must not add Vault/biometric authentication.
+- Test pinned-note data/color binding, checklist item binding and check/uncheck persistence through DB reopen, quick-create routing, locked-note masking, widget refresh notification, manifest/provider/service registration, and the absence of Android `INTERNET` permission.
+- Keep the app's Android-only automatic CI gate unchanged. iOS stays manual/skipped and unverified. No Desktop widget, widget-specific remote service, Phase 3 Step 3 Vault/biometric work, or Phase 4 feature is part of this step.
+- Manually verify add/configure/remove/re-add, 1×1/2×2/4×2/4×4 sizing, launcher scroll/toggles, app-process restart, locked-note masking, stale/deleted note behavior, and refresh after app edits on real Android launchers.
+
 
 ## Phase 4 — Monetization, localization, and ColorNote import
 

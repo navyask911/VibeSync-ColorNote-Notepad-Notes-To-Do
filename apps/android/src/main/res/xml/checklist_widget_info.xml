@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.vibesync.android.widgets.WidgetConfigurationActivity"
+    android:description="@string/app_name"
+    android:initialLayout="@layout/widget_checklist"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="210dp"
+    android:minResizeHeight="100dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:widgetFeatures="reconfigurable"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />
