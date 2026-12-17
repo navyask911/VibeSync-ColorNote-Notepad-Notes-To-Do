@@ -109,3 +109,10 @@ Publisher: **VibeSyncro Technologies Pvt Ltd**
 Website: [vibesyncro.com](https://vibesyncro.com)
 
 The email address is a launch placeholder and must be activated and monitored before public release.
+
+
+## 12. Local Vault and biometric privacy
+
+The Android master PIN, its salted PBKDF2 verifier envelope, app-lock settings, biometric challenge, and per-note Keystore bindings stay on the device. The app does not collect biometric templates or receive fingerprint/face images; Android controls biometric enrollment and recognition, and the app receives only the BiometricPrompt authentication result. Per-note key-binding metadata is stored inside the existing SQLCipher database. Note bodies remain protected by SQLCipher and are not copied to a cloud service or separately indexed outside the encrypted database.
+
+The Vault does not add an account, remote sync, telemetry, analytics, crash-reporting, advertising, or purchase service. A device without enrolled strong biometrics can use the master PIN. Device-level compromise or access to an already unlocked app session remains outside the protection that a local app lock can guarantee.

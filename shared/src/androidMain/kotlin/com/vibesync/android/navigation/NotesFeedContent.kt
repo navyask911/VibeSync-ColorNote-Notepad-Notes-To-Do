@@ -360,7 +360,7 @@ fun NotesFeedContent(
                     if (selectedIds.isNotEmpty()) {
                         selectedIds = if (item.note.id in selectedIds) selectedIds - item.note.id
                         else selectedIds + item.note.id
-                    } else if (!item.note.isLocked) {
+                    } else {
                         onOpenNote(item.note.id)
                     }
                 },
@@ -531,7 +531,14 @@ private fun FeedNoteCard(
                 if (selected) Text("✓", color = MaterialTheme.colorScheme.primary)
                 else if (note.isPinned) Text("Pinned", color = token?.foreground ?: MaterialTheme.colorScheme.onSurface)
             }
-            if (!locked) {
+            if (locked) {
+                Text(
+                    "Locked Note • Tap to Unlock",
+                    color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.testTag("feed-locked-shield-" + note.id)
+                )
+            } else {
                 Text(
                     if (note.type == NoteType.CHECKLIST) "Checklist" else "Text note",
                     color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,

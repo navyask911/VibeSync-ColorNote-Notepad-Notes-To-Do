@@ -116,7 +116,7 @@ These are release requirements, not claims of already-verified runtime behavior.
     └── workflows/
 ~~~
 
-The Android and iOS application shells and shared module contain Phase 1 scaffolding. Desktop is retained as a future option but is not an active build or test target. Feature workflows are implemented only as specified by the active roadmap step.
+The Android and iOS application shells and shared module contain the current local-first product foundations. Android Phase 3 Steps 1–2 are merged; Phase 3 Step 3 Vault authentication is being implemented on its dedicated Android-only branch. Desktop is retained as a future option but is not an active build or test target. Feature workflows are implemented only as specified by the active roadmap step.
 
 ## Roadmap
 

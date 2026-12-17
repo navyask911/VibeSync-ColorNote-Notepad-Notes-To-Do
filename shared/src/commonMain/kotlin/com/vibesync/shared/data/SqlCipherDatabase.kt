@@ -53,7 +53,7 @@ interface SqlDatabase : AutoCloseable {
 }
 
 object NotesSchema {
-    const val VERSION = 3
+    const val VERSION = 4
 
     fun migrate(database: SqlDatabase) {
         database.execute("PRAGMA foreign_keys = ON")
@@ -73,6 +73,23 @@ object NotesSchema {
         if (currentVersion == 2L) {
             database.transaction {
                 database.execute("ALTER TABLE notes ADD COLUMN body_format TEXT NOT NULL DEFAULT ''")
+                database.execute("PRAGMA user_version = 3")
+            }
+            currentVersion = 3L
+        }
+        if (currentVersion == 3L) {
+            database.transaction {
+                database.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS note_vault_keys (
+                        note_id TEXT PRIMARY KEY NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+                        key_alias TEXT NOT NULL,
+                        nonce BLOB NOT NULL,
+                        challenge_ciphertext BLOB NOT NULL,
+                        created_at INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
                 database.execute("PRAGMA user_version = $VERSION")
             }
             currentVersion = VERSION.toLong()
@@ -160,6 +177,17 @@ object NotesSchema {
                     note_id TEXT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
                     snapshot_cipher BLOB NOT NULL,
                     saved_at INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            database.execute(
+                """
+                CREATE TABLE IF NOT EXISTS note_vault_keys (
+                    note_id TEXT PRIMARY KEY NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+                    key_alias TEXT NOT NULL,
+                    nonce BLOB NOT NULL,
+                    challenge_ciphertext BLOB NOT NULL,
+                    created_at INTEGER NOT NULL
                 )
                 """.trimIndent()
             )

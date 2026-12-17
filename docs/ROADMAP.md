@@ -246,3 +246,22 @@ Phase 1 Step 2 implements the encrypted local SQLite/FTS5 database and auto-save
 - Free ads remain a single adaptive banner at the bottom of the main feed; no interstitials during editing or alarms.
 - Retention requirements remain 30-day Trash and 90-day Premium local version history.
 - Auto-save debounce remains 300 ms.
+
+
+## Phase 3 Step 3 — Android biometric app lock and individual note Vault
+
+Scope: Android only. The iOS implementation and validation remain manual/skipped for this pass; Desktop remains out of scope.
+
+Deliverables:
+- PBKDF2-HMAC-SHA256 master PIN verifier, protected by an Android Keystore AES-GCM wrapping key; support 4- and 6-digit setup, verification, change, wrong-PIN rejection, and local throttling.
+- AndroidX BiometricPrompt with a Keystore-bound CryptoObject for strong fingerprint/face sensors, plus PIN fallback when hardware/enrollment is unavailable.
+- Configurable app auto-lock on launch/resume with immediate, 1-minute, 5-minute, and 15-minute background thresholds.
+- Per-note Android Keystore AES-256 key aliases and SQLCipher-backed note-ID binding records; fail closed when rows, aliases, or GCM material are missing/malformed.
+- Guarded locked-note editor routing and persistent masking across feed list/grid, Search, Calendar, and existing widgets.
+- Additive schema-v4 migration from the schema-v3 SQLCipher database; retain the existing Android process-scoped database and repository owner.
+
+Storage/indexing rule: body_cipher already resides inside SQLCipher-encrypted database pages. Do not encrypt it a second time. Keep the FTS5 projection inside SQLCipher and mask locked-note results at presentation. The per-note AES key binds the note ID and is verified before the authenticated editor route; it does not replace SQLCipher or create a parallel body format.
+
+Validation: Android instrumentation covers PIN lifecycle, invalid PIN handling, timeout policy, biometric-unavailable fallback, per-note Keystore bindings and tamper/missing-material rejection, legacy locked-note provisioning, and locked-state presentation/routing. A real fingerprint/face prompt, hardware-backed Keystore security level, device lifecycle/timeout behavior, widgets on OEM launchers, and biometric-enrollment invalidation still require physical-device QA. Do not mark those device checks as passed based only on emulator CI.
+
+Out of scope: iOS changes or gating, Desktop, Phase 4 backups/ads/purchases, accounts/cloud sync, telemetry/analytics/crash SDKs, and INTERNET permission. Open a PR to main and stop without merging until owner approval.
