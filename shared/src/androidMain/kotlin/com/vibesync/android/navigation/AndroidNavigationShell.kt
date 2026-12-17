@@ -239,6 +239,12 @@ fun VibeSyncNavigationShell(
     isPremium: Boolean = false,
     entitlementResolved: Boolean = false,
     adsReady: Boolean = false,
+    feedBannerContent: @Composable () -> Unit = {
+        com.vibesync.android.monetization.AdMobFeedBanner(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
+                .testTag("feed-ad-banner")
+        )
+    },
     subscriptionRepository: SubscriptionRepository? = null,
     onPremiumUpgrade: () -> Unit = {},
     onRestorePurchases: () -> Unit = {},
@@ -373,6 +379,7 @@ fun VibeSyncNavigationShell(
                                         isPremium = isPremium,
                                         entitlementResolved = entitlementResolved,
                                         adsReady = adsReady,
+                                        feedBannerContent = feedBannerContent,
                                         subscriptionRepository = subscriptionRepository,
                                         onPremiumUpgrade = onPremiumUpgrade,
                                         onRestorePurchases = onRestorePurchases,
@@ -414,6 +421,7 @@ private fun ShellDestinationContent(
     isPremium: Boolean,
     entitlementResolved: Boolean,
     adsReady: Boolean,
+    feedBannerContent: @Composable () -> Unit,
     subscriptionRepository: SubscriptionRepository?,
     onPremiumUpgrade: () -> Unit,
     onRestorePurchases: () -> Unit,
@@ -460,7 +468,8 @@ private fun ShellDestinationContent(
             databaseFailed = databaseFailed,
             selectedLanguage = selectedLanguage,
             onOpenNote = onOpenNote,
-            adsReady = adsReady && route.destination == ShellDestination.NOTES_FEED
+            adsReady = adsReady && route.destination == ShellDestination.NOTES_FEED,
+            feedBannerContent = feedBannerContent
         )
         ShellDestination.SETTINGS -> SettingsScreen(
             modifier = screenModifier,
@@ -507,7 +516,8 @@ private fun NotesFeedScreen(
     databaseFailed: Boolean,
     selectedLanguage: String,
     onOpenNote: (String) -> Unit,
-    adsReady: Boolean = false
+    adsReady: Boolean = false,
+    feedBannerContent: @Composable () -> Unit
 ) {
     NotesFeedContent(
         modifier = modifier,
@@ -517,7 +527,8 @@ private fun NotesFeedScreen(
         databaseFailed = databaseFailed,
         selectedLanguage = selectedLanguage,
         onOpenNote = onOpenNote,
-        adsReady = adsReady
+        adsReady = adsReady,
+        feedBannerContent = feedBannerContent
     )
 }
 
