@@ -706,6 +706,7 @@ private fun GuardedNoteEditor(
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
     isPremium: Boolean,
+    entitlementResolved: Boolean,
     onPremiumUpgrade: () -> Unit
 ) {
     // In the production shell, read only the is_locked metadata column before authentication.
@@ -785,6 +786,7 @@ private fun GuardedNoteEditor(
                     onBack = onBack,
                     onOpenNote = onOpenNote,
                     isPremium = isPremium,
+                    entitlementResolved = entitlementResolved,
                     onPremiumUpgrade = onPremiumUpgrade
                 )
             }
@@ -796,6 +798,7 @@ private fun GuardedNoteEditor(
             onBack = onBack,
             onOpenNote = onOpenNote,
             isPremium = isPremium,
+            entitlementResolved = entitlementResolved,
             onPremiumUpgrade = onPremiumUpgrade
         )
     }
