@@ -154,3 +154,11 @@ VibeSync is proprietary software owned by **VibeSyncro Technologies Pvt Ltd**. A
 ## Source-of-truth note
 
 The roadmap Markdown pack and the “updated with ads and pro 299” PDF referenced for this task were not available in the files accessible during this documentation pass. This bootstrap follows the requirements supplied in the task brief. The exact PDF Sections A–D, page-7 comparison rows, and original phase prompt tips must be reconciled when those source files are supplied; see the verification notes in [Product](docs/PRODUCT.md) and [Roadmap](docs/ROADMAP.md).
+
+
+
+## Phase 4 Step 2 — Android monetization implementation status
+
+The current Android implementation branch is `phase4/step2-ads-premium`. It adds Google Play Billing for `vibesync_premium_annual` (₹299/year India reference), Free-only AdMob with UMP consent and NPA banner requests, protected local entitlement caching, the Premium upgrade/restore screen, and Premium feature gates. Android is the only automatic CI gate for this step. iOS source remains unchanged, manual/skipped and unverified; Desktop remains out of scope.
+
+The only app-manifest permission added explicitly for monetization is INTERNET. The manifest also declares Google advertising-ID and Play Billing permissions. There are no location permissions for ads. Note content and search/checklist data remain local and are not supplied to Billing, UMP or AdMob.
