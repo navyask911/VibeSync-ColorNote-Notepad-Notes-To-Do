@@ -47,6 +47,34 @@ data class NoteTag(val tagId: String, val name: String)
 data class LocalRevision(val revisionId: String, val noteId: String, val snapshot: ByteArray, val savedAt: Long)
 data class SearchHit(val noteId: String, val snippet: String)
 
+data class FeedQuery(
+    val status: NoteStatus = NoteStatus.ACTIVE,
+    val searchText: String = "",
+    val colorId: String? = null,
+    val tagId: String? = null,
+    val sortOrder: NoteSortOrder = NoteSortOrder.MODIFIED_DATE
+)
+
+data class FeedNote(
+    val note: Note,
+    val snippet: String?,
+    val tagNames: List<String>,
+    val checklistChecked: Int,
+    val checklistTotal: Int,
+    val nextReminderAt: Long?,
+    val trashDaysRemaining: Int?
+)
+
+data class FeedSnapshot(
+    val pinned: List<FeedNote> = emptyList(),
+    val standard: List<FeedNote> = emptyList()
+) {
+    val all: List<FeedNote> get() = pinned + standard
+}
+
+data class FeedColorCount(val colorId: String, val count: Int)
+data class FeedTagCount(val tag: NoteTag, val count: Int)
+
 data class EditorSnapshot(
     val noteId: String,
     val type: NoteType,
@@ -73,6 +101,177 @@ class NotesRepository(
 
     fun observeNotes(status: NoteStatus = NoteStatus.ACTIVE): Flow<List<Note>> =
         invalidations.map { listNotes(status) }
+
+    fun observeFeed(query: FeedQuery): Flow<FeedSnapshot> =
+        invalidations.map { listFeed(query) }
+
+    fun observeColorCounts(status: NoteStatus = NoteStatus.ACTIVE): Flow<List<FeedColorCount>> =
+        invalidations.map { listColorCounts(status) }
+
+    fun observeTagCounts(status: NoteStatus = NoteStatus.ACTIVE): Flow<List<FeedTagCount>> =
+        invalidations.map { listTagCounts(status) }
+
+    /**
+     * Lists one status partition, optionally intersected with the existing FTS5 MATCH
+     * projection, color, and tag constraints. Pinned notes are always ordered first.
+     */
+    fun listFeed(query: FeedQuery): FeedSnapshot {
+        val clauses = mutableListOf("n.status = ?")
+        val arguments = mutableListOf<SqlValue>(query.status.name.sql())
+        query.colorId?.let {
+            clauses += "n.color_id = ?"
+            arguments += it.lowercase().sql()
+        }
+        query.tagId?.let {
+            clauses += "EXISTS (SELECT 1 FROM note_tags filter_nt WHERE filter_nt.note_id = n.id AND filter_nt.tag_id = ?)"
+            arguments += it.sql()
+        }
+        val matchExpression = ftsMatchExpression(query.searchText)
+        if (matchExpression != null) {
+            clauses += "notes_fts MATCH ?"
+            arguments += matchExpression.sql()
+        }
+
+        val searchJoin = if (matchExpression != null) {
+            "JOIN notes_fts ON notes_fts.note_id = n.id"
+        } else ""
+        val snippetColumns = if (matchExpression != null) {
+            """
+            snippet(notes_fts, 1, '<mark>', '</mark>', '…', 12) AS title_snippet,
+            snippet(notes_fts, 2, '<mark>', '</mark>', '…', 12) AS body_snippet,
+            snippet(notes_fts, 3, '<mark>', '</mark>', '…', 12) AS checklist_snippet
+            """.trimIndent()
+        } else {
+            "NULL AS title_snippet, NULL AS body_snippet, NULL AS checklist_snippet"
+        }
+        val orderBy = when (query.sortOrder) {
+            NoteSortOrder.COLOR -> "n.color_id COLLATE NOCASE ASC, n.updated_at DESC"
+            NoteSortOrder.MODIFIED_DATE -> "n.updated_at DESC"
+            NoteSortOrder.CREATED_DATE -> "n.created_at DESC"
+            NoteSortOrder.ALPHABETICAL -> "n.title COLLATE NOCASE ASC, n.updated_at DESC"
+            NoteSortOrder.NEXT_REMINDER ->
+                "(next_reminder_at IS NULL) ASC, next_reminder_at ASC, n.updated_at DESC"
+        }
+
+        val rows = database.query(
+            """
+            SELECT n.*,
+                (SELECT COUNT(*) FROM checklist_items ci WHERE ci.note_id = n.id) AS checklist_total,
+                (SELECT COALESCE(SUM(CASE WHEN ci.is_checked = 1 THEN 1 ELSE 0 END), 0)
+                    FROM checklist_items ci WHERE ci.note_id = n.id) AS checklist_checked,
+                (SELECT group_concat(t.name, '|') FROM tags t
+                    INNER JOIN note_tags nt ON nt.tag_id = t.tag_id WHERE nt.note_id = n.id) AS tag_names,
+                (SELECT MIN(rem.trigger_at) FROM reminders rem
+                    WHERE rem.note_id = n.id AND rem.is_active = 1) AS next_reminder_at,
+                $snippetColumns
+            FROM notes n
+            $searchJoin
+            WHERE ${clauses.joinToString(" AND ")}
+            ORDER BY n.is_pinned DESC, $orderBy
+            """.trimIndent(),
+            arguments
+        )
+
+        val nowMillis = now()
+        val mapped = rows.map { row ->
+            val note = toNote(row)
+            val snippets = listOf(
+                row.text("title_snippet"),
+                row.text("body_snippet"),
+                row.text("checklist_snippet")
+            )
+            val snippet = if (matchExpression == null || note.isLocked) null
+                else snippets.firstOrNull { it.contains("<mark>") } ?: snippets.firstOrNull { it.isNotBlank() }
+            val deletedAt = note.deletedAt
+            val daysRemaining = if (note.status == NoteStatus.TRASH && deletedAt != null) {
+                val remaining = (deletedAt + TRASH_RETENTION_MILLIS - nowMillis).coerceAtLeast(0L)
+                ((remaining + MILLIS_PER_DAY - 1L) / MILLIS_PER_DAY).toInt().coerceIn(0, 30)
+            } else null
+            FeedNote(
+                note = note,
+                snippet = snippet,
+                tagNames = row.text("tag_names").split('|').filter { it.isNotBlank() },
+                checklistChecked = row.long("checklist_checked").toInt(),
+                checklistTotal = row.long("checklist_total").toInt(),
+                nextReminderAt = row.nullableLong("next_reminder_at"),
+                trashDaysRemaining = daysRemaining
+            )
+        }
+        return FeedSnapshot(
+            pinned = mapped.filter { it.note.isPinned },
+            standard = mapped.filterNot { it.note.isPinned }
+        )
+    }
+
+    fun listColorCounts(status: NoteStatus = NoteStatus.ACTIVE): List<FeedColorCount> {
+        val counts = database.query(
+            "SELECT color_id, COUNT(*) AS item_count FROM notes WHERE status = ? GROUP BY color_id",
+            listOf(status.name.sql())
+        ).associate { it.text("color_id").lowercase() to it.long("item_count").toInt() }
+        return NOTE_COLOR_IDS.map { FeedColorCount(it, counts[it] ?: 0) }
+    }
+
+    fun listTagCounts(status: NoteStatus = NoteStatus.ACTIVE): List<FeedTagCount> =
+        database.query(
+            """
+            SELECT t.tag_id, t.name, COUNT(DISTINCT n.id) AS item_count
+            FROM tags t
+            INNER JOIN note_tags nt ON nt.tag_id = t.tag_id
+            INNER JOIN notes n ON n.id = nt.note_id
+            WHERE n.status = ?
+            GROUP BY t.tag_id, t.name
+            ORDER BY t.name COLLATE NOCASE
+            """.trimIndent(),
+            listOf(status.name.sql())
+        ).map {
+            FeedTagCount(NoteTag(it.text("tag_id"), it.text("name")), it.long("item_count").toInt())
+        }
+
+    fun bulkSetColor(noteIds: Collection<String>, colorId: String): Int {
+        require(colorId.lowercase() in NOTE_COLOR_IDS) { "Unknown note color: $colorId" }
+        return bulkUpdate(noteIds) { id ->
+            database.execute(
+                "UPDATE notes SET color_id = ?, updated_at = ? WHERE id = ?",
+                listOf(colorId.lowercase().sql(), now().number(), id.sql())
+            )
+        }
+    }
+
+    fun bulkPin(noteIds: Collection<String>): Int =
+        bulkUpdate(noteIds) { id ->
+            database.execute(
+                "UPDATE notes SET is_pinned = 1, updated_at = ? WHERE id = ?",
+                listOf(now().number(), id.sql())
+            )
+        }
+
+    fun bulkArchive(noteIds: Collection<String>): Int =
+        bulkSetStatus(noteIds, NoteStatus.ARCHIVED)
+
+    fun bulkMoveToTrash(noteIds: Collection<String>): Int =
+        bulkSetStatus(noteIds, NoteStatus.TRASH)
+
+    fun restoreFromTrash(noteId: String) = setStatus(noteId, NoteStatus.ACTIVE)
+
+    fun purgeExpiredTrash(atMillis: Long = now()): Int {
+        val cutoff = atMillis - TRASH_RETENTION_MILLIS
+        val ids = database.query(
+            "SELECT id FROM notes WHERE status = 'TRASH' AND deleted_at IS NOT NULL AND deleted_at <= ?",
+            listOf(cutoff.number())
+        ).map { it.text("id") }
+        if (ids.isEmpty()) return 0
+        database.transaction { ids.forEach(::deleteNoteInsideTransaction) }
+        invalidate()
+        return ids.size
+    }
+
+    fun emptyTrash(): Int {
+        val ids = database.query("SELECT id FROM notes WHERE status = 'TRASH'").map { it.text("id") }
+        if (ids.isEmpty()) return 0
+        database.transaction { ids.forEach(::deleteNoteInsideTransaction) }
+        invalidate()
+        return ids.size
+    }
 
     fun listNotes(status: NoteStatus? = null): List<Note> {
         val sql = if (status == null) {
@@ -130,13 +329,17 @@ class NotesRepository(
         val timestamp = now()
         database.transaction {
             database.execute(
-                "UPDATE notes SET status = ?, deleted_at = ?, updated_at = ? WHERE id = ?",
-                listOf(
-                    status.name.sql(),
-                    if (status == NoteStatus.TRASH) timestamp.number() else SqlValue.Null,
-                    timestamp.number(),
-                    noteId.sql()
-                )
+                """
+                UPDATE notes
+                SET status = ?,
+                    deleted_at = CASE
+                        WHEN ? = 'TRASH' THEN COALESCE(deleted_at, ?)
+                        ELSE NULL
+                    END,
+                    updated_at = ?
+                WHERE id = ?
+                """.trimIndent(),
+                listOf(status.name.sql(), status.name.sql(), timestamp.number(), timestamp.number(), noteId.sql())
             )
         }
         invalidate()
@@ -144,10 +347,7 @@ class NotesRepository(
 
     /** Soft deletion is represented by status=TRASH. This method permanently deletes and cascades. */
     fun deleteNote(noteId: String) {
-        database.transaction {
-            database.execute("DELETE FROM notes_fts WHERE note_id = ?", listOf(noteId.sql()))
-            database.execute("DELETE FROM notes WHERE id = ?", listOf(noteId.sql()))
-        }
+        database.transaction { deleteNoteInsideTransaction(noteId) }
         invalidate()
     }
 
@@ -373,6 +573,56 @@ class NotesRepository(
         }
     }
 
+    private fun bulkSetStatus(noteIds: Collection<String>, status: NoteStatus): Int {
+        val uniqueIds = noteIds.distinct().filter { it.isNotBlank() }
+        if (uniqueIds.isEmpty()) return 0
+        val timestamp = now()
+        database.transaction {
+            uniqueIds.forEach { id ->
+                database.execute(
+                    """
+                    UPDATE notes
+                    SET status = ?,
+                        deleted_at = CASE
+                            WHEN ? = 'TRASH' THEN COALESCE(deleted_at, ?)
+                            ELSE NULL
+                        END,
+                        updated_at = ?
+                    WHERE id = ?
+                    """.trimIndent(),
+                    listOf(
+                        status.name.sql(), status.name.sql(), timestamp.number(),
+                        timestamp.number(), id.sql()
+                    )
+                )
+            }
+        }
+        invalidate()
+        return uniqueIds.size
+    }
+
+    private fun bulkUpdate(noteIds: Collection<String>, update: (String) -> Unit): Int {
+        val uniqueIds = noteIds.distinct().filter { it.isNotBlank() }
+        if (uniqueIds.isEmpty()) return 0
+        database.transaction { uniqueIds.forEach(update) }
+        invalidate()
+        return uniqueIds.size
+    }
+
+    private fun deleteNoteInsideTransaction(noteId: String) {
+        database.execute("DELETE FROM notes_fts WHERE note_id = ?", listOf(noteId.sql()))
+        database.execute("DELETE FROM notes WHERE id = ?", listOf(noteId.sql()))
+    }
+
+    private fun ftsMatchExpression(input: String): String? {
+        val terms = input.trim().split(Regex("\\s+"))
+            .filter { term -> term.any { it.isLetterOrDigit() } }
+        if (terms.isEmpty()) return null
+        return terms.joinToString(" AND ") { term ->
+            "\"" + term.replace("\"", "\"\"") + "\""
+        }
+    }
+
     private fun saveNoteInsideTransaction(note: Note) {
         database.execute(
             """
@@ -444,6 +694,12 @@ class NotesRepository(
 
     private fun invalidate() { invalidations.value += 1L }
 }
+
+private const val MILLIS_PER_DAY = 24L * 60L * 60L * 1000L
+private const val TRASH_RETENTION_MILLIS = 30L * MILLIS_PER_DAY
+private val NOTE_COLOR_IDS = listOf(
+    "yellow", "orange", "red", "pink", "purple", "blue", "teal", "green", "gray"
+)
 
 private fun newUuid(): String {
     val bytes = Random.Default.nextBytes(16)

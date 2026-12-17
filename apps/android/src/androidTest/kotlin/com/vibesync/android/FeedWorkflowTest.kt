@@ -1,0 +1,317 @@
+package com.vibesync.android
+
+import android.content.Context
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.longClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.vibesync.android.navigation.NotesFeedContent
+import com.vibesync.android.navigation.VibeSyncNavigationShell
+import com.vibesync.shared.ApplyVibeSyncTheme
+import com.vibesync.shared.LanguageCatalog
+import com.vibesync.shared.VibeTheme
+import com.vibesync.shared.data.AndroidEncryptedDatabase
+import com.vibesync.shared.data.ChecklistItem
+import com.vibesync.shared.data.FeedQuery
+import com.vibesync.shared.data.FeedViewMode
+import com.vibesync.shared.data.LocalReminder
+import com.vibesync.shared.data.NoteSortOrder
+import com.vibesync.shared.data.NoteStatus
+import com.vibesync.shared.data.NoteType
+import com.vibesync.shared.data.NotesRepository
+import com.vibesync.shared.data.ReminderType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.util.UUID
+
+private const val DAY_MS = 24L * 60L * 60L * 1000L
+
+@RunWith(AndroidJUnit4::class)
+class FeedWorkflowTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun searchSnippetsColorTagAndCombinedFiltersUseExistingFtsIndex() {
+        withRepository { repository, _ ->
+            val work = repository.upsertTag("Work")
+            val home = repository.upsertTag("Home")
+            val first = repository.createNote(title = "Quarterly review", body = "cobalt roadmap and planning", colorId = "blue")
+            val second = repository.createNote(title = "Garden review", body = "quarterly planting notes", colorId = "yellow")
+            val third = repository.createNote(title = "Monthly cobalt", body = "finance planning", colorId = "blue")
+            repository.addTagToNote(first.id, work.tagId)
+            repository.addTagToNote(second.id, home.tagId)
+            repository.addTagToNote(third.id, home.tagId)
+
+            val hits = repository.listFeed(FeedQuery(searchText = "quarterly cobalt"))
+            assertEquals(listOf(first.id), hits.all.map { it.note.id })
+            assertTrue(hits.all.single().snippet.orEmpty().contains("<mark>"))
+            assertEquals(2, repository.listFeed(FeedQuery(colorId = "blue")).all.size)
+            assertEquals(2, repository.listFeed(FeedQuery(tagId = home.tagId)).all.size)
+            assertEquals(9, repository.listColorCounts().size)
+            assertEquals(2, repository.listColorCounts().first { it.colorId == "blue" }.count)
+            assertEquals(2, repository.listTagCounts().first { it.tag.tagId == home.tagId }.count)
+
+            val combined = repository.listFeed(
+                FeedQuery(searchText = "quarterly cobalt", colorId = "blue", tagId = work.tagId)
+            )
+            assertEquals(listOf(first.id), combined.all.map { it.note.id })
+            assertTrue(combined.all.single().snippet.orEmpty().contains("<mark>"))
+            // The term occurs in the first note body and the third note title.
+            assertEquals(2, repository.listFeed(FeedQuery(searchText = "cobalt")).all.size)
+        }
+    }
+
+    @Test
+    fun viewModesSortOrdersAndPinnedGroupingAreDeterministic() {
+        withRepository { repository, clock ->
+            val zulu = repository.createNote(title = "Zulu", colorId = "yellow")
+            clock.value += 10
+            val alpha = repository.createNote(title = "Alpha", colorId = "blue")
+            clock.value += 10
+            val middle = repository.createNote(title = "Middle", colorId = "red")
+            repository.updateNote(middle.id) { it.copy(isPinned = true) }
+            repository.updateNote(zulu.id) { it.copy(body = "Modified most recently") }
+            repository.upsertReminder(LocalReminder("rem-alpha", alpha.id, 900L, ReminderType.PIN))
+            repository.upsertReminder(LocalReminder("rem-zulu", zulu.id, 500L, ReminderType.PIN))
+
+            val grouped = repository.listFeed(FeedQuery())
+            assertEquals(listOf(middle.id), grouped.pinned.map { it.note.id })
+            assertEquals(setOf(alpha.id, zulu.id), grouped.standard.map { it.note.id }.toSet())
+
+            val alphabetical = repository.listFeed(FeedQuery(sortOrder = NoteSortOrder.ALPHABETICAL))
+            assertEquals(listOf(middle.id, alpha.id, zulu.id), alphabetical.all.map { it.note.id })
+            val byModified = repository.listFeed(FeedQuery(sortOrder = NoteSortOrder.MODIFIED_DATE))
+            assertEquals(zulu.id, byModified.standard.first().note.id)
+            val byCreated = repository.listFeed(FeedQuery(sortOrder = NoteSortOrder.CREATED_DATE))
+            assertEquals(alpha.id, byCreated.standard.first().note.id)
+            val byColor = repository.listFeed(FeedQuery(sortOrder = NoteSortOrder.COLOR))
+            assertEquals("blue", byColor.standard.first().note.colorId)
+            val byReminder = repository.listFeed(FeedQuery(sortOrder = NoteSortOrder.NEXT_REMINDER))
+            assertEquals(zulu.id, byReminder.standard.first().note.id)
+
+            assertEquals(FeedViewMode.DETAILED_LIST, FeedViewMode.COMPACT_LIST.next())
+            assertEquals(FeedViewMode.STICKY_GRID, FeedViewMode.DETAILED_LIST.next())
+            assertEquals(FeedViewMode.COMPACT_LIST, FeedViewMode.STICKY_GRID.next())
+        }
+    }
+
+    @Test
+    fun bulkColorPinArchiveTrashAndThirtyDayRetentionRestoreAndPurgeWork() {
+        withRepository { repository, clock ->
+            val first = repository.createNote(title = "Bulk first")
+            val second = repository.createNote(title = "Bulk second")
+            val third = repository.createNote(title = "Bulk third")
+
+            assertEquals(2, repository.bulkSetColor(listOf(first.id, second.id), "purple"))
+            assertEquals(2, repository.bulkPin(listOf(first.id, second.id)))
+            assertEquals("purple", repository.getNote(first.id)?.colorId)
+            assertTrue(repository.getNote(first.id)?.isPinned == true)
+
+            assertEquals(1, repository.bulkArchive(listOf(first.id)))
+            assertEquals(NoteStatus.ARCHIVED, repository.getNote(first.id)?.status)
+
+            assertEquals(1, repository.bulkMoveToTrash(listOf(second.id)))
+            val trashed = repository.getNote(second.id)
+            assertEquals(NoteStatus.TRASH, trashed?.status)
+            val deletedAt = trashed?.deletedAt ?: error("Trash timestamp was not persisted")
+            assertEquals(30, repository.listFeed(FeedQuery(status = NoteStatus.TRASH)).all.single().trashDaysRemaining)
+
+            clock.value = deletedAt + (29L * DAY_MS) + 1L
+            assertEquals(1, repository.listFeed(FeedQuery(status = NoteStatus.TRASH)).all.single().trashDaysRemaining)
+            assertEquals(0, repository.purgeExpiredTrash(deletedAt + (30L * DAY_MS) - 1L))
+
+            repository.restoreFromTrash(second.id)
+            assertEquals(NoteStatus.ACTIVE, repository.getNote(second.id)?.status)
+            assertNull(repository.getNote(second.id)?.deletedAt)
+
+            repository.bulkMoveToTrash(listOf(second.id, third.id))
+            assertEquals(2, repository.emptyTrash())
+            assertNull(repository.getNote(second.id))
+            assertNull(repository.getNote(third.id))
+            assertNotNull(repository.getNote(first.id))
+            assertEquals(0, repository.purgeExpiredTrash())
+        }
+    }
+
+    @Test
+    fun checklistCompletionAndLockedNotePresentationStayMaskedAcrossViewsAndSearch() {
+        withRepository { repository, _ ->
+            val locked = repository.createNote(
+                title = "Private title must not appear",
+                body = "secretmasktoken confidential body",
+                colorId = "teal"
+            )
+            repository.updateNote(locked.id) { it.copy(isLocked = true) }
+            val visible = repository.createNote(title = "Visible search note", body = "needlehighlight appears in this snippet")
+            val complete = repository.createNote(type = NoteType.CHECKLIST, title = "Completed checklist")
+            repository.upsertChecklistItem(
+                ChecklistItem("complete-item", complete.id, "Finished task", true, 0L, 1_000L)
+            )
+            repository.updateNote(complete.id) { it.copy(isComplete = true) }
+
+            composeRule.setContent {
+                ApplyVibeSyncTheme(VibeTheme.PRIVACY_CLARITY) {
+                NotesFeedContent(
+                    modifier = Modifier.fillMaxSize(),
+                    repository = repository,
+                    status = NoteStatus.ACTIVE,
+                    databaseLoading = false,
+                    databaseFailed = false,
+                    selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                    onOpenNote = {}
+                )
+                }
+            }
+
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("feed-title-" + locked.id).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Locked Note").assertExists()
+            composeRule.onNodeWithText("Private title must not appear").assertDoesNotExist()
+            composeRule.onNodeWithTag("feed-title-strikethrough-" + complete.id).assertExists()
+            composeRule.onNodeWithTag("feed-progress-" + complete.id).assertExists()
+
+            // Search previews remain visible and highlighted even in Compact List.
+            composeRule.onNodeWithTag("feed-search").performTextInput("needlehighlight")
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithText("needlehighlight", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("needlehighlight", substring = true).assertExists()
+            composeRule.onNodeWithTag("feed-search").performTextClearance()
+
+            composeRule.onNodeWithTag("view-switcher").performClick()
+            composeRule.onNodeWithTag("feed-title-" + locked.id).assertExists()
+            composeRule.onNodeWithText("Private title must not appear").assertDoesNotExist()
+
+            composeRule.onNodeWithTag("view-switcher").performClick()
+            composeRule.onNodeWithTag("feed-sticky-grid").assertExists()
+            composeRule.onNodeWithText("Locked Note").assertExists()
+            composeRule.onNodeWithText("secretmasktoken", substring = true).assertDoesNotExist()
+
+            composeRule.onNodeWithTag("feed-search").performTextInput("secretmasktoken")
+            composeRule.onNodeWithText("Locked Note").assertExists()
+            composeRule.onNodeWithText("secretmasktoken", substring = true).assertDoesNotExist()
+            composeRule.onNodeWithText("Private title must not appear").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun longPressEntersBatchModeAndBulkPinUpdatesTheCard() {
+        withRepository { repository, _ ->
+            val note = repository.createNote(title = "Select me")
+            composeRule.setContent {
+                ApplyVibeSyncTheme(VibeTheme.PRIVACY_CLARITY) {
+                    NotesFeedContent(
+                        modifier = Modifier.fillMaxSize(),
+                        repository = repository,
+                        status = NoteStatus.ACTIVE,
+                        databaseLoading = false,
+                        databaseFailed = false,
+                        selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                        onOpenNote = {}
+                    )
+                }
+            }
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("feed-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("feed-note-" + note.id).performTouchInput { longClick() }
+            composeRule.onNodeWithText("Bulk Change Color").performScrollTo().performClick()
+            composeRule.onNodeWithText("Pink").performClick()
+            composeRule.waitUntil(5_000) { repository.getNote(note.id)?.colorId == "pink" }
+            composeRule.onNodeWithTag("feed-note-" + note.id).performTouchInput { longClick() }
+            composeRule.onNodeWithTag("bulk-pin").performScrollTo().performClick()
+            composeRule.waitUntil(5_000) { repository.getNote(note.id)?.isPinned == true }
+            assertTrue(repository.getNote(note.id)?.isPinned == true)
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithTag("pinned-header").fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+    }
+
+    @Test
+    fun archiveAndTrashDestinationsAreRepositoryBackedAndRequireEmptyConfirmation() {
+        withRepository { repository, _ ->
+            val archived = repository.createNote(title = "Archived here")
+            val restoreNote = repository.createNote(title = "Restore this")
+            val permanentlyDelete = repository.createNote(title = "Delete this")
+            repository.setStatus(archived.id, NoteStatus.ARCHIVED)
+            repository.setStatus(restoreNote.id, NoteStatus.TRASH)
+            repository.setStatus(permanentlyDelete.id, NoteStatus.TRASH)
+
+            composeRule.setContent {
+                VibeSyncNavigationShell(
+                    repository = repository,
+                    selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                    onThemeSelected = {},
+                    selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                    onLanguageSelected = {}
+                )
+            }
+
+            composeRule.onNodeWithTag("nav-tab-archive").performClick()
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("unarchive-" + archived.id).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Archived here").assertExists()
+            composeRule.onNodeWithTag("unarchive-" + archived.id).performClick()
+            composeRule.waitUntil(5_000) { repository.getNote(archived.id)?.status == NoteStatus.ACTIVE }
+            assertEquals(NoteStatus.ACTIVE, repository.getNote(archived.id)?.status)
+
+            composeRule.onNodeWithTag("nav-tab-trash").performClick()
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("restore-" + restoreNote.id).fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals(2, composeRule.onAllNodesWithText("30 days left").fetchSemanticsNodes().size)
+            composeRule.onNodeWithTag("restore-" + restoreNote.id).performClick()
+            composeRule.waitUntil(5_000) { repository.getNote(restoreNote.id)?.status == NoteStatus.ACTIVE }
+            assertEquals(NoteStatus.ACTIVE, repository.getNote(restoreNote.id)?.status)
+
+            composeRule.onNodeWithTag("empty-trash").performClick()
+            composeRule.onNodeWithText("Empty Trash?").assertExists()
+            assertNotNull(repository.getNote(permanentlyDelete.id))
+            composeRule.onNodeWithText("Cancel").performClick()
+            assertNotNull(repository.getNote(permanentlyDelete.id))
+
+            composeRule.onNodeWithTag("empty-trash").performClick()
+            composeRule.onNodeWithTag("confirm-empty-trash").performClick()
+            composeRule.waitUntil(5_000) { repository.getNote(permanentlyDelete.id) == null }
+            assertNull(repository.getNote(permanentlyDelete.id))
+        }
+    }
+
+    private data class MutableClock(var value: Long)
+
+    private inline fun withRepository(block: (NotesRepository, MutableClock) -> Unit) {
+        val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "feed-workflow-" + UUID.randomUUID() + ".db"
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val clock = MutableClock(1_000_000L)
+        try {
+            val repository = NotesRepository(database) { clock.value }
+            block(repository, clock)
+        } finally {
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+}

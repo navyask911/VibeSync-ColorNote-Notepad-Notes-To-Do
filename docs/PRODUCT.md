@@ -3,7 +3,7 @@
 **Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
 **Publisher:** VibeSyncro Technologies Pvt Ltd  
 **Positioning:** Useful by design. Private by principle.  
-**Status:** Phase 2 Step 1 Android ruled text and smart checklist editors are under implementation on the feature branch. This pass is Android-only; iOS source remains present but is not gated or verified, and Desktop remains out of scope. Multi-layout feed/search and later-phase workflows remain deferred.
+**Status:** Phase 2 Step 1 Android ruled text and smart checklist editors are merged. Phase 2 Step 2 Android multi-layout feed, filters, and FTS5 search are under implementation on `phase2/step2-feed-search`. This pass is Android-only; iOS source remains present but is not gated or verified, and Desktop remains out of scope.
 
 > **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF referenced in the task were not available in the accessible files. This document organizes the requirements in the task brief into Sections A–D. It is not a verbatim transcription of the PDF's original Sections A–D, and the Free/Premium matrix must be reconciled against PDF page 7 before store listing or implementation sign-off.
 

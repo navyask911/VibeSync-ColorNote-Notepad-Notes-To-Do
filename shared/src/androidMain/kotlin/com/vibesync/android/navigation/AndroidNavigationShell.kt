@@ -283,9 +283,16 @@ private fun ShellDestinationContent(
     }
 
     when (route.destination) {
-        ShellDestination.NOTES_FEED -> NotesFeedScreen(
+        ShellDestination.NOTES_FEED,
+        ShellDestination.ARCHIVE,
+        ShellDestination.TRASH_BIN -> NotesFeedScreen(
             modifier = screenModifier,
             repository = repository,
+            status = when (route.destination) {
+                ShellDestination.ARCHIVE -> NoteStatus.ARCHIVED
+                ShellDestination.TRASH_BIN -> NoteStatus.TRASH
+                else -> NoteStatus.ACTIVE
+            },
             databaseLoading = databaseLoading,
             databaseFailed = databaseFailed,
             selectedLanguage = selectedLanguage,
@@ -299,8 +306,6 @@ private fun ShellDestinationContent(
             onLanguageSelected = onLanguageSelected
         )
         ShellDestination.CALENDAR,
-        ShellDestination.ARCHIVE,
-        ShellDestination.TRASH_BIN,
         ShellDestination.BACKUP_VAULT -> PlaceholderScreen(
             modifier = screenModifier,
             message = StringCatalog.text("navigation.placeholder", selectedLanguage)
@@ -312,133 +317,21 @@ private fun ShellDestinationContent(
 private fun NotesFeedScreen(
     modifier: Modifier,
     repository: NotesRepository?,
+    status: NoteStatus,
     databaseLoading: Boolean,
     databaseFailed: Boolean,
     selectedLanguage: String,
     onOpenNote: (String) -> Unit
 ) {
-    var notes by remember(repository) { mutableStateOf(emptyList<Note>()) }
-    val creationScope = rememberCoroutineScope()
-    LaunchedEffect(repository) {
-        repository?.observeNotes(NoteStatus.ACTIVE)
-            ?.flowOn(Dispatchers.IO)
-            ?.collect { notes = it }
-    }
-
-    Column(modifier) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                enabled = repository != null,
-                onClick = {
-                    val target = repository ?: return@Button
-                    creationScope.launch {
-                        val created = withContext(Dispatchers.IO) { target.createNote(type = NoteType.TEXT) }
-                        onOpenNote(created.id)
-                    }
-                },
-                modifier = Modifier.weight(1f).testTag("create-text-note")
-            ) { Text(StringCatalog.text("editor.newText", selectedLanguage)) }
-            OutlinedButton(
-                enabled = repository != null,
-                onClick = {
-                    val target = repository ?: return@OutlinedButton
-                    creationScope.launch {
-                        val created = withContext(Dispatchers.IO) { target.createNote(type = NoteType.CHECKLIST) }
-                        onOpenNote(created.id)
-                    }
-                },
-                modifier = Modifier.weight(1f).testTag("create-checklist-note")
-            ) { Text(StringCatalog.text("editor.newChecklist", selectedLanguage)) }
-        }
-        when {
-            databaseLoading -> Box(
-                Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    CircularProgressIndicator()
-                    Spacer(Modifier.height(12.dp))
-                    Text(StringCatalog.text("navigation.databaseLoading", selectedLanguage))
-                }
-            }
-            databaseFailed -> Text(
-                StringCatalog.text("navigation.databaseFailure", selectedLanguage),
-                modifier = Modifier.padding(24.dp),
-                color = MaterialTheme.colorScheme.error
-            )
-            repository == null || notes.isEmpty() -> EmptyNotesContent(selectedLanguage)
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize().testTag("notes-feed-list"),
-                state = rememberLazyListState(),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(notes, key = { it.id }) { note ->
-                    NoteFeedCard(note) { onOpenNote(note.id) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun EmptyNotesContent(language: String) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            StringCatalog.text("navigation.emptyNotes", language),
-            style = MaterialTheme.typography.bodyLarge
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StickyNotePalette.colors.forEach { token ->
-                Box(Modifier.size(18.dp).background(token.background, CircleShape))
-            }
-        }
-    }
-}
-
-@Composable
-private fun NoteFeedCard(note: Note, onClick: () -> Unit) {
-    val token = StickyNotePalette.colors.firstOrNull {
-        it.name.equals(note.colorId, ignoreCase = true)
-    }
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(
-            containerColor = token?.background ?: MaterialTheme.colorScheme.surface
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        ListItem(
-            headlineContent = {
-                Text(
-                    if (note.isLocked) "Locked note" else note.title.ifBlank { "Untitled note" },
-                    color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            },
-            supportingContent = {
-                Text(
-                    if (note.type.name == "CHECKLIST") "Checklist" else "Text note",
-                    color = token?.foreground ?: MaterialTheme.colorScheme.onSurface
-                )
-            },
-            trailingContent = {
-                if (note.isPinned) {
-                    Text("Pinned", color = token?.foreground ?: MaterialTheme.colorScheme.onSurface)
-                }
-            },
-            colors = ListItemDefaults.colors(
-                containerColor = token?.background ?: MaterialTheme.colorScheme.surface
-            )
-        )
-    }
+    NotesFeedContent(
+        modifier = modifier,
+        repository = repository,
+        status = status,
+        databaseLoading = databaseLoading,
+        databaseFailed = databaseFailed,
+        selectedLanguage = selectedLanguage,
+        onOpenNote = onOpenNote
+    )
 }
 
 @Composable
