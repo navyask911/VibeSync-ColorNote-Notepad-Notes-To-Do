@@ -115,6 +115,7 @@ dependencies {
 
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.work.runtime.ktx)
     androidTestImplementation(libs.sqlcipher.android)
     androidTestImplementation("androidx.compose.ui:ui-test-junit4-android:1.13.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest:1.13.0")

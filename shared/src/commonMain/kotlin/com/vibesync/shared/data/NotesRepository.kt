@@ -80,6 +80,10 @@ class NotesRepository(
         changeListener = listener
     }
 
+    /** Notify observers after an Android-only backup/import transaction performed on SqlDatabase. */
+    fun notifyExternalDatabaseMutation() = invalidate()
+
+
     fun observeNotes(status: NoteStatus = NoteStatus.ACTIVE): Flow<List<Note>> =
         invalidations.map { listNotes(status) }
 

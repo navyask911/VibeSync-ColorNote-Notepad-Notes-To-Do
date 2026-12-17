@@ -344,9 +344,11 @@ private fun ShellDestinationContent(
             repository = repository,
             onOpenNote = onOpenNote
         )
-        ShellDestination.BACKUP_VAULT -> PlaceholderScreen(
-            modifier = screenModifier,
-            message = StringCatalog.text("navigation.placeholder", selectedLanguage)
+        ShellDestination.BACKUP_VAULT -> BackupToolsScreen(
+            repository = repository,
+            database = vaultDatabase,
+            vaultManager = vaultManager,
+            modifier = screenModifier
         )
     }
 }
