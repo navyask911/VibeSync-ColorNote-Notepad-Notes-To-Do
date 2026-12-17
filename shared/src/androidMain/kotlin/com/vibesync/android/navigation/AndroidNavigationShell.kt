@@ -67,7 +67,6 @@ import androidx.compose.ui.unit.dp
 import com.vibesync.android.monetization.AndroidMonetizationRuntime
 import com.vibesync.android.monetization.PremiumFeatureAccess
 import com.vibesync.android.monetization.SubscriptionRepository
-import com.vibesync.shared.ApplyVibeSyncTheme
 import com.vibesync.shared.LanguageCatalog
 import com.vibesync.shared.StickyNotePalette
 import com.vibesync.shared.StringCatalog
@@ -275,20 +274,45 @@ fun VibeSyncNavigationShell(
     val currentDestination = navigation.current.destination
 
     val customPrimary = remember(customHexColor, isPremium) {
-        if (!PremiumFeatureAccess.canUseCustomHexThemes(isPremium) || !customHexColor.matches(Regex("^#[0-9A-Fa-f]{6}$"))) null
-        else runCatching { androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(customHexColor)) }.getOrNull()
+        if (!PremiumFeatureAccess.canUseCustomHexThemes(isPremium) ||
+            !customHexColor.matches(Regex("^#[0-9A-Fa-f]{6}$"))) null
+        else runCatching {
+            androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(customHexColor))
+        }.getOrNull()
     }
-    ApplyVibeSyncTheme(
-        theme = selectedTheme,
-        customPrimary = customPrimary,
-        fontScale = if (PremiumFeatureAccess.canUseTypographyControls(isPremium)) fontScale else 1f,
-        customFontFamily = if (PremiumFeatureAccess.canUseTypographyControls(isPremium)) when (fontFamilyChoice) {
+    val themedScheme = remember(selectedTheme, customPrimary) {
+        val base = ThemeCatalog.tokensFor(selectedTheme).colorScheme
+        customPrimary?.let { base.copy(primary = it, secondary = it) } ?: base
+    }
+    val themedTypography = remember(fontScale, fontFamilyChoice, isPremium) {
+        val base = MaterialTheme.typography
+        val premiumTypography = PremiumFeatureAccess.canUseTypographyControls(isPremium)
+        val scale = if (premiumTypography) fontScale.coerceIn(0.75f, 1.6f) else 1f
+        val family = if (!premiumTypography) null else when (fontFamilyChoice) {
             "serif" -> FontFamily.Serif
             "mono" -> FontFamily.Monospace
             "cursive" -> FontFamily.Cursive
             else -> FontFamily.SansSerif
-        } else null
-    ) {
+        }
+        base.copy(
+            displayLarge = base.displayLarge.copy(fontSize = base.displayLarge.fontSize * scale, fontFamily = family ?: base.displayLarge.fontFamily),
+            displayMedium = base.displayMedium.copy(fontSize = base.displayMedium.fontSize * scale, fontFamily = family ?: base.displayMedium.fontFamily),
+            displaySmall = base.displaySmall.copy(fontSize = base.displaySmall.fontSize * scale, fontFamily = family ?: base.displaySmall.fontFamily),
+            headlineLarge = base.headlineLarge.copy(fontSize = base.headlineLarge.fontSize * scale, fontFamily = family ?: base.headlineLarge.fontFamily),
+            headlineMedium = base.headlineMedium.copy(fontSize = base.headlineMedium.fontSize * scale, fontFamily = family ?: base.headlineMedium.fontFamily),
+            headlineSmall = base.headlineSmall.copy(fontSize = base.headlineSmall.fontSize * scale, fontFamily = family ?: base.headlineSmall.fontFamily),
+            titleLarge = base.titleLarge.copy(fontSize = base.titleLarge.fontSize * scale, fontFamily = family ?: base.titleLarge.fontFamily),
+            titleMedium = base.titleMedium.copy(fontSize = base.titleMedium.fontSize * scale, fontFamily = family ?: base.titleMedium.fontFamily),
+            titleSmall = base.titleSmall.copy(fontSize = base.titleSmall.fontSize * scale, fontFamily = family ?: base.titleSmall.fontFamily),
+            bodyLarge = base.bodyLarge.copy(fontSize = base.bodyLarge.fontSize * scale, fontFamily = family ?: base.bodyLarge.fontFamily),
+            bodyMedium = base.bodyMedium.copy(fontSize = base.bodyMedium.fontSize * scale, fontFamily = family ?: base.bodyMedium.fontFamily),
+            bodySmall = base.bodySmall.copy(fontSize = base.bodySmall.fontSize * scale, fontFamily = family ?: base.bodySmall.fontFamily),
+            labelLarge = base.labelLarge.copy(fontSize = base.labelLarge.fontSize * scale, fontFamily = family ?: base.labelLarge.fontFamily),
+            labelMedium = base.labelMedium.copy(fontSize = base.labelMedium.fontSize * scale, fontFamily = family ?: base.labelMedium.fontFamily),
+            labelSmall = base.labelSmall.copy(fontSize = base.labelSmall.fontSize * scale, fontFamily = family ?: base.labelSmall.fontFamily)
+        )
+    }
+    MaterialTheme(colorScheme = themedScheme, typography = themedTypography) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
