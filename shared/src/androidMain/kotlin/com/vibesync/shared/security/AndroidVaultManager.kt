@@ -312,6 +312,22 @@ class AndroidVaultManager(
         }
     }
 
+    /**
+     * Called only after a successful full-library Replace restore. SQLCipher cascades the
+     * old note_vault_keys rows, but an Android Keystore alias is external to that transaction.
+     * Clear every alias in this manager's namespace, including aliases whose note IDs happen
+     * to exist again in the restored archive. Restored notes are deliberately unlocked.
+     */
+    fun clearAllNoteKeysForReplaceRestore() {
+        val prefix = NOTE_KEY_ALIAS + "." + aliasNamespace + "."
+        val store = keyStore()
+        val aliases = store.aliases()
+        while (aliases.hasMoreElements()) {
+            val alias = aliases.nextElement()
+            if (alias.startsWith(prefix)) runCatching { store.deleteEntry(alias) }
+        }
+    }
+
     fun cleanupDeletedNoteKeys(repository: NotesRepository) {
         val existingIds = repository.listNotes().mapTo(mutableSetOf()) { it.id }
         val prefix = NOTE_KEY_ALIAS + "." + aliasNamespace + "."
