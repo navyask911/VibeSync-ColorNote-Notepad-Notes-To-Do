@@ -289,6 +289,7 @@ fun ReminderCalendarScreen(
         }
     }
 }
+}
 
 private fun dayKey(epochMillis: Long): String =
     SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(epochMillis))
