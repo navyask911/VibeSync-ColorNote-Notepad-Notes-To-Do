@@ -124,6 +124,7 @@ fun VibeSyncNavigationApp(
         mutableStateOf(monetizationPreferences.getString("font_family", "sans") ?: "sans")
     }
     var adsReady by remember { mutableStateOf(false) }
+    var consentResolved by remember { mutableStateOf(false) }
     var entitlementResolved by remember { mutableStateOf(false) }
     var showPremiumUpgrade by rememberSaveable { mutableStateOf(false) }
     val monetizationScope = rememberCoroutineScope()
@@ -135,10 +136,12 @@ fun VibeSyncNavigationApp(
     }
     LaunchedEffect(entitlement.tier, activity, entitlementResolved) {
         adsReady = false
+        consentResolved = false
         if (entitlementResolved && entitlement.canShowFreeAds && activity != null) {
             adsReady = monetization.prepareFreeAds(activity) {
                 subscriptionRepository.status.value.isPremium
             }
+            consentResolved = true
         }
     }
 
@@ -203,8 +206,8 @@ fun VibeSyncNavigationApp(
             fontFamilyChoice = it
             monetizationPreferences.edit().putString("font_family", it).apply()
         },
-        privacyOptionsRequired = entitlementResolved && entitlement.canShowFreeAds &&
-            monetization.privacyOptionsRequired(isPremium = false),
+        privacyOptionsRequired = entitlementResolved && consentResolved &&
+            entitlement.canShowFreeAds && monetization.privacyOptionsRequired(isPremium = false),
         onPrivacyOptions = {
             activity?.let { host -> monetization.showPrivacyOptions(host) {} }
         }
