@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -32,13 +33,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vibesync.shared.StickyNotePalette
+import com.vibesync.shared.data.ChecklistItem
 import com.vibesync.shared.data.LocalReminder
 import com.vibesync.shared.data.Note
 import com.vibesync.shared.data.NoteStatus
+import com.vibesync.shared.data.NoteType
 import com.vibesync.shared.data.NotesRepository
 import com.vibesync.shared.data.ReminderType
 import kotlinx.coroutines.Dispatchers
@@ -69,20 +73,26 @@ fun ReminderCalendarScreen(
     var monthMillis by rememberSaveable { mutableStateOf(initialMonth) }
     var notes by remember { mutableStateOf(emptyList<Note>()) }
     var reminders by remember { mutableStateOf(emptyList<Pair<Note, LocalReminder>>()) }
+    var checklistItems by remember { mutableStateOf(emptyMap<String, List<ChecklistItem>>()) }
     var selectedDay by remember { mutableStateOf<Long?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(repository, monthMillis) {
         if (repository != null) {
             val loaded = withContext(Dispatchers.IO) {
-                repository.listNotes().filter { it.status != NoteStatus.TRASH } to
-                    collectActiveLocalReminders(repository)
+                val visibleNotes = repository.listNotes().filter { it.status != NoteStatus.TRASH }
+                val tasksByNote = visibleNotes
+                    .filter { it.type == NoteType.CHECKLIST && !it.isLocked }
+                    .associate { note -> note.id to repository.listChecklistItems(note.id) }
+                Triple(visibleNotes, collectActiveLocalReminders(repository), tasksByNote)
             }
             notes = loaded.first
             reminders = loaded.second
+            checklistItems = loaded.third
         } else {
             notes = emptyList()
             reminders = emptyList()
+            checklistItems = emptyMap()
         }
     }
 
@@ -155,15 +165,15 @@ fun ReminderCalendarScreen(
                                     else Color.Transparent,
                                     MaterialTheme.shapes.small
                                 )
-                                .clickable { selectedDay = timestamp }
+                                .selectable(selected = selected, onClick = { selectedDay = timestamp }, role = Role.Button)
                                 .testTag("calendar-day-$key")
-                                .then(if (selected) Modifier.testTag("calendar-day-selected") else Modifier)
                                 .padding(vertical = 3.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
                                 dayNumber.toString(),
+                                modifier = if (selected) Modifier.testTag("calendar-day-selected") else Modifier,
                                 color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                 style = if (isToday) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium
                             )
@@ -250,12 +260,26 @@ fun ReminderCalendarScreen(
                 }
                 LazyColumn(Modifier.heightIn(max = 180.dp)) {
                     items(selectedNotes, key = { "note-${it.id}" }) { note ->
-                        TextButton(
-                            onClick = { selectedDay = null; onOpenNote(note.id) },
-                            modifier = Modifier.fillMaxWidth().testTag("calendar-note-${note.id}")
-                        ) {
-                            Text(if (note.isLocked) "Locked note" else note.title.ifBlank { "Untitled note" },
-                                modifier = Modifier.fillMaxWidth())
+                        Column(Modifier.fillMaxWidth()) {
+                            TextButton(
+                                onClick = { selectedDay = null; onOpenNote(note.id) },
+                                modifier = Modifier.fillMaxWidth().testTag("calendar-note-${note.id}")
+                            ) {
+                                Text(if (note.isLocked) "Locked note" else note.title.ifBlank { "Untitled note" },
+                                    modifier = Modifier.fillMaxWidth())
+                            }
+                            // Checklist contents are part of the selected day view, but
+                            // remain masked whenever the parent note is locked.
+                            if (note.type == NoteType.CHECKLIST && !note.isLocked) {
+                                checklistItems[note.id].orEmpty().forEach { task ->
+                                    Text(
+                                        text = "${if (task.isChecked) "✓" else "○"} ${task.content}",
+                                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                         }
                     }
                     items(selectedReminders, key = { "reminder-${it.second.id}" }) { pair ->

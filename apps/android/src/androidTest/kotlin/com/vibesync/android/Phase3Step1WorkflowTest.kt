@@ -37,6 +37,7 @@ import com.vibesync.android.navigation.VibeSyncNavigationShell
 import com.vibesync.shared.LanguageCatalog
 import com.vibesync.shared.VibeTheme
 import com.vibesync.shared.data.AndroidEncryptedDatabase
+import com.vibesync.shared.data.ChecklistItem
 import com.vibesync.shared.data.LocalReminder
 import com.vibesync.shared.data.Note
 import com.vibesync.shared.data.NoteStatus
@@ -510,6 +511,21 @@ class Phase3Step1WorkflowTest {
         val repository = NotesRepository(database) { System.currentTimeMillis() }
         try {
             val note = repository.createNote(title = "Calendar test note")
+            val checklist = repository.createNoteAt(
+                createdAt = note.createdAt,
+                type = NoteType.CHECKLIST,
+                title = "Calendar task list"
+            )
+            repository.upsertChecklistItem(
+                ChecklistItem(
+                    id = "calendar-test-task",
+                    noteId = checklist.id,
+                    content = "Calendar task for selected day",
+                    isChecked = false,
+                    sortOrder = 0,
+                    updatedAt = note.createdAt
+                )
+            )
             val dayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(note.createdAt))
             val dayStartForReminder = Calendar.getInstance().apply {
                 timeInMillis = note.createdAt
@@ -560,16 +576,35 @@ class Phase3Step1WorkflowTest {
                         useUnmergedTree = true
                     ).fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("calendar-day-$dayKey").performClick()
+            composeRule.onNodeWithTag("calendar-day-$dayKey", useUnmergedTree = true).performClick()
             composeRule.waitUntil(5_000) {
-                composeRule.onAllNodesWithTag("calendar-day-selected").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag(
+                    "calendar-day-selected",
+                    useUnmergedTree = true
+                ).fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.waitUntil(10_000) {
-                composeRule.onAllNodesWithTag("calendar-create-journal").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag(
+                    "calendar-day-drawer",
+                    useUnmergedTree = true
+                ).fetchSemanticsNodes().isNotEmpty() &&
+                    composeRule.onAllNodesWithTag(
+                        "calendar-create-journal",
+                        useUnmergedTree = true
+                    ).fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("calendar-note-${note.id}").fetchSemanticsNode()
+            composeRule.onNodeWithTag("calendar-note-${note.id}", useUnmergedTree = true).fetchSemanticsNode()
             composeRule.onNodeWithText("📌 Calendar test note").fetchSemanticsNode()
-            composeRule.onNodeWithTag("calendar-create-journal").performScrollTo().performClick()
+            composeRule.onNodeWithTag("calendar-note-${checklist.id}", useUnmergedTree = true).fetchSemanticsNode()
+            composeRule.onNodeWithText("Calendar task list").fetchSemanticsNode()
+            composeRule.onNodeWithText(
+                "○ Calendar task for selected day",
+                useUnmergedTree = true
+            ).fetchSemanticsNode()
+            composeRule.onNodeWithTag(
+                "calendar-create-journal",
+                useUnmergedTree = true
+            ).performClick()
             composeRule.waitUntil(10_000) {
                 repository.listNotes().any { it.title == "Daily Journal — $dayKey" }
             }
