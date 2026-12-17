@@ -288,8 +288,9 @@ fun VibeSyncNavigationShell(
         val base = ThemeCatalog.tokensFor(selectedTheme).colorScheme
         customPrimary?.let { base.copy(primary = it, secondary = it) } ?: base
     }
-    val themedTypography = remember(fontScale, fontFamilyChoice, isPremium) {
-        val base = MaterialTheme.typography
+    val baseTypography = MaterialTheme.typography
+    val themedTypography = remember(fontScale, fontFamilyChoice, isPremium, baseTypography) {
+        val base = baseTypography
         val premiumTypography = PremiumFeatureAccess.canUseTypographyControls(isPremium)
         val scale = if (premiumTypography) fontScale.coerceIn(0.75f, 1.6f) else 1f
         val family = if (!premiumTypography) null else when (fontFamilyChoice) {
