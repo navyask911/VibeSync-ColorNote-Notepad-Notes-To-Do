@@ -166,6 +166,10 @@ class FeedWorkflowTest {
                 ChecklistItem("complete-item", complete.id, "Finished task", true, 0L, 1_000L)
             )
             repository.updateNote(complete.id) { it.copy(isComplete = true) }
+            assertTrue(
+                "Completed checklist state must be persisted into the feed query",
+                repository.listFeed(FeedQuery()).all.single { it.note.id == complete.id }.note.isComplete
+            )
 
             composeRule.setContent {
                 ApplyVibeSyncTheme(VibeTheme.PRIVACY_CLARITY) {

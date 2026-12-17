@@ -497,19 +497,24 @@ private fun FeedNoteCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    title,
-                    modifier = Modifier.weight(1f)
-                        .testTag("feed-title-" + note.id)
-                        .then(
-                            if (!locked && note.isComplete) Modifier.testTag("feed-title-strikethrough-" + note.id)
-                            else Modifier
-                        ),
-                    color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleMedium.copy(textDecoration = headlineDecoration),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Box(
+                    modifier = Modifier.weight(1f).then(
+                        if (!locked && note.isComplete) {
+                            Modifier.testTag("feed-title-strikethrough-" + note.id)
+                        } else {
+                            Modifier
+                        }
+                    )
+                ) {
+                    Text(
+                        title,
+                        modifier = Modifier.testTag("feed-title-" + note.id),
+                        color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleMedium.copy(textDecoration = headlineDecoration),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 if (selected) Text("✓", color = MaterialTheme.colorScheme.primary)
                 else if (note.isPinned) Text("Pinned", color = token?.foreground ?: MaterialTheme.colorScheme.onSurface)
             }
