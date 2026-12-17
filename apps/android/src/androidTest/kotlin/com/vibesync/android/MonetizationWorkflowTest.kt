@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vibesync.android.monetization.AdsStartupGate
 import com.vibesync.android.monetization.AndroidKeystoreEntitlementStore
+import com.vibesync.android.monetization.nonPersonalizedAdRequestExtras
 import com.vibesync.android.monetization.BillingGateway
 import com.vibesync.android.monetization.EntitlementSnapshot
 import com.vibesync.android.monetization.EntitlementTier
@@ -178,6 +179,7 @@ class MonetizationWorkflowTest {
         assertTrue(freeGate.prepare())
         assertEquals(1, consentCalls)
         assertEquals(1, initCalls)
+        assertEquals("1", nonPersonalizedAdRequestExtras().getString("npa"))
 
         val upgradedDuringConsent = AdsStartupGate(
             isPremiumNow = { true },
@@ -246,6 +248,7 @@ class MonetizationWorkflowTest {
         )
         val permissions = packageInfo.requestedPermissions.orEmpty().toSet()
         assertTrue(permissions.contains("android.permission.INTERNET"))
+        assertTrue(permissions.contains("com.google.android.gms.permission.AD_ID"))
         assertFalse(permissions.contains("android.permission.ACCESS_COARSE_LOCATION"))
         assertFalse(permissions.contains("android.permission.ACCESS_FINE_LOCATION"))
     }
