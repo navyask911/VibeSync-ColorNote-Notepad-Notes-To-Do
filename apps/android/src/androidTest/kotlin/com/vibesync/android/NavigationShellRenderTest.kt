@@ -8,10 +8,17 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vibesync.android.navigation.VibeSyncNavigationShell
@@ -55,6 +62,62 @@ class NavigationShellRenderTest {
         ShellDestination.entries.forEach { destination ->
             composeRule.onNodeWithTag("nav-tab-${destination.routeSegment}").performClick()
             composeRule.onNodeWithTag("shell-screen-${destination.routeSegment}").fetchSemanticsNode()
+        }
+    }
+
+
+    @Test
+    fun freeBannerIsSingleAndOnlyOnHomeFeedNotSearchEditorOrCalendar() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "monetization-shell-" + UUID.randomUUID() + ".db"
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
+        try {
+            repository.createNote(title = "Monetization route note", body = "Local content only")
+            composeRule.setContent {
+                VibeSyncNavigationShell(
+                    repository = repository,
+                    selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                    onThemeSelected = {},
+                    selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                    onLanguageSelected = {},
+                    adsReady = true,
+                    feedBannerContent = {
+                        Box(
+                            Modifier.fillMaxWidth().height(36.dp)
+                                .testTag("test-free-home-feed-banner")
+                        )
+                    }
+                )
+            }
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                composeRule.onAllNodesWithTag("test-free-home-feed-banner")
+                    .fetchSemanticsNodes().size == 1
+            }
+            assertEquals(
+                1,
+                composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().size
+            )
+
+            composeRule.onNodeWithText("Monetization route note").performClick()
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                composeRule.onAllNodesWithTag("test-free-home-feed-banner")
+                    .fetchSemanticsNodes().isEmpty()
+            }
+            composeRule.onNodeWithTag("nav-tab-calendar").performClick()
+            composeRule.onNodeWithTag("test-free-home-feed-banner").assertDoesNotExist()
+            composeRule.onNodeWithTag("nav-tab-notes").performClick()
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                composeRule.onAllNodesWithTag("test-free-home-feed-banner")
+                    .fetchSemanticsNodes().size == 1
+            }
+
+            composeRule.onNodeWithText("Search notes").fetchSemanticsNode()
+        } finally {
+            composeRule.runOnUiThread { composeRule.activity.setContent { } }
+            composeRule.waitForIdle()
+            database.close()
+            context.deleteDatabase(databaseName)
         }
     }
 
