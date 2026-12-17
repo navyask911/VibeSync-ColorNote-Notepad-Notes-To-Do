@@ -35,7 +35,7 @@ fun PremiumUpgradeDialog(
     val entitlement by repository.status.collectAsState()
     val product by repository.product.collectAsState()
     val message by repository.message.collectAsState()
-    val displayedPrice = product?.let { "\${it.formattedPrice} / \${if (it.billingPeriod == "P1Y") "year" else it.billingPeriod}" }
+    val displayedPrice = product?.let { "${it.formattedPrice} / ${if (it.billingPeriod == "P1Y") "year" else it.billingPeriod}" }
         ?: "Price supplied by Google Play when the annual plan is available"
 
     AlertDialog(
