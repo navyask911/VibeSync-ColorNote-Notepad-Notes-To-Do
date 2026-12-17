@@ -306,6 +306,9 @@ fun BackupToolsScreen(
                 repository?.notifyExternalDatabaseMutation()
                 withContext(Dispatchers.IO) { rescheduleAllLocalReminders(context) }
                 withContext(Dispatchers.IO) {
+                    if (mode == BackupRestoreMode.REPLACE) {
+                        vaultManager.clearAllNoteKeysForReplaceRestore()
+                    }
                     repository?.let(vaultManager::cleanupDeletedNoteKeys)
                 }
                 status = buildString {

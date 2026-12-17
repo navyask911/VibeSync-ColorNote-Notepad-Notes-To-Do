@@ -24,6 +24,7 @@ import com.vibesync.shared.data.NoteType
 import com.vibesync.shared.data.NotesRepository
 import com.vibesync.shared.data.ReminderType
 import com.vibesync.shared.data.SqlValue
+import com.vibesync.shared.security.AndroidVaultManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -166,6 +167,45 @@ class PortableBackupWorkflowTest {
             assertTrue(database.query("SELECT tag_id FROM tags").isEmpty())
             archive.fill(0)
         } finally {
+            database.close()
+            file.delete()
+            File(file.path + "-wal").delete()
+            File(file.path + "-shm").delete()
+        }
+    }
+
+    @Test
+    fun replaceRestoreClearsStaleVaultAliasesWhenNoteIdsOverlap() {
+        val name = "backup-vault-replace-\${UUID.randomUUID()}.db"
+        val file = context.getDatabasePath(name)
+        val database = AndroidEncryptedDatabase.open(context, name)
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
+        val noteId = repository.createNote(title = "Vault note", body = "Protected before replace").id
+        val vault = AndroidVaultManager(
+            context,
+            preferencesName = "vibesync.test.restore.\${UUID.randomUUID()}"
+        )
+        try {
+            repository.updateNote(noteId) { it.copy(isLocked = true) }
+            vault.ensureNoteKey(database, noteId)
+            assertTrue(vault.verifyNoteKey(database, noteId))
+
+            val archive = VibeSyncBackupArchive.create(database, "Replace-Vault-Key-Test".toCharArray())
+            val decoded = VibeSyncBackupArchive.decode(archive, "Replace-Vault-Key-Test".toCharArray())
+            val result = VibeSyncBackupArchive.restore(database, decoded, BackupRestoreMode.REPLACE)
+            assertEquals(1, result.restoredLockedNotesAsUnlocked)
+            assertFalse(vault.hasNoteKeyRow(database, noteId))
+
+            // The DB row cascades away, but the old alias cannot be re-used for the restored ID.
+            assertThrows(IllegalStateException::class.java) {
+                vault.ensureNoteKey(database, noteId)
+            }
+            vault.clearAllNoteKeysForReplaceRestore()
+            vault.ensureNoteKey(database, noteId)
+            assertTrue(vault.verifyNoteKey(database, noteId))
+            archive.fill(0)
+        } finally {
+            runCatching { vault.deleteNoteKey(database, noteId) }
             database.close()
             file.delete()
             File(file.path + "-wal").delete()
