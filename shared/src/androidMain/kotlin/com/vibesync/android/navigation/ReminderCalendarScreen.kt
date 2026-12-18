@@ -130,7 +130,9 @@ fun ReminderCalendarScreen(
                     add(Calendar.MONTH, -1)
                     set(Calendar.DAY_OF_MONTH, 1)
                 }.timeInMillis
-            }, modifier = Modifier.testTag("calendar-previous-month")) { Text("‹") }
+            }, modifier = (Modifier.testTag("calendar-previous-month")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("‹") }
             Text(monthLabel, style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("calendar-month-title"))
             TextButton(onClick = {
                 monthMillis = Calendar.getInstance().apply {
@@ -138,7 +140,9 @@ fun ReminderCalendarScreen(
                     add(Calendar.MONTH, 1)
                     set(Calendar.DAY_OF_MONTH, 1)
                 }.timeInMillis
-            }, modifier = Modifier.testTag("calendar-next-month")) { Text("›") }
+            }, modifier = (Modifier.testTag("calendar-next-month")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("›") }
         }
         Row(Modifier.fillMaxWidth()) {
             daysOfWeek.forEach { day ->
@@ -252,7 +256,10 @@ fun ReminderCalendarScreen(
                 ) {
                     Text(label, style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f))
-                    TextButton(onClick = { selectedDay = null }) { Text("Close") }
+                    TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { selectedDay = null },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Close") }
                 }
                 Text("Notes and tasks", style = MaterialTheme.typography.titleSmall)
                 if (selectedNotes.isEmpty() && selectedReminders.isEmpty()) {
@@ -263,10 +270,12 @@ fun ReminderCalendarScreen(
                         Column(Modifier.fillMaxWidth()) {
                             TextButton(
                                 onClick = { selectedDay = null; onOpenNote(note.id) },
-                                modifier = Modifier.fillMaxWidth().testTag("calendar-note-${note.id}")
-                            ) {
+                                modifier = (Modifier.fillMaxWidth().testTag("calendar-note-${note.id}")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) {
                                 Text(if (note.isLocked) "Locked Note • Tap to Unlock" else note.title.ifBlank { "Untitled note" },
-                                    modifier = Modifier.fillMaxWidth())
+                                    modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
                             // Checklist contents are part of the selected day view, but
                             // remain masked whenever the parent note is locked.
@@ -275,8 +284,8 @@ fun ReminderCalendarScreen(
                                     Text(
                                         text = "${if (task.isChecked) "✓" else "○"} ${task.content}",
                                         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 2.dp, bottom = 2.dp),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
@@ -306,8 +315,9 @@ fun ReminderCalendarScreen(
                             onOpenNote(note.id)
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().testTag("calendar-create-journal")
-                ) { Text("Write Daily Journal Note") }
+                    modifier = (Modifier.fillMaxWidth().testTag("calendar-create-journal")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Write Daily Journal Note") }
                 Spacer(Modifier.height(12.dp))
             }
         }

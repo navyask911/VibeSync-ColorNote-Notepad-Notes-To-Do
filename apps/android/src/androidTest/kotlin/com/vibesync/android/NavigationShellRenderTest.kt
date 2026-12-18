@@ -20,6 +20,9 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import com.vibesync.shared.VibeSyncTypography
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -280,6 +283,16 @@ class NavigationShellRenderTest {
         val repository = NotesRepository(database) { System.currentTimeMillis() }
         val note = repository.createNote(title = "Width verification", body = "Compact and normal phone QA")
         try {
+            assertEquals(20.sp, VibeSyncTypography.titleLarge.fontSize)
+            assertEquals(26.sp, VibeSyncTypography.titleLarge.lineHeight)
+            assertEquals(FontWeight.Medium, VibeSyncTypography.titleLarge.fontWeight)
+            assertEquals(16.sp, VibeSyncTypography.titleMedium.fontSize)
+            assertEquals(FontWeight.SemiBold, VibeSyncTypography.titleMedium.fontWeight)
+            assertEquals(15.sp, VibeSyncTypography.bodyLarge.fontSize)
+            assertEquals(22.sp, VibeSyncTypography.bodyLarge.lineHeight)
+            assertEquals(12.sp, VibeSyncTypography.bodySmall.fontSize)
+            assertEquals(14.sp, VibeSyncTypography.labelLarge.fontSize)
+            assertEquals(FontWeight.Medium, VibeSyncTypography.labelLarge.fontWeight)
             listOf(320, 400).forEach { widthDp ->
                 composeRule.setContent {
                     Layout(
@@ -310,11 +323,21 @@ class NavigationShellRenderTest {
                 val shellBounds = composeRule.onNodeWithTag("navigation-shell").fetchSemanticsNode().boundsInRoot
                 val bannerSlot = composeRule.onNodeWithTag("feed-ad-compact-slot").fetchSemanticsNode().boundsInRoot
                 val density = context.resources.displayMetrics.density
+                fun assertTouchTarget(tag: String, widthRequired: Boolean = false) {
+                    val bounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+                    assertTrue("$tag must be at least 48dp high at ${widthDp}dp.", bounds.height / density >= 48f)
+                    if (widthRequired) assertTrue("$tag must be at least 48dp wide at ${widthDp}dp.", bounds.width / density >= 48f)
+                }
+                assertTouchTarget("sort-menu")
+                assertTouchTarget("open-navigation-drawer", widthRequired = true)
+                assertTouchTarget("view-color-options", widthRequired = true)
+                assertTouchTarget("feed-overflow", widthRequired = true)
                 assertTrue("Home banner slot must stay 50dp high at ${widthDp}dp.", kotlin.math.abs(bannerSlot.height / density - 50f) < 1f)
                 assertTrue("Home banner must be anchored to the bottom at ${widthDp}dp.", bannerSlot.bottom >= shellBounds.bottom - density * 2f)
                 composeRule.onNodeWithTag("open-navigation-drawer").performClick()
                 val drawerItem = composeRule.onNodeWithTag("drawer-destination-backup-vault").fetchSemanticsNode().boundsInRoot
                 assertTrue("Drawer item must fit within ${widthDp}dp viewport.", drawerItem.left >= shellBounds.left && drawerItem.right <= shellBounds.right)
+                assertTrue("Drawer item must meet the 48dp target.", drawerItem.height / density >= 48f)
                 composeRule.onNodeWithTag("drawer-destination-notes").performClick()
 
                 composeRule.onNodeWithTag("view-color-options").performClick()
@@ -336,11 +359,18 @@ class NavigationShellRenderTest {
                 assertTrue("Editor top bar must fit within ${widthDp}dp.", editorBounds.left >= shellBounds.left && editorBounds.right <= shellBounds.right)
                 assertTrue("Color swatch must remain reachable within ${widthDp}dp.", swatchBounds.left >= shellBounds.left && swatchBounds.right <= shellBounds.right)
                 assertTrue("Undo and Redo controls must remain inside ${widthDp}dp.", undoBounds.left >= shellBounds.left && undoBounds.right <= shellBounds.right)
+                assertTouchTarget("editor-save", widthRequired = true)
+                assertTouchTarget("editor-overflow", widthRequired = true)
+                assertTouchTarget("editor-color-swatch", widthRequired = true)
+                assertTouchTarget("editor-undo")
+                assertTouchTarget("editor-redo")
                 composeRule.onNodeWithTag("editor-save").performClick()
 
                 composeRule.onNodeWithTag("feed-note-" + note.id).performTouchInput { longClick() }
                 val actionBounds = composeRule.onNodeWithTag("multiselect-bottom-actions").fetchSemanticsNode().boundsInRoot
                 assertTrue("Multi-select actions must stay within ${widthDp}dp.", actionBounds.left >= shellBounds.left && actionBounds.right <= shellBounds.right)
+                assertTouchTarget("bulk-color")
+                assertTouchTarget("bulk-more")
                 composeRule.onNodeWithTag("bulk-color").performClick()
                 val colorPickerBounds = composeRule.onNodeWithTag("bulk-color-pink").fetchSemanticsNode().boundsInRoot
                 assertTrue("Bulk color picker option must fit within ${widthDp}dp.", colorPickerBounds.left >= shellBounds.left && colorPickerBounds.right <= shellBounds.right)

@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -69,6 +71,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.vibesync.android.monetization.AndroidMonetizationRuntime
 import com.vibesync.android.monetization.PremiumFeatureAccess
 import com.vibesync.android.monetization.SubscriptionRepository
@@ -77,6 +80,7 @@ import com.vibesync.shared.StickyNotePalette
 import com.vibesync.shared.StringCatalog
 import com.vibesync.shared.ThemeCatalog
 import com.vibesync.shared.VibeTheme
+import com.vibesync.shared.VibeSyncTypography
 import com.vibesync.shared.data.AndroidNotesContainer
 import com.vibesync.shared.data.Note
 import com.vibesync.shared.data.NoteStatus
@@ -93,6 +97,34 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
+
+
+/** Shared 48dp touch targets and single-line labels for Android Material controls. */
+internal val VibeFilledButtonContentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+internal val VibeTextButtonContentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+internal fun Modifier.vibeButtonTarget(): Modifier = heightIn(min = 48.dp)
+internal fun Modifier.vibeIconButtonTarget(): Modifier = size(48.dp)
+
+@Composable
+internal fun VibeButtonLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+internal fun VibeIconGlyph(glyph: String) {
+    Text(
+        text = glyph,
+        style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 24.sp),
+        maxLines = 1,
+        softWrap = false
+    )
+}
 
 private fun isRightToLeftAndroidLocale(languageTag: String): Boolean =
     languageTag.substringBefore('-').lowercase() in setOf("ar", "fa", "he", "ur")
@@ -368,33 +400,33 @@ fun VibeSyncNavigationShell(
         val base = ThemeCatalog.tokensFor(selectedTheme).colorScheme
         customPrimary?.let { base.copy(primary = it, secondary = it) } ?: base
     }
-    val baseTypography = MaterialTheme.typography
+    val baseTypography = VibeSyncTypography
     val themedTypography = remember(fontScale, fontFamilyChoice, isPremium, baseTypography) {
         val base = baseTypography
         val premiumTypography = PremiumFeatureAccess.canUseTypographyControls(isPremium)
         val scale = if (premiumTypography) fontScale.coerceIn(0.75f, 1.6f) else 1f
-        val family = if (!premiumTypography) null else when (fontFamilyChoice) {
+        val family: FontFamily = if (!premiumTypography) FontFamily.SansSerif else when (fontFamilyChoice) {
             "serif" -> FontFamily.Serif
             "mono" -> FontFamily.Monospace
             "cursive" -> FontFamily.Cursive
             else -> FontFamily.SansSerif
         }
         base.copy(
-            displayLarge = base.displayLarge.copy(fontSize = base.displayLarge.fontSize * scale, fontFamily = family ?: base.displayLarge.fontFamily),
-            displayMedium = base.displayMedium.copy(fontSize = base.displayMedium.fontSize * scale, fontFamily = family ?: base.displayMedium.fontFamily),
-            displaySmall = base.displaySmall.copy(fontSize = base.displaySmall.fontSize * scale, fontFamily = family ?: base.displaySmall.fontFamily),
-            headlineLarge = base.headlineLarge.copy(fontSize = base.headlineLarge.fontSize * scale, fontFamily = family ?: base.headlineLarge.fontFamily),
-            headlineMedium = base.headlineMedium.copy(fontSize = base.headlineMedium.fontSize * scale, fontFamily = family ?: base.headlineMedium.fontFamily),
-            headlineSmall = base.headlineSmall.copy(fontSize = base.headlineSmall.fontSize * scale, fontFamily = family ?: base.headlineSmall.fontFamily),
-            titleLarge = base.titleLarge.copy(fontSize = base.titleLarge.fontSize * scale, fontFamily = family ?: base.titleLarge.fontFamily),
-            titleMedium = base.titleMedium.copy(fontSize = base.titleMedium.fontSize * scale, fontFamily = family ?: base.titleMedium.fontFamily),
-            titleSmall = base.titleSmall.copy(fontSize = base.titleSmall.fontSize * scale, fontFamily = family ?: base.titleSmall.fontFamily),
-            bodyLarge = base.bodyLarge.copy(fontSize = base.bodyLarge.fontSize * scale, fontFamily = family ?: base.bodyLarge.fontFamily),
-            bodyMedium = base.bodyMedium.copy(fontSize = base.bodyMedium.fontSize * scale, fontFamily = family ?: base.bodyMedium.fontFamily),
-            bodySmall = base.bodySmall.copy(fontSize = base.bodySmall.fontSize * scale, fontFamily = family ?: base.bodySmall.fontFamily),
-            labelLarge = base.labelLarge.copy(fontSize = base.labelLarge.fontSize * scale, fontFamily = family ?: base.labelLarge.fontFamily),
-            labelMedium = base.labelMedium.copy(fontSize = base.labelMedium.fontSize * scale, fontFamily = family ?: base.labelMedium.fontFamily),
-            labelSmall = base.labelSmall.copy(fontSize = base.labelSmall.fontSize * scale, fontFamily = family ?: base.labelSmall.fontFamily)
+            displayLarge = base.displayLarge.copy(fontSize = base.displayLarge.fontSize * scale, fontFamily = family),
+            displayMedium = base.displayMedium.copy(fontSize = base.displayMedium.fontSize * scale, fontFamily = family),
+            displaySmall = base.displaySmall.copy(fontSize = base.displaySmall.fontSize * scale, fontFamily = family),
+            headlineLarge = base.headlineLarge.copy(fontSize = base.headlineLarge.fontSize * scale, fontFamily = family),
+            headlineMedium = base.headlineMedium.copy(fontSize = base.headlineMedium.fontSize * scale, fontFamily = family),
+            headlineSmall = base.headlineSmall.copy(fontSize = base.headlineSmall.fontSize * scale, fontFamily = family),
+            titleLarge = base.titleLarge.copy(fontSize = base.titleLarge.fontSize * scale, fontFamily = family),
+            titleMedium = base.titleMedium.copy(fontSize = base.titleMedium.fontSize * scale, fontFamily = family),
+            titleSmall = base.titleSmall.copy(fontSize = base.titleSmall.fontSize * scale, fontFamily = family),
+            bodyLarge = base.bodyLarge.copy(fontSize = base.bodyLarge.fontSize * scale, fontFamily = family),
+            bodyMedium = base.bodyMedium.copy(fontSize = base.bodyMedium.fontSize * scale, fontFamily = family),
+            bodySmall = base.bodySmall.copy(fontSize = base.bodySmall.fontSize * scale, fontFamily = family),
+            labelLarge = base.labelLarge.copy(fontSize = base.labelLarge.fontSize * scale, fontFamily = family),
+            labelMedium = base.labelMedium.copy(fontSize = base.labelMedium.fontSize * scale, fontFamily = family),
+            labelSmall = base.labelSmall.copy(fontSize = base.labelSmall.fontSize * scale, fontFamily = family)
         )
     }
     CompositionLocalProvider(
@@ -427,15 +459,15 @@ fun VibeSyncNavigationShell(
                                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
                                     ShellDestination.entries.forEach { destination ->
                                         NavigationDrawerItem(
-                                            label = { Text(StringCatalog.text(destination.titleKey, selectedLanguage)) },
+                                            label = { VibeButtonLabel(StringCatalog.text(destination.titleKey, selectedLanguage)) },
                                             selected = currentDestination == destination,
                                             icon = { Text(destination.glyph) },
                                             onClick = {
                                                 navigation = navigation.selectTab(destination)
                                                 drawerScope.launch { drawerState.close() }
                                             },
-                                            modifier = Modifier.padding(horizontal = 12.dp)
-                                                .testTag("drawer-destination-${destination.routeSegment}")
+                                            modifier = (Modifier.padding(horizontal = 12.dp)
+                                                .testTag("drawer-destination-${destination.routeSegment}")).vibeButtonTarget()
                                         )
                                     }
                                 }
@@ -456,7 +488,7 @@ fun VibeSyncNavigationShell(
                                             IconButton(onClick = {
                                                 navigation = if (navigation.canGoBack) navigation.back()
                                                     else navigation.selectTab(ShellDestination.NOTES_FEED)
-                                            }, modifier = Modifier.testTag("secondary-screen-back")) { Text("‹") }
+                                            }, modifier = (Modifier.testTag("secondary-screen-back")).vibeIconButtonTarget()) { VibeIconGlyph("‹") }
                                         },
                                         title = {
                                             Text(
@@ -712,8 +744,11 @@ private fun SettingsScreen(
         Text(StringCatalog.text("settings.appearance", selectedLanguage), style = MaterialTheme.typography.titleMedium)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(StringCatalog.text("settings.theme", selectedLanguage))
-            TextButton(onClick = { themeMenuExpanded = true }) {
-                Text(ThemeCatalog.tokensFor(selectedTheme).displayName)
+            TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { themeMenuExpanded = true },
+            contentPadding = VibeTextButtonContentPadding,
+        ) {
+                VibeButtonLabel(ThemeCatalog.tokensFor(selectedTheme).displayName)
             }
             DropdownMenu(themeMenuExpanded, onDismissRequest = { themeMenuExpanded = false }) {
                 ThemeCatalog.themes.forEach { option ->
@@ -729,8 +764,11 @@ private fun SettingsScreen(
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(StringCatalog.text("settings.language", selectedLanguage))
-            TextButton(onClick = { languageMenuExpanded = true }) {
-                Text(LanguageCatalog.find(selectedLanguage).englishName)
+            TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { languageMenuExpanded = true },
+            contentPadding = VibeTextButtonContentPadding,
+        ) {
+                VibeButtonLabel(LanguageCatalog.find(selectedLanguage).englishName)
             }
             DropdownMenu(languageMenuExpanded, onDismissRequest = { languageMenuExpanded = false }) {
                 LanguageCatalog.supported.forEach { language ->
@@ -757,15 +795,22 @@ private fun SettingsScreen(
                     else "₹299/year in India. Google Play displays the localized price for your region."
                 )
                 if (!isPremium) {
-                    Button(onClick = onPremiumUpgrade, modifier = Modifier.testTag("settings-upgrade-premium")) {
-                        Text("Explore Premium")
+                    Button(onClick = onPremiumUpgrade, modifier = (Modifier.testTag("settings-upgrade-premium")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) {
+                        VibeButtonLabel("Explore Premium")
                     }
                 }
-                OutlinedButton(onClick = onRestorePurchases, modifier = Modifier.testTag("settings-restore-purchases")) {
-                    Text("Restore purchases")
+                OutlinedButton(onClick = onRestorePurchases, modifier = (Modifier.testTag("settings-restore-purchases")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) {
+                    VibeButtonLabel("Restore purchases")
                 }
                 if (privacyOptionsRequired && !isPremium) {
-                    TextButton(onClick = onPrivacyOptions) { Text("Privacy options") }
+                    TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = onPrivacyOptions,
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Privacy options") }
                 }
             }
         }
@@ -785,8 +830,9 @@ private fun SettingsScreen(
                     enabled = PremiumFeatureAccess.canUseCustomHexThemes(isPremium) &&
                         customHexColor.matches(Regex("^#[0-9A-Fa-f]{6}$")),
                     onClick = onSaveCustomHexTheme,
-                    modifier = Modifier.testTag("premium-save-custom-hex-theme")
-                ) { Text("Save custom accent theme") }
+                    modifier = (Modifier.testTag("premium-save-custom-hex-theme")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel("Save custom accent theme") }
                 val savedColors = remember(savedCustomHexThemes) {
                     savedCustomHexThemes.split("|").filter { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) }.distinct()
                 }
@@ -794,8 +840,9 @@ private fun SettingsScreen(
                 OutlinedButton(
                     enabled = PremiumFeatureAccess.canUseCustomHexThemes(isPremium) && savedColors.isNotEmpty(),
                     onClick = { savedThemeMenuExpanded = true },
-                    modifier = Modifier.testTag("premium-saved-hex-themes")
-                ) { Text("Saved accent themes (" + savedColors.size + ")") }
+                    modifier = (Modifier.testTag("premium-saved-hex-themes")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel("Saved accent themes (" + savedColors.size + ")") }
                 DropdownMenu(savedThemeMenuExpanded, onDismissRequest = { savedThemeMenuExpanded = false }) {
                     savedColors.forEach { color ->
                         DropdownMenuItem(
@@ -813,8 +860,9 @@ private fun SettingsScreen(
                     OutlinedButton(
                         enabled = PremiumFeatureAccess.canUseTypographyControls(isPremium),
                         onClick = { fontFamilyMenuExpanded = true },
-                        modifier = Modifier.testTag("premium-typography-family")
-                    ) { Text(
+                        modifier = (Modifier.testTag("premium-typography-family")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel(
                         when (fontFamilyChoice) {
                             "serif" -> "Serif"
                             "mono" -> "Monospace"
@@ -845,7 +893,10 @@ private fun SettingsScreen(
                 Text("Scale: " + (fontScale * 100f).toInt() + "%")
                 if (!isPremium) {
                     Text("Unlock custom hex themes and adjustable typography with Premium.")
-                    TextButton(onClick = onPremiumUpgrade) { Text("Upgrade to Premium") }
+                    TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = onPremiumUpgrade,
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Upgrade to Premium") }
                 }
             }
         }

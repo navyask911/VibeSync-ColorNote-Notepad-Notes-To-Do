@@ -19,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -47,7 +46,7 @@ fun FirstLaunchWelcomeScreen(
         ) {
             Text(
                 "VibeSync Notes",
-                style = MaterialTheme.typography.displaySmall,
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
@@ -55,7 +54,7 @@ fun FirstLaunchWelcomeScreen(
             Text(
                 "100% On-Device · Zero Cloud · Your Notes Stay Yours",
                 modifier = Modifier.testTag("welcome-privacy-tagline"),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.primary
@@ -87,18 +86,20 @@ fun FirstLaunchWelcomeScreen(
                     )
                     Button(
                         onClick = onImportFromColorNote,
-                        modifier = Modifier.fillMaxWidth().testTag("welcome-import-notes")
-                    ) {
-                        Text("Import notes")
+                        modifier = (Modifier.fillMaxWidth().testTag("welcome-import-notes")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) {
+                        VibeButtonLabel("Import notes")
                     }
                 }
             }
             Spacer(Modifier.height(16.dp))
             OutlinedButton(
                 onClick = onContinue,
-                modifier = Modifier.fillMaxWidth().testTag("welcome-continue")
-            ) {
-                Text("Continue to VibeSync Notes")
+                modifier = (Modifier.fillMaxWidth().testTag("welcome-continue")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) {
+                VibeButtonLabel("Continue to VibeSync Notes")
             }
         }
     }

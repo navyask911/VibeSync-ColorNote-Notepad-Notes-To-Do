@@ -236,18 +236,18 @@ fun NotesFeedContent(
               if (selectedIds.isNotEmpty()) {
                 TopAppBar(
                     navigationIcon = {
-                        IconButton(onClick = { selectedIds = emptyList() }, modifier = Modifier.testTag("multiselect-close")) { Text("×") }
+                        IconButton(onClick = { selectedIds = emptyList() }, modifier = (Modifier.testTag("multiselect-close")).vibeIconButtonTarget()) { VibeIconGlyph("×") }
                     },
                     title = { Text(selectedIds.size.toString() + "/" + snapshot.all.size, modifier = Modifier.testTag("multiselect-count")) },
                     actions = {
-                        IconButton(onClick = { selectedIds = snapshot.all.map { it.note.id } }, modifier = Modifier.testTag("multiselect-select-all")) {
-                            Text("☑")
+                        IconButton(onClick = { selectedIds = snapshot.all.map { it.note.id } }, modifier = (Modifier.testTag("multiselect-select-all")).vibeIconButtonTarget()) {
+                            VibeIconGlyph("☑")
                         }
                     }
                 )
             } else TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = onOpenDrawer, modifier = Modifier.testTag("open-navigation-drawer")) { Text("☰") }
+                    IconButton(onClick = onOpenDrawer, modifier = (Modifier.testTag("open-navigation-drawer")).vibeIconButtonTarget()) { VibeIconGlyph("☰") }
                 },
                 title = {
                     Text(
@@ -261,11 +261,11 @@ fun NotesFeedContent(
                     )
                 },
                 actions = {
-                    IconButton(onClick = { viewDialogVisible = true }, modifier = Modifier.testTag("view-color-options")
-                        .semantics { contentDescription = "View and color options" }) { Text("▦") }
+                    IconButton(onClick = { viewDialogVisible = true }, modifier = (Modifier.testTag("view-color-options")
+                        .semantics { contentDescription = "View and color options" }).vibeIconButtonTarget()) { VibeIconGlyph("▦") }
                     Box {
-                        IconButton(onClick = { overflowExpanded = true }, modifier = Modifier.testTag("feed-overflow")
-                            .semantics { contentDescription = "More options" }) { Text("⋮") }
+                        IconButton(onClick = { overflowExpanded = true }, modifier = (Modifier.testTag("feed-overflow")
+                            .semantics { contentDescription = "More options" }).vibeIconButtonTarget()) { VibeIconGlyph("⋮") }
                         DropdownMenu(overflowExpanded, onDismissRequest = { overflowExpanded = false }) {
                             DropdownMenuItem(text = { Text(if (searchExpanded) "Close search" else "Search") },
                                 onClick = {
@@ -289,11 +289,17 @@ fun NotesFeedContent(
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
                             .padding(horizontal = 6.dp, vertical = 2.dp).testTag("multiselect-bottom-actions"),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically
+                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(onClick = { runBulk { repo, ids -> repo.bulkArchive(ids) } }, modifier = Modifier.testTag("bulk-archive")) { Text("Archive") }
-                        TextButton(onClick = { runBulk { repo, ids -> repo.bulkMoveToTrash(ids) } }, modifier = Modifier.testTag("bulk-trash")) { Text("Delete") }
-                        TextButton(onClick = { colorSheetVisible = true }, modifier = Modifier.testTag("bulk-color")) { Text("Color") }
+                        TextButton(onClick = { runBulk { repo, ids -> repo.bulkArchive(ids) } }, modifier = (Modifier.testTag("bulk-archive")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Archive") }
+                        TextButton(onClick = { runBulk { repo, ids -> repo.bulkMoveToTrash(ids) } }, modifier = (Modifier.testTag("bulk-trash")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Delete") }
+                        TextButton(onClick = { colorSheetVisible = true }, modifier = (Modifier.testTag("bulk-color")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Color") }
                         TextButton(onClick = {
                             val target = repository ?: return@TextButton
                             val first = selectedIds.firstOrNull() ?: return@TextButton
@@ -301,9 +307,13 @@ fun NotesFeedContent(
                                 existingReminder = withContext(Dispatchers.IO) { target.listReminders(first).firstOrNull { it.isActive } }
                                 reminderPickerVisible = true
                             }
-                        }, modifier = Modifier.testTag("bulk-reminder")) { Text("Reminder") }
+                        }, modifier = (Modifier.testTag("bulk-reminder")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Reminder") }
                         Box {
-                            TextButton(onClick = { moreActionsExpanded = true }, modifier = Modifier.testTag("bulk-more")) { Text("More") }
+                            TextButton(onClick = { moreActionsExpanded = true }, modifier = (Modifier.testTag("bulk-more")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("More") }
                             DropdownMenu(moreActionsExpanded, onDismissRequest = { moreActionsExpanded = false }) {
                                 DropdownMenuItem(text = { Text("Check") }, onClick = { moreActionsExpanded = false; checkSelected() }, modifier = Modifier.testTag("bulk-check"))
                                 DropdownMenuItem(text = { Text("Duplicate") }, onClick = { moreActionsExpanded = false; duplicateSelected() }, modifier = Modifier.testTag("bulk-duplicate"))
@@ -329,8 +339,10 @@ fun NotesFeedContent(
         Column(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box {
-                    TextButton(onClick = { sortMenuExpanded = true }, modifier = Modifier.testTag("sort-menu").height(32.dp)) {
-                        Text("Sort by " + sortOrder.sortLabel() + "  ▾", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    TextButton(onClick = { sortMenuExpanded = true }, modifier = (Modifier.testTag("sort-menu")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) {
+                        Text("Sort by " + sortOrder.sortLabel() + "  ▾", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
                     DropdownMenu(sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
                         NoteSortOrder.entries.forEach { item ->
@@ -345,7 +357,7 @@ fun NotesFeedContent(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).testTag("feed-search"),
                 singleLine = true, label = { Text("Search notes") }, placeholder = { Text("Search titles, text and checklists") },
                 trailingIcon = {
-                    IconButton(onClick = { searchText = ""; searchExpanded = false }, modifier = Modifier.testTag("dismiss-feed-search")) { Text("×") }
+                    IconButton(onClick = { searchText = ""; searchExpanded = false }, modifier = (Modifier.testTag("dismiss-feed-search")).vibeIconButtonTarget()) { VibeIconGlyph("×") }
                 }
             )
             if (status == NoteStatus.ACTIVE) {
@@ -353,7 +365,7 @@ fun NotesFeedContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box {
                         FilterChip(selected = selectedTagId != null, onClick = { tagMenuExpanded = true },
-                            label = { Text(selectedTag?.let { "#$it" } ?: "#tag") }, modifier = Modifier.testTag("tag-filter"))
+                            label = { VibeButtonLabel(selectedTag?.let { "#$it" } ?: "#tag") }, modifier = (Modifier.testTag("tag-filter")).vibeButtonTarget())
                         DropdownMenu(tagMenuExpanded, onDismissRequest = { tagMenuExpanded = false }) {
                             DropdownMenuItem(text = { Text("All tags") }, onClick = { selectedTagId = null; tagMenuExpanded = false })
                             tagCounts.forEach { item -> DropdownMenuItem(
@@ -364,7 +376,9 @@ fun NotesFeedContent(
                     }
                     if (selectedColor != null) {
                         val color = StickyNotePalette.colors.first { it.name.equals(selectedColor, true) }
-                        TextButton(onClick = { selectedColor = null }, modifier = Modifier.testTag("clear-color-filter")) { Text(color.displayName + " ×") }
+                        TextButton(onClick = { selectedColor = null }, modifier = (Modifier.testTag("clear-color-filter")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel(color.displayName + " ×") }
                     }
                     Spacer(Modifier.weight(1f))
                     Text(presentation.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -373,7 +387,9 @@ fun NotesFeedContent(
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(if (status == NoteStatus.ARCHIVED) "Archived notes" else "Trash · retained for 30 days", style = MaterialTheme.typography.titleSmall)
                 if (status == NoteStatus.TRASH) TextButton(enabled = repository != null && snapshot.all.isNotEmpty(),
-                    onClick = { emptyTrashConfirmation = true }, modifier = Modifier.testTag("empty-trash")) { Text("Empty Trash") }
+                    onClick = { emptyTrashConfirmation = true }, modifier = (Modifier.testTag("empty-trash")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Empty Trash") }
             }
 
             Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -411,22 +427,33 @@ fun NotesFeedContent(
 
     if (createPickerVisible) AlertDialog(
         onDismissRequest = { createPickerVisible = false }, title = { Text("Create a note") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = { createNote(NoteType.TEXT) }, modifier = Modifier.fillMaxWidth().testTag("create-text-note")) { Text("Text note") }
-            TextButton(onClick = { createNote(NoteType.CHECKLIST) }, modifier = Modifier.fillMaxWidth().testTag("create-checklist-note")) { Text("Checklist") }
-            TextButton(onClick = { createNote(NoteType.TEXT, true) }, modifier = Modifier.fillMaxWidth().testTag("quick-voice-note")) { Text("Voice note") }
+        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { createNote(NoteType.TEXT) }, modifier = (Modifier.fillMaxWidth().testTag("create-text-note")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Text note") }
+            TextButton(onClick = { createNote(NoteType.CHECKLIST) }, modifier = (Modifier.fillMaxWidth().testTag("create-checklist-note")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Checklist") }
+            TextButton(onClick = { createNote(NoteType.TEXT, true) }, modifier = (Modifier.fillMaxWidth().testTag("quick-voice-note")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Voice note") }
         } },
-        confirmButton = { TextButton(onClick = { createPickerVisible = false }) { Text("Cancel") } }
+        confirmButton = { TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { createPickerVisible = false },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Cancel") } }
     )
 
     if (viewDialogVisible) AlertDialog(
         onDismissRequest = { viewDialogVisible = false }, title = { Text("View and color") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("View mode", style = MaterialTheme.typography.titleSmall)
             FeedPresentationMode.entries.forEach { mode ->
                 TextButton(onClick = { presentation = mode; viewDialogVisible = false },
-                    modifier = Modifier.fillMaxWidth().testTag("feed-view-" + mode.name.lowercase().replace('_','-'))) {
-                    Text(if (presentation == mode) "✓  " + mode.label else mode.label)
+                    modifier = (Modifier.fillMaxWidth().testTag("feed-view-" + mode.name.lowercase().replace('_','-'))).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) {
+                    VibeButtonLabel(if (presentation == mode) "✓  " + mode.label else mode.label)
                 }
             }
             Text("Filter by color", style = MaterialTheme.typography.titleSmall)
@@ -445,9 +472,15 @@ fun NotesFeedContent(
                     }
                 }
             }
-            TextButton(onClick = { selectedColor = null; viewDialogVisible = false }) { Text("All colors (" + allCount + ")") }
+            TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { selectedColor = null; viewDialogVisible = false },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("All colors (" + allCount + ")") }
         } },
-        confirmButton = { TextButton(onClick = { viewDialogVisible = false }) { Text("Done") } }
+        confirmButton = { TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { viewDialogVisible = false },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Done") } }
     )
 
     if (colorSheetVisible) ModalBottomSheet(onDismissRequest = { colorSheetVisible = false }) {
@@ -512,8 +545,13 @@ fun NotesFeedContent(
         confirmButton = { TextButton(onClick = {
             emptyTrashConfirmation = false
             repository?.let { target -> scope.launch { withContext(Dispatchers.IO) { target.emptyTrash() } } }
-        }, modifier = Modifier.testTag("confirm-empty-trash")) { Text("Delete permanently") } },
-        dismissButton = { TextButton(onClick = { emptyTrashConfirmation = false }) { Text("Cancel") } }
+        }, modifier = (Modifier.testTag("confirm-empty-trash")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Delete permanently") } },
+        dismissButton = { TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { emptyTrashConfirmation = false },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Cancel") } }
     )
 }
 
@@ -594,7 +632,7 @@ private fun FeedNoteCard(
                     Text(title, modifier = Modifier.testTag("feed-title-" + note.id),
                         color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleMedium.copy(textDecoration = if (!locked && note.isComplete) TextDecoration.LineThrough else TextDecoration.None),
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
                 if (selected) Text("✓", color = MaterialTheme.colorScheme.primary)
                 else if (note.isPinned) Text("Pinned", color = token?.foreground ?: MaterialTheme.colorScheme.onSurface)
@@ -626,9 +664,13 @@ private fun FeedNoteCard(
                 verticalAlignment = Alignment.CenterVertically) {
                 Text((item.trashDaysRemaining ?: 0).toString() + " days left", style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.testTag("trash-countdown-" + note.id))
-                TextButton(onClick = { onRestore(note.id) }, modifier = Modifier.testTag("restore-" + note.id)) { Text("Restore") }
+                TextButton(onClick = { onRestore(note.id) }, modifier = (Modifier.testTag("restore-" + note.id)).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Restore") }
             } else if (status == NoteStatus.ARCHIVED) TextButton(onClick = { onUnarchive(note.id) },
-                modifier = Modifier.testTag("unarchive-" + note.id)) { Text("Unarchive") }
+                modifier = (Modifier.testTag("unarchive-" + note.id)).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Unarchive") }
         }
     }
 }

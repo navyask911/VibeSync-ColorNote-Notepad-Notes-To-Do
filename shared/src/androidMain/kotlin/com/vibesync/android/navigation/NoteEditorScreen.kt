@@ -521,8 +521,8 @@ private fun ActiveNoteEditor(
                             if (engine.onScreenExit()) onBack() else saveError = true
                         }
                     },
-                    modifier = Modifier.testTag("editor-save")
-                ) { Text("✓") }
+                    modifier = (Modifier.testTag("editor-save")).vibeIconButtonTarget()
+                ) { VibeIconGlyph("✓") }
             },
             title = {
                 OutlinedTextField(
@@ -543,7 +543,7 @@ private fun ActiveNoteEditor(
             },
             actions = {
                 Surface(
-                    modifier = Modifier.size(38.dp).testTag("editor-color-swatch")
+                    modifier = Modifier.size(48.dp).testTag("editor-color-swatch")
                         .clickable { colorSheetVisible = true },
                     shape = MaterialTheme.shapes.small,
                     color = currentColor.background,
@@ -552,8 +552,8 @@ private fun ActiveNoteEditor(
                 Box {
                     IconButton(
                         onClick = { overflowExpanded = true },
-                        modifier = Modifier.testTag("editor-overflow")
-                    ) { Text("⋮") }
+                        modifier = (Modifier.testTag("editor-overflow")).vibeIconButtonTarget()
+                    ) { VibeIconGlyph("⋮") }
                     DropdownMenu(overflowExpanded, onDismissRequest = { overflowExpanded = false }) {
                         DropdownMenuItem(text = { Text(if (pinned) "Unpin" else "Pin") }, onClick = {
                             pinned = !pinned
@@ -807,8 +807,9 @@ private fun ActiveNoteEditor(
         }
         TextButton(
             onClick = { backlinksExpanded = !backlinksExpanded },
-            modifier = Modifier.fillMaxWidth().testTag("wiki-backlinks-toggle")
-        ) { Text("Linked Backlinks (" + backlinks.size + ")  " + if (backlinksExpanded) "▾" else "▸") }
+            modifier = (Modifier.fillMaxWidth().testTag("wiki-backlinks-toggle")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Linked Backlinks (" + backlinks.size + ")  " + if (backlinksExpanded) "▾" else "▸") }
         if (backlinksExpanded) {
             if (backlinks.isEmpty()) {
                 Text("No incoming links.", style = MaterialTheme.typography.bodySmall)
@@ -816,8 +817,9 @@ private fun ActiveNoteEditor(
                 backlinks.forEach { source ->
                     TextButton(
                         onClick = { onOpenNote(source.id) },
-                        modifier = Modifier.fillMaxWidth().testTag("wiki-backlink-" + source.id)
-                    ) { Text(source.title.ifBlank { "Untitled note" }) }
+                        modifier = (Modifier.fillMaxWidth().testTag("wiki-backlink-" + source.id)).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel(source.title.ifBlank { "Untitled note" }) }
                 }
             }
         }
@@ -832,13 +834,16 @@ private fun ActiveNoteEditor(
         }
 
         if (voiceState == OfflineSpeechState.PermissionDenied) {
-            TextButton(onClick = {
+            TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = {
                 val appSettings = Intent(
                     Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.fromParts("package", context.packageName, null)
                 )
                 runCatching { context.startActivity(appSettings) }
-            }) { Text("Open app permission settings") }
+            },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Open app permission settings") }
         }
         if (saveError || saveState is SaveState.Failed) {
             Text(StringCatalog.text("editor.saveFailed", selectedLanguage), color = MaterialTheme.colorScheme.error)
@@ -863,7 +868,9 @@ private fun ActiveNoteEditor(
                     historyTick += 1
                     queueSave(nextTitle = it.title, nextBody = it.body, nextFormat = it.bodyFormat, nextItems = it.items)
                 }
-            }, modifier = Modifier.testTag("editor-undo")) { Text(StringCatalog.text("editor.undo", selectedLanguage)) }
+            }, modifier = (Modifier.testTag("editor-undo")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel(StringCatalog.text("editor.undo", selectedLanguage)) }
             Spacer(Modifier.width(20.dp))
             TextButton(enabled = canRedo, onClick = {
                 flushPendingTextRevision()
@@ -879,7 +886,9 @@ private fun ActiveNoteEditor(
                     historyTick += 1
                     queueSave(nextTitle = it.title, nextBody = it.body, nextFormat = it.bodyFormat, nextItems = it.items)
                 }
-            }, modifier = Modifier.testTag("editor-redo")) { Text(StringCatalog.text("editor.redo", selectedLanguage)) }
+            }, modifier = (Modifier.testTag("editor-redo")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel(StringCatalog.text("editor.redo", selectedLanguage)) }
         }
     }
 
@@ -891,15 +900,21 @@ private fun ActiveNoteEditor(
                 Text("Install or enable an offline speech-recognition language pack in Android system settings. VibeSync uses only Android's on-device recognizer and will not send audio to a cloud speech service.")
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = {
                     showOfflineLanguagePrompt = false
                     val voiceSettings = Intent("android.settings.VOICE_INPUT_SETTINGS")
                     val opened = runCatching { context.startActivity(voiceSettings) }.isSuccess
                     if (!opened) runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
-                }) { Text("Open voice settings") }
+                },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Open voice settings") }
             },
             dismissButton = {
-                TextButton(onClick = { showOfflineLanguagePrompt = false }) { Text("Cancel") }
+                TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { showOfflineLanguagePrompt = false },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Cancel") }
             }
         )
     }
@@ -1039,9 +1054,10 @@ private fun ActiveNoteEditor(
                                         }
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth().testTag("restore-local-revision-" + revision.revisionId)
-                            ) {
-                                Text("Restore version · " + saved)
+                                modifier = (Modifier.fillMaxWidth().testTag("restore-local-revision-" + revision.revisionId)).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) {
+                                VibeButtonLabel("Restore version · " + saved)
                             }
                         }
                     }
@@ -1049,7 +1065,10 @@ private fun ActiveNoteEditor(
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { showVersionHistory = false }) { Text("Close") }
+                TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { showVersionHistory = false },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Close") }
             }
         )
     }
@@ -1119,9 +1138,12 @@ private fun ChecklistEditorContent(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                         keyboardActions = KeyboardActions(onNext = { addRow() }, onDone = { addRow() })
                     )
-                    TextButton(onClick = {
+                    TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = {
                         onItemsChanged(items.filterNot { it.id == item.id }.mapIndexed { order, row -> row.copy(sortOrder = order.toLong()) })
-                    }) { Text("×", color = MaterialTheme.colorScheme.error) }
+                    },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { Text("×", color = MaterialTheme.colorScheme.error) }
                 } else {
                     Row(
                         Modifier.weight(1f).clickable {
@@ -1134,7 +1156,7 @@ private fun ChecklistEditorContent(
                             onItemsChanged(ChecklistEditorOperations.toggle(items, item.id))
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         })
-                        Text(item.content, modifier = Modifier.weight(1f), color = accent.foreground,
+                        Text(item.content, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = accent.foreground,
                             textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None)
                     }
                 }
@@ -1142,8 +1164,10 @@ private fun ChecklistEditorContent(
         }
     }
     if (editMode) {
-        TextButton(onClick = { addRow() }, modifier = Modifier.testTag("checklist-add-item")) {
-            Text("+  ${StringCatalog.text("editor.checklistAdd", selectedLanguage)}")
+        TextButton(onClick = { addRow() }, modifier = (Modifier.testTag("checklist-add-item")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) {
+            VibeButtonLabel("+  ${StringCatalog.text("editor.checklistAdd", selectedLanguage)}")
         }
     }
 }

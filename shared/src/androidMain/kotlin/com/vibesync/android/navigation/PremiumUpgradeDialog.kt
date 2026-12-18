@@ -74,28 +74,36 @@ fun PremiumUpgradeDialog(
         confirmButton = {
             Button(
                 enabled = activity != null && !entitlement.isPremium && product != null,
-                modifier = Modifier.testTag("premium-purchase"),
+                modifier = (Modifier.testTag("premium-purchase")).vibeButtonTarget(),
                 onClick = {
                     val host = activity ?: return@Button
                     scope.launch { repository.startPurchase(host) }
-                }
-            ) { Text(if (entitlement.isPremium) "Premium active" else "Continue with Google Play") }
+                },
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel(if (entitlement.isPremium) "Premium active" else "Continue with Google Play") }
         },
         dismissButton = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    modifier = Modifier.testTag("restore-purchases"),
-                    onClick = { scope.launch { repository.restorePurchases() } }
-                ) { Text("Restore purchases") }
+                    modifier = (Modifier.testTag("restore-purchases")).vibeButtonTarget(),
+                    onClick = { scope.launch { repository.restorePurchases() } },
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel("Restore purchases") }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = {
+                    TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = {
                         runCatching {
                             context.startActivity(
                                 Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions"))
                             )
                         }
-                    }) { Text("Subscription terms") }
-                    TextButton(onClick = onDismiss) { Text("Not now") }
+                    },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Subscription terms") }
+                    TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = onDismiss,
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Not now") }
                 }
             }
         }
