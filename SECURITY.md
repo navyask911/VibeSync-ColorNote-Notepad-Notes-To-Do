@@ -163,3 +163,7 @@ Note titles/bodies, checklist values, tags, reminder contents, filenames, backup
 ### Subscription renewal cache clarification
 
 The signed `Purchase.purchaseTime` is the initial subscription signup timestamp and remains unchanged on renewal. After a successful online Play ownership query returns the active subscription, the app refreshes its encrypted offline-continuity cache from that verification time. In the no-backend design, an offline device cannot receive later refund/revocation/cancellation/expiry changes; the cached one-year continuity window may therefore remain valid until a subsequent Play ownership check. This limitation is explicit and must not be described as server-side expiry verification.
+
+
+
+The Android manifest merger removes the legacy Google Mobile Ads `MobileAdsInitProvider`. This prevents the library's startup ContentProvider from initializing before the app can resolve Premium and run UMP. Free users reach the app-controlled initializer only after consent; Premium-first startup does not initialize the ads SDK. Instrumentation checks the final package provider list.
