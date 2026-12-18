@@ -263,8 +263,9 @@ class MonetizationWorkflowTest {
         composeRule.setContent {
             PremiumUpgradeDialog(repository) {}
         }
-        composeRule.onNodeWithText("VibeSync Premium — ₹299/year").fetchSemanticsNode()
+        composeRule.onNodeWithText("VibeSync Premium").fetchSemanticsNode()
         composeRule.onNodeWithTag("premium-localized-price").fetchSemanticsNode()
+        composeRule.onNodeWithText("India reference price: ₹299/year. Google Play supplies the localized annual price and final terms for your storefront.").fetchSemanticsNode()
         composeRule.onNodeWithText("₹299.00 / year").fetchSemanticsNode()
         composeRule.onNodeWithText("Subscription product: vibesync_premium_annual").fetchSemanticsNode()
         composeRule.onNodeWithTag("restore-purchases").fetchSemanticsNode()
