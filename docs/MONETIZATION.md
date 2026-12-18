@@ -107,6 +107,12 @@ The implemented Android Premium set for Phase 4 Step 2 is:
 
 Free retains core notes/checklists, views, links, local search, offline voice input, reminders/alarms, widgets, Trash, manual encrypted backup/restore, offline ColorNote import and TXT/Markdown export. No additional paywall is introduced beyond this list.
 
+### Per-note AES Vault entitlement decision
+
+The earlier monetization brief notes that the referenced feature-comparison PDF page 7 was unavailable, so the original comparison table did not independently establish a Vault tier. For Android Phase 4 Step 2, the explicit Premium offer requirement names **Individual Note AES Vault Lock** as a Premium benefit; this implementation therefore makes **creation of new per-note AES Vault locks Premium**. This is a newly documented product decision, not a claim about an unavailable table row.
+
+Existing locked notes remain accessible after a downgrade. Free users may still authenticate and unlock notes they already locked; the Premium check applies only when creating a new lock. No restore, downgrade or retention process is allowed to make an existing locked note inaccessible.
+
 ## Pricing and store presentation
 
 - Show ₹299 per annum as the India reference tier.
