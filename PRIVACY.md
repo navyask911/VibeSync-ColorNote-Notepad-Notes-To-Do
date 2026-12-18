@@ -136,3 +136,9 @@ Manual encrypted backups, restore, ColorNote import and TXT/Markdown export rema
 ### AdMob SDK collection clarification
 
 VibeSync does not add a separate Firebase Analytics, product-analytics, telemetry or crash-reporting SDK. However, the Free-tier Google Mobile Ads SDK may itself process IP address, product interactions, diagnostics and device/account identifiers for advertising, measurement and fraud prevention, as described by Google's current Mobile Ads data disclosure. Setting `npa=1` requests non-personalized ads but does not mean that the SDK processes no data. The publisher must keep the Google Play Data Safety disclosure and this policy aligned with the exact SDK version and production binary.
+
+
+
+### Renewal and offline entitlement boundary
+
+Google Play Billing returns the original subscription signup time in `Purchase.purchaseTime`; it does not advance that value on renewals. The app refreshes the locally encrypted annual offline-continuity window only after a successful Play ownership query returns the active subscription. In the no-backend design, any subscription cancellation, refund or revocation that occurs after that check cannot reach the offline device until it reconnects to Play. The local cache can therefore remain valid until the next successful ownership check.
