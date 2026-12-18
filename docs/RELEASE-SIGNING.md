@@ -146,6 +146,29 @@ and Guava. The build produced no APK/AAB, artifact upload was skipped, and
 the temporary keystore cleanup ran. This change retries that specific class
 of transient repository throttling without retrying genuine build failures.
 
+### Maven Central mirror and HTTP 429 resilience
+
+Both `pluginManagement.repositories` and
+`dependencyResolutionManagement.repositories` in `settings.gradle.kts`
+put Google's Maven Central mirror first:
+
+`https://maven-central.storage-download.googleapis.com/maven2/`
+
+Gradle checks repositories in declaration order. The mirror is first so
+dependencies hosted on Maven Central are fetched from Google's mirror before
+Maven Central can throttle the request. A repository miss (HTTP 404) lets
+Gradle continue to the next repository; the existing `google()`,
+`mavenCentral()`, and (for plugin resolution) `gradlePluginPortal()`
+repositories remain available as fallbacks. Do not move `mavenCentral()`
+ahead of the mirror: exhausting retries against a rate-limited first
+repository can fail resolution before a later fallback is consulted.
+
+Run #6 (`50273314466`) received Maven Central HTTP 429 responses while
+resolving Gson, Tink, OkHttp and Guava. Repeated retries against the same
+throttled endpoint can worsen or prolong rate limiting. Prefer the mirror
+as the primary route; retain PR #17's Gradle dependency cache and bounded
+429/5xx retry as defense in depth rather than as the primary remedy.
+
 ## Local release build
 
 Set the four `VIBESYNC_*` environment variables in the local build environment,
