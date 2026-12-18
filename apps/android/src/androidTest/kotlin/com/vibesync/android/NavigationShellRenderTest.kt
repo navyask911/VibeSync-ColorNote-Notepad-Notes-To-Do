@@ -3,6 +3,7 @@ package com.vibesync.android
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import android.content.Context
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -15,9 +16,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
@@ -95,6 +94,7 @@ class NavigationShellRenderTest {
     fun rtlLayoutDirectionIsAppliedForRtlLocalesAcrossAllThemesAndLtrRestores() {
         val theme = mutableStateOf(VibeTheme.PRIVACY_CLARITY)
         val language = mutableStateOf("ur")
+        var observedLayoutDirection = LayoutDirection.Ltr
         composeRule.setContent {
             VibeSyncNavigationShell(
                 repository = null,
@@ -104,10 +104,9 @@ class NavigationShellRenderTest {
                 onLanguageSelected = { language.value = it },
                 adsReady = true,
                 feedBannerContent = {
-                    androidx.compose.material3.Text(
-                        if (LocalLayoutDirection.current == LayoutDirection.Rtl) "RTL" else "LTR",
-                        modifier = Modifier.testTag("layout-direction-probe")
-                    )
+                    SideEffect {
+                        observedLayoutDirection = LocalLayoutDirection.current
+                    }
                 }
             )
         }
@@ -116,12 +115,14 @@ class NavigationShellRenderTest {
             composeRule.runOnIdle { language.value = tag }
             VibeTheme.entries.forEach { selected ->
                 composeRule.runOnIdle { theme.value = selected }
-                composeRule.onNodeWithText("RTL").fetchSemanticsNode()
+                composeRule.waitForIdle()
+                assertEquals(LayoutDirection.Rtl, observedLayoutDirection)
                 composeRule.onNodeWithText(ThemeCatalog.tokensFor(selected).displayName).fetchSemanticsNode()
             }
         }
         composeRule.runOnIdle { language.value = "en" }
-        composeRule.onNodeWithText("LTR").fetchSemanticsNode()
+        composeRule.waitForIdle()
+        assertEquals(LayoutDirection.Ltr, observedLayoutDirection)
 
         assertEquals(52, LanguageCatalog.supported.size)
         LanguageCatalog.supported.forEach { locale ->
@@ -139,24 +140,34 @@ class NavigationShellRenderTest {
         try {
             repository.createNote(title = "Monetization route note", body = "Local content only")
             composeRule.setContent {
-                Box(Modifier.width(320.dp).height(640.dp)) {
-                    VibeSyncNavigationShell(
-                        repository = repository,
-                        selectedTheme = VibeTheme.PRIVACY_CLARITY,
-                        onThemeSelected = {},
-                        selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
-                        onLanguageSelected = {},
-                        isPremium = premiumState.value,
-                        adsReady = true,
-                        feedBannerContent = {
-                            Layout(
-                                content = {},
-                                modifier = Modifier.testTag("test-free-home-feed-banner")
-                            ) { _, _ ->
-                                layout(1, 1) {}
+                Layout(
+                    content = {
+                        VibeSyncNavigationShell(
+                            repository = repository,
+                            selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                            onThemeSelected = {},
+                            selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                            onLanguageSelected = {},
+                            isPremium = premiumState.value,
+                            adsReady = true,
+                            feedBannerContent = {
+                                Layout(
+                                    content = {},
+                                    modifier = Modifier.testTag("test-free-home-feed-banner")
+                                ) { _, _ ->
+                                    layout(1, 1) {}
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
+                ) { measurables, _ ->
+                    val width = 320.dp.roundToPx()
+                    val height = 640.dp.roundToPx()
+                    val fixed = Constraints.fixed(width, height)
+                    val placeables = measurables.map { it.measure(fixed) }
+                    layout(width, height) {
+                        placeables.forEach { it.place(0, 0) }
+                    }
                 }
             }
             composeRule.waitUntil(timeoutMillis = 10_000) {
