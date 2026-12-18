@@ -290,7 +290,7 @@ class FeedWorkflowTest {
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("calendar-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithText("Locked Note • Tap to Unlock").assertExists()
+            composeRule.onNodeWithText("Locked note · Tap to unlock").assertExists()
             composeRule.onNodeWithText("Calendar private title").assertDoesNotExist()
             composeRule.onNodeWithText("Calendar secret task").assertDoesNotExist()
             composeRule.onNodeWithTag("calendar-note-" + note.id).performClick()
@@ -323,7 +323,7 @@ class FeedWorkflowTest {
                     onAppUnlocked = { appLockState.value = false }
                 )
             }
-            composeRule.onNodeWithText("VibeSync is locked").assertExists()
+            composeRule.onNodeWithText("VibeSync Notes is locked").assertExists()
             composeRule.onNodeWithTag("navigation-shell").assertDoesNotExist()
             composeRule.onNodeWithTag("vault-master-pin").performTextInput("6428")
             composeRule.onNodeWithText("Unlock with PIN").performClick()
@@ -367,7 +367,7 @@ class FeedWorkflowTest {
                 )
             }
             composeRule.waitUntil(10_000) {
-                composeRule.onAllNodesWithText("Locked Note • Tap to Unlock").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithText("Locked note · Tap to unlock").fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithTag("editor-body").assertDoesNotExist()
             composeRule.onNodeWithTag("vault-master-pin").performTextInput("1111")
