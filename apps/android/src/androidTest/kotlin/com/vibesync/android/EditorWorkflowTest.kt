@@ -85,11 +85,11 @@ class EditorWorkflowTest {
             composeRule.waitUntil(10_000) {
                 repository.getNote(note.id)?.body?.contains("updated") == true
             }
-            composeRule.onNodeWithText("Undo").performScrollTo().performClick()
+            composeRule.onNodeWithTag("editor-undo").performClick()
             composeRule.waitUntil(10_000) {
                 repository.getNote(note.id)?.body == originalBody
             }
-            composeRule.onNodeWithText("Redo").performScrollTo().performClick()
+            composeRule.onNodeWithTag("editor-redo").performClick()
             composeRule.waitUntil(10_000) {
                 repository.getNote(note.id)?.body?.contains("updated") == true
             }
@@ -133,20 +133,22 @@ class EditorWorkflowTest {
             }
 
             composeRule.waitUntil(10_000) {
-                composeRule.onAllNodesWithTag("checklist-add-item").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag("checklist-new-item").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("checklist-add-item").performClick()
+            assertTagExists("checklist-new-item")
+            composeRule.onNodeWithTag("checklist-new-item").performTextInput("Milk")
+            composeRule.onNodeWithTag("checklist-new-item").performImeAction()
             composeRule.waitUntil(10_000) {
-                composeRule.onAllNodesWithTag("checklist-item-0").fetchSemanticsNodes().isNotEmpty()
+                repository.listChecklistItems(note.id).any { it.content == "Milk" }
             }
             assertTagExists("checklist-item-0")
-            composeRule.onNodeWithTag("checklist-item-0").performTextInput("Milk")
-            composeRule.onNodeWithTag("checklist-item-0").performImeAction()
+            assertTagExists("checklist-new-item")
+            composeRule.onNodeWithTag("checklist-new-item").performTextInput("Tea")
+            composeRule.onNodeWithTag("checklist-new-item").performImeAction()
             composeRule.waitUntil(10_000) {
-                composeRule.onAllNodesWithTag("checklist-item-1").fetchSemanticsNodes().isNotEmpty()
+                repository.listChecklistItems(note.id).any { it.content == "Tea" }
             }
-            assertTagExists("checklist-item-1")
-            composeRule.onNodeWithTag("checklist-item-1").performTextInput("Tea")
+            assertTagExists("checklist-new-item")
 
             composeRule.onNodeWithTag("editor-overflow").performClick()
             composeRule.onNodeWithText("Preview").performClick()

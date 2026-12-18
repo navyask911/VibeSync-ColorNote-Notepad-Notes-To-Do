@@ -329,12 +329,20 @@ class NavigationShellRenderTest {
                     if (widthRequired) assertTrue("$tag must be at least 48dp wide at ${widthDp}dp.", bounds.width / density >= 48f)
                 }
                 assertTouchTarget("sort-menu")
+                assertTouchTarget("toggle-feed-search", widthRequired = true)
                 assertTouchTarget("open-navigation-drawer", widthRequired = true)
                 assertTouchTarget("view-color-options", widthRequired = true)
                 assertTouchTarget("feed-overflow", widthRequired = true)
                 assertTrue("Home banner slot must stay 50dp high at ${widthDp}dp.", kotlin.math.abs(bannerSlot.height / density - 50f) < 1f)
                 assertTrue("Home banner must be anchored to the bottom at ${widthDp}dp.", bannerSlot.bottom >= shellBounds.bottom - density * 2f)
+                val fabBounds = composeRule.onNodeWithTag("feed-create-fab").fetchSemanticsNode().boundsInRoot
+                assertTrue("The Home FAB must sit above, not overlap, the ad slot at ${widthDp}dp.", fabBounds.bottom <= bannerSlot.top)
+                composeRule.onNodeWithTag("toggle-feed-search").performClick()
+                composeRule.onNodeWithTag("feed-search").fetchSemanticsNode()
+                composeRule.onNodeWithTag("dismiss-feed-search").performClick()
                 composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+                composeRule.onNodeWithText("Notes & To-Do").fetchSemanticsNode()
+                composeRule.onNodeWithTag("drawer-backup-divider").fetchSemanticsNode()
                 val drawerItem = composeRule.onNodeWithTag("drawer-destination-backup-vault").fetchSemanticsNode().boundsInRoot
                 assertTrue("Drawer item must fit within ${widthDp}dp viewport.", drawerItem.left >= shellBounds.left && drawerItem.right <= shellBounds.right)
                 assertTrue("Drawer item must meet the 48dp target.", drawerItem.height / density >= 48f)

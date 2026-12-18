@@ -23,7 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /**
- * Local-first first-run introduction. The ColorNote action enters the existing SAF-only
+ * Local-first first-run introduction. The Import notes action opens the existing local-only
  * importer instead of copying data through a cloud or third-party file picker.
  */
 @Composable
@@ -47,7 +47,6 @@ fun FirstLaunchWelcomeScreen(
             Text(
                 "VibeSync Notes",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(18.dp))
@@ -55,7 +54,6 @@ fun FirstLaunchWelcomeScreen(
                 "100% On-Device · Zero Cloud · Your Notes Stay Yours",
                 modifier = Modifier.testTag("welcome-privacy-tagline"),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.primary
             )

@@ -206,9 +206,11 @@ class FeedWorkflowTest {
             )
             composeRule.onNodeWithTag("feed-title-strikethrough-" + complete.id, useUnmergedTree = true).assertExists()
             composeRule.onNodeWithTag("feed-progress-" + complete.id, useUnmergedTree = true).assertExists()
+            composeRule.onNodeWithTag("feed-checklist-preview-" + complete.id + "-0", useUnmergedTree = true).fetchSemanticsNode()
+            composeRule.onNodeWithText("Finished task").fetchSemanticsNode()
+            composeRule.onNodeWithTag("feed-note-date-" + complete.id, useUnmergedTree = true).fetchSemanticsNode()
 
-            // Search previews remain visible and highlighted even in Compact List.
-            composeRule.onNodeWithTag("feed-overflow").performClick()
+            // Search previews remain visible and highlighted in the default Detailed List.
             composeRule.onNodeWithTag("toggle-feed-search").performClick()
             composeRule.onNodeWithTag("feed-search").performTextInput("needlehighlight")
             composeRule.waitUntil(10_000) {
@@ -501,7 +503,6 @@ class FeedWorkflowTest {
             composeRule.onNodeWithText("VibeSync Notes").assertExists()
             composeRule.onNodeWithTag("sort-menu").assertExists()
             composeRule.onNodeWithTag("feed-search").assertDoesNotExist()
-            composeRule.onNodeWithTag("feed-overflow").performClick()
             composeRule.onNodeWithTag("toggle-feed-search").performClick()
             composeRule.onNodeWithTag("feed-search").assertExists()
             composeRule.onNodeWithTag("feed-search").performTextInput("search marker")

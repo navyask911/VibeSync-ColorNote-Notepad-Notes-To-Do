@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -46,6 +47,9 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 private enum class FeedPresentationMode(val label: String) {
@@ -76,7 +80,7 @@ fun NotesFeedContent(
     var searchText by rememberSaveable(status) { mutableStateOf("") }
     var selectedColor by rememberSaveable(status) { mutableStateOf<String?>(null) }
     var selectedTagId by rememberSaveable(status) { mutableStateOf<String?>(null) }
-    var presentation by rememberSaveable { mutableStateOf(FeedPresentationMode.LIST) }
+    var presentation by rememberSaveable { mutableStateOf(FeedPresentationMode.DETAILS) }
     var sortOrder by rememberSaveable { mutableStateOf(NoteSortOrder.MODIFIED_DATE) }
     var selectedIds by rememberSaveable(status) { mutableStateOf(emptyList<String>()) }
     var tagMenuExpanded by remember { mutableStateOf(false) }
@@ -256,23 +260,26 @@ fun NotesFeedContent(
                             NoteStatus.ARCHIVED -> "Archive"
                             NoteStatus.TRASH -> "Trash Bin"
                         },
+                        style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 },
                 actions = {
+                    IconButton(
+                        onClick = {
+                            searchExpanded = !searchExpanded
+                            if (!searchExpanded) searchText = ""
+                        },
+                        modifier = (Modifier.testTag("toggle-feed-search")
+                            .semantics { contentDescription = "Search notes" }).vibeIconButtonTarget()
+                    ) { VibeIconGlyph("⌕") }
                     IconButton(onClick = { viewDialogVisible = true }, modifier = (Modifier.testTag("view-color-options")
                         .semantics { contentDescription = "View and color options" }).vibeIconButtonTarget()) { VibeIconGlyph("▦") }
                     Box {
                         IconButton(onClick = { overflowExpanded = true }, modifier = (Modifier.testTag("feed-overflow")
                             .semantics { contentDescription = "More options" }).vibeIconButtonTarget()) { VibeIconGlyph("⋮") }
                         DropdownMenu(overflowExpanded, onDismissRequest = { overflowExpanded = false }) {
-                            DropdownMenuItem(text = { Text(if (searchExpanded) "Close search" else "Search") },
-                                onClick = {
-                                    searchExpanded = !searchExpanded
-                                    if (!searchExpanded) searchText = ""
-                                    overflowExpanded = false
-                                }, modifier = Modifier.testTag("toggle-feed-search"))
                             if (status == NoteStatus.TRASH) DropdownMenuItem(
                                 text = { Text("Empty Trash") },
                                 onClick = { emptyTrashConfirmation = true; overflowExpanded = false }
@@ -332,11 +339,23 @@ fun NotesFeedContent(
         },
         floatingActionButton = {
             if (status == NoteStatus.ACTIVE && selectedIds.isEmpty()) {
-                FloatingActionButton(onClick = { createPickerVisible = true }, modifier = Modifier.testTag("feed-create-fab")) { Text("+") }
+                FloatingActionButton(
+                    onClick = { createPickerVisible = true },
+                    modifier = Modifier.testTag("feed-create-fab"),
+                    shape = RoundedCornerShape(16.dp)
+                ) { Text("+") }
             }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (searchExpanded) OutlinedTextField(
+                value = searchText, onValueChange = { searchText = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).testTag("feed-search"),
+                singleLine = true, label = { Text("Search notes") }, placeholder = { Text("Search titles, text and checklists") },
+                trailingIcon = {
+                    IconButton(onClick = { searchText = ""; searchExpanded = false }, modifier = (Modifier.testTag("dismiss-feed-search")).vibeIconButtonTarget()) { VibeIconGlyph("×") }
+                }
+            )
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box {
                     TextButton(onClick = { sortMenuExpanded = true }, modifier = (Modifier.testTag("sort-menu")).vibeButtonTarget(),
@@ -352,14 +371,6 @@ fun NotesFeedContent(
                     }
                 }
             }
-            if (searchExpanded) OutlinedTextField(
-                value = searchText, onValueChange = { searchText = it },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).testTag("feed-search"),
-                singleLine = true, label = { Text("Search notes") }, placeholder = { Text("Search titles, text and checklists") },
-                trailingIcon = {
-                    IconButton(onClick = { searchText = ""; searchExpanded = false }, modifier = (Modifier.testTag("dismiss-feed-search")).vibeIconButtonTarget()) { VibeIconGlyph("×") }
-                }
-            )
             if (status == NoteStatus.ACTIVE) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -408,7 +419,7 @@ fun NotesFeedContent(
                         })
                     }
                     else -> FeedResults(
-                        snapshot = snapshot, viewMode = viewMode, largeGrid = presentation == FeedPresentationMode.LARGE_GRID,
+                        snapshot = snapshot, repository = repository, viewMode = viewMode, largeGrid = presentation == FeedPresentationMode.LARGE_GRID,
                         selectedIds = selectedIds.toSet(), status = status,
                         onCardClick = { item ->
                             if (selectedIds.isNotEmpty()) selectedIds = if (item.note.id in selectedIds) selectedIds - item.note.id else selectedIds + item.note.id
@@ -558,7 +569,7 @@ fun NotesFeedContent(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FeedResults(
-    snapshot: FeedSnapshot, viewMode: FeedViewMode, largeGrid: Boolean, selectedIds: Set<String>,
+    snapshot: FeedSnapshot, repository: NotesRepository?, viewMode: FeedViewMode, largeGrid: Boolean, selectedIds: Set<String>,
     status: NoteStatus, onCardClick: (FeedNote) -> Unit, onLongPress: (FeedNote) -> Unit,
     onRestore: (String) -> Unit, onUnarchive: (String) -> Unit
 ) {
@@ -574,13 +585,13 @@ private fun FeedResults(
                 if (snapshot.pinned.isNotEmpty()) {
                     item(span = StaggeredGridItemSpan.FullLine) { Text("Pinned", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("pinned-header")) }
                     items(snapshot.pinned, key = { it.note.id }) { item ->
-                        FeedNoteCard(item, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
+                        FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
                     }
                 }
                 if (snapshot.standard.isNotEmpty()) {
                     if (snapshot.pinned.isNotEmpty()) item(span = StaggeredGridItemSpan.FullLine) { Text("Notes", style = MaterialTheme.typography.titleMedium) }
                     items(snapshot.standard, key = { it.note.id }) { item ->
-                        FeedNoteCard(item, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
+                        FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
                     }
                 }
             }
@@ -593,13 +604,13 @@ private fun FeedResults(
         if (snapshot.pinned.isNotEmpty()) {
             item { Text("Pinned", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp).testTag("pinned-header")) }
             items(snapshot.pinned, key = { it.note.id }) { item ->
-                FeedNoteCard(item, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
+                FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
             }
         }
         if (snapshot.standard.isNotEmpty()) {
             if (snapshot.pinned.isNotEmpty()) item { Text("Notes", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp)) }
             items(snapshot.standard, key = { it.note.id }) { item ->
-                FeedNoteCard(item, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
+                FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
             }
         }
     }
@@ -608,7 +619,7 @@ private fun FeedResults(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FeedNoteCard(
-    item: FeedNote, viewMode: FeedViewMode, selected: Boolean, status: NoteStatus,
+    item: FeedNote, repository: NotesRepository?, viewMode: FeedViewMode, selected: Boolean, status: NoteStatus,
     onClick: () -> Unit, onLongPress: () -> Unit, onRestore: (String) -> Unit, onUnarchive: (String) -> Unit
 ) {
     val note = item.note
@@ -616,6 +627,14 @@ private fun FeedNoteCard(
     val locked = note.isLocked
     val title = if (locked) "Locked Note" else note.title.ifBlank { "Untitled note" }
     val preview = if (locked) "" else item.snippet ?: note.body
+    val checklistItems by produceState(
+        initialValue = emptyList<ChecklistItem>(),
+        repository, note.id, note.type, note.updatedAt, locked
+    ) {
+        value = if (repository != null && note.type == NoteType.CHECKLIST && !locked) {
+            withContext(Dispatchers.IO) { repository.listChecklistItems(note.id) }
+        } else emptyList()
+    }
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("feed-note-" + note.id).combinedClickable(onClick = onClick, onLongClick = onLongPress),
         color = token?.background ?: MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large,
@@ -640,25 +659,79 @@ private fun FeedNoteCard(
             if (locked) Text("Locked note · Tap to unlock", modifier = Modifier.testTag("feed-locked-shield-" + note.id),
                 color = token?.foreground ?: MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium)
             else {
-                Text(if (note.type == NoteType.CHECKLIST) "Checklist" else "Text note",
-                    color = token?.foreground ?: MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelSmall)
-                if ((viewMode != FeedViewMode.COMPACT_LIST || item.snippet != null) && preview.isNotBlank()) Text(
-                    highlightSnippet(preview, token?.foreground ?: MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.testTag("feed-preview-" + note.id),
-                    color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
-                    maxLines = when (viewMode) {
-                        FeedViewMode.COMPACT_LIST -> 2
-                        FeedViewMode.DETAILED_LIST -> 3
-                        FeedViewMode.STICKY_GRID -> 5
-                    }, overflow = TextOverflow.Ellipsis)
+                if (item.snippet != null && preview.isNotBlank()) {
+                    Text(
+                        highlightSnippet(preview, token?.foreground ?: MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.testTag("feed-preview-" + note.id),
+                        color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = when (viewMode) {
+                            FeedViewMode.COMPACT_LIST -> 2
+                            FeedViewMode.DETAILED_LIST -> 3
+                            FeedViewMode.STICKY_GRID -> 5
+                        },
+                        overflow = TextOverflow.Ellipsis
+                    )
+                } else if (note.type == NoteType.CHECKLIST && checklistItems.isNotEmpty()) {
+                    checklistItems.take(5).forEachIndexed { index, checklistItem ->
+                        Row(
+                            Modifier.fillMaxWidth().testTag("feed-checklist-preview-${note.id}-${index}"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(if (checklistItem.isChecked) "☑" else "□",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = token?.foreground ?: MaterialTheme.colorScheme.onSurface)
+                            Text(
+                                checklistItem.content,
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                textDecoration = if (checklistItem.isChecked) TextDecoration.LineThrough else TextDecoration.None
+                            )
+                        }
+                    }
+                } else if (note.type != NoteType.CHECKLIST && viewMode != FeedViewMode.COMPACT_LIST && preview.isNotBlank()) {
+                    Text(
+                        preview,
+                        modifier = Modifier.testTag("feed-preview-" + note.id),
+                        color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = if (viewMode == FeedViewMode.DETAILED_LIST) 3 else 5,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 if (note.type == NoteType.CHECKLIST && item.checklistTotal > 0) {
                     LinearProgressIndicator(progress = { (item.checklistChecked.toFloat() / item.checklistTotal).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth().testTag("feed-progress-" + note.id))
                     Text(item.checklistChecked.toString() + "/" + item.checklistTotal + " completed",
                         style = MaterialTheme.typography.labelSmall, color = token?.foreground ?: MaterialTheme.colorScheme.onSurface)
                 }
-                if (item.tagNames.isNotEmpty()) Text(item.tagNames.joinToString(" ") { "#$it" },
-                    style = MaterialTheme.typography.labelSmall, color = token?.foreground ?: MaterialTheme.colorScheme.onSurface)
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (!locked && item.tagNames.isNotEmpty()) {
+                    Text(item.tagNames.joinToString(" ") { "#$it" },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else Spacer(Modifier.weight(1f))
+                Text(
+                    SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(note.updatedAt)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.testTag("feed-note-date-" + note.id)
+                )
             }
             if (status == NoteStatus.TRASH) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {

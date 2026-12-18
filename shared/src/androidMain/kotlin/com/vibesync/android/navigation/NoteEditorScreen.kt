@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -81,6 +82,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vibesync.shared.StickyNoteColor
@@ -507,11 +511,11 @@ private fun ActiveNoteEditor(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(currentColor.background.copy(alpha = 0.30f)).padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxSize().background(currentColor.background).padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         TopAppBar(
             modifier = Modifier.fillMaxWidth().testTag("editor-top-bar"),
             colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
-                containerColor = currentColor.background.copy(alpha = 0.42f)
+                containerColor = currentColor.background
             ),
             navigationIcon = {
                 IconButton(
@@ -525,7 +529,7 @@ private fun ActiveNoteEditor(
                 ) { VibeIconGlyph("✓") }
             },
             title = {
-                OutlinedTextField(
+                BasicTextField(
                     value = title,
                     onValueChange = { next ->
                         title = next
@@ -535,10 +539,14 @@ private fun ActiveNoteEditor(
                     modifier = Modifier.fillMaxWidth().testTag("editor-title"),
                     enabled = editMode,
                     singleLine = true,
-                    placeholder = { Text("Title") },
-                    textStyle = MaterialTheme.typography.titleMedium.copy(
+                    textStyle = MaterialTheme.typography.titleLarge.copy(
+                        color = currentColor.foreground,
                         textDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None
-                    )
+                    ),
+                    decorationBox = { innerTextField ->
+                        if (title.isEmpty()) Text("Title", style = MaterialTheme.typography.titleLarge, color = currentColor.foreground.copy(alpha = 0.62f))
+                        innerTextField()
+                    }
                 )
             },
             actions = {
@@ -694,10 +702,11 @@ private fun ActiveNoteEditor(
         ) {
             Text("Editing", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                "Modified " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(lastEditedAt)),
+                SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(lastEditedAt)),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false
             )
         }
         if (!checklist && findVisible) {
@@ -753,7 +762,7 @@ private fun ActiveNoteEditor(
                         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
                         fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
                         textDecoration = if (underline) TextDecoration.Underline else TextDecoration.None,
-                        lineHeight = 28.sp
+                        lineHeight = 22.sp
                     ),
                     decorationBox = { inner ->
                         if (body.text.isEmpty()) Text(StringCatalog.text("editor.body", selectedLanguage), color = currentColor.foreground.copy(alpha = 0.62f))
@@ -854,7 +863,7 @@ private fun ActiveNoteEditor(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(enabled = canUndo, onClick = {
+            IconButton(enabled = canUndo, onClick = {
                 flushPendingTextRevision()
                 history.undo()?.let {
                     title = it.title
@@ -868,11 +877,9 @@ private fun ActiveNoteEditor(
                     historyTick += 1
                     queueSave(nextTitle = it.title, nextBody = it.body, nextFormat = it.bodyFormat, nextItems = it.items)
                 }
-            }, modifier = (Modifier.testTag("editor-undo")).vibeButtonTarget(),
-            contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel(StringCatalog.text("editor.undo", selectedLanguage)) }
-            Spacer(Modifier.width(20.dp))
-            TextButton(enabled = canRedo, onClick = {
+            }, modifier = (Modifier.testTag("editor-undo")).vibeIconButtonTarget()) { VibeIconGlyph("↶") }
+            Spacer(Modifier.width(12.dp))
+            IconButton(enabled = canRedo, onClick = {
                 flushPendingTextRevision()
                 history.redo()?.let {
                     title = it.title
@@ -886,9 +893,7 @@ private fun ActiveNoteEditor(
                     historyTick += 1
                     queueSave(nextTitle = it.title, nextBody = it.body, nextFormat = it.bodyFormat, nextItems = it.items)
                 }
-            }, modifier = (Modifier.testTag("editor-redo")).vibeButtonTarget(),
-            contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel(StringCatalog.text("editor.redo", selectedLanguage)) }
+            }, modifier = (Modifier.testTag("editor-redo")).vibeIconButtonTarget()) { VibeIconGlyph("↷") }
         }
     }
 
@@ -1086,6 +1091,8 @@ private fun ChecklistEditorContent(
     val haptics = LocalHapticFeedback.current
     val ids = items.map { it.id }
     val focusRequesters = remember(ids) { ids.associateWith { FocusRequester() } }
+    val draftFocusRequester = remember(noteId) { FocusRequester() }
+    var draftText by remember(noteId) { mutableStateOf("") }
     var focusTargetId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(focusTargetId, ids) {
         val id = focusTargetId
@@ -1094,21 +1101,42 @@ private fun ChecklistEditorContent(
             focusTargetId = null
         }
     }
-    fun addRow() {
-        val row = ChecklistItem(UUID.randomUUID().toString(), noteId, "", false, items.size.toLong(), System.currentTimeMillis())
-        onItemsChanged(items + row)
-        focusTargetId = row.id
+    fun commitDraft() {
+        val content = draftText.trimEnd()
+        if (content.isNotBlank()) {
+            val nextOrder = (items.maxOfOrNull { it.sortOrder } ?: -1L) + 1L
+            val row = ChecklistItem(UUID.randomUUID().toString(), noteId, content, false, nextOrder, System.currentTimeMillis())
+            draftText = ""
+            onItemsChanged(items + row)
+        }
+        draftFocusRequester.requestFocus()
+    }
+
+    LaunchedEffect(editMode, ids) {
+        if (editMode) draftFocusRequester.requestFocus()
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 520.dp).testTag("checklist-items"),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 520.dp)
+            .drawBehind {
+                var y = 28.dp.toPx()
+                while (y < size.height) {
+                    drawLine(
+                        color = accent.foreground.copy(alpha = 0.14f),
+                        start = Offset(0f, y), end = Offset(size.width, y),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                    y += 28.dp.toPx()
+                }
+            }
+            .testTag("checklist-items"),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
             Row(Modifier.fillMaxWidth().background(accent.background.copy(alpha = 0.28f)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (editMode) {
                     Box(
-                        Modifier.size(36.dp).pointerInput(item.id, items.size) {
+                        Modifier.size(48.dp).pointerInput(item.id, items.size) {
                             var accumulated = 0f
                             var moved = false
                             detectDragGestures(
@@ -1129,14 +1157,24 @@ private fun ChecklistEditorContent(
                     Checkbox(checked = item.isChecked, onCheckedChange = { checked ->
                         onItemsChanged(items.map { if (it.id == item.id) it.copy(isChecked = checked) else it })
                     })
-                    OutlinedTextField(
+                    BasicTextField(
                         value = item.content,
                         onValueChange = { value -> onItemsChanged(items.map { if (it.id == item.id) it.copy(content = value) else it }) },
                         modifier = Modifier.weight(1f).focusRequester(focusRequesters[item.id]!!).testTag("checklist-item-$index"),
                         singleLine = true,
-                        placeholder = { Text(StringCatalog.text("editor.checklistAdd", selectedLanguage)) },
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = accent.foreground,
+                            textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None
+                        ),
+                        decorationBox = { innerTextField ->
+                            if (item.content.isEmpty()) Text(StringCatalog.text("editor.checklistAdd", selectedLanguage), color = accent.foreground.copy(alpha = 0.62f))
+                            innerTextField()
+                        },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                        keyboardActions = KeyboardActions(onNext = { addRow() }, onDone = { addRow() })
+                        keyboardActions = KeyboardActions(
+                            onNext = { draftFocusRequester.requestFocus() },
+                            onDone = { draftFocusRequester.requestFocus() }
+                        )
                     )
                     TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = {
@@ -1162,12 +1200,27 @@ private fun ChecklistEditorContent(
                 }
             }
         }
-    }
-    if (editMode) {
-        TextButton(onClick = { addRow() }, modifier = (Modifier.testTag("checklist-add-item")).vibeButtonTarget(),
-            contentPadding = VibeTextButtonContentPadding,
-        ) {
-            VibeButtonLabel("+  ${StringCatalog.text("editor.checklistAdd", selectedLanguage)}")
+        if (editMode) {
+            item(key = "checklist-active-input") {
+                BasicTextField(
+                    value = draftText,
+                    onValueChange = { draftText = it },
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(start = 60.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+                        .focusRequester(draftFocusRequester)
+                        .testTag("checklist-new-item"),
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = accent.foreground),
+                    decorationBox = { innerTextField ->
+                        if (draftText.isEmpty()) {
+                            Text(StringCatalog.text("editor.checklistAdd", selectedLanguage), color = accent.foreground.copy(alpha = 0.62f))
+                        }
+                        innerTextField()
+                    },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { commitDraft() }, onNext = { commitDraft() })
+                )
+            }
         }
     }
 }

@@ -40,6 +40,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
@@ -104,6 +105,15 @@ internal val VibeFilledButtonContentPadding = PaddingValues(horizontal = 24.dp, 
 internal val VibeTextButtonContentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
 internal fun Modifier.vibeButtonTarget(): Modifier = heightIn(min = 48.dp)
 internal fun Modifier.vibeIconButtonTarget(): Modifier = size(48.dp)
+
+private fun ShellDestination.androidDrawerGlyph(): String = when (this) {
+    ShellDestination.NOTES_FEED -> "▤"
+    ShellDestination.CALENDAR -> "▦"
+    ShellDestination.ARCHIVE -> "▣"
+    ShellDestination.TRASH_BIN -> "⌫"
+    ShellDestination.BACKUP_VAULT -> "☁"
+    ShellDestination.SETTINGS -> "⚙"
+}
 
 @Composable
 internal fun VibeButtonLabel(text: String) {
@@ -455,13 +465,27 @@ fun VibeSyncNavigationShell(
                         drawerContent = {
                             ModalDrawerSheet {
                                 Column(Modifier.fillMaxWidth().padding(vertical = 20.dp)) {
-                                    Text("VibeSync Notes", style = MaterialTheme.typography.titleLarge,
-                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+                                    Text(
+                                        "VibeSync Notes",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp).testTag("drawer-header-title")
+                                    )
+                                    Text(
+                                        "Notes & To-Do",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp).testTag("drawer-header-subtitle")
+                                    )
                                     ShellDestination.entries.forEach { destination ->
+                                        if (destination == ShellDestination.BACKUP_VAULT) {
+                                            HorizontalDivider(
+                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("drawer-backup-divider")
+                                            )
+                                        }
                                         NavigationDrawerItem(
                                             label = { VibeButtonLabel(StringCatalog.text(destination.titleKey, selectedLanguage)) },
                                             selected = currentDestination == destination,
-                                            icon = { Text(destination.glyph) },
+                                            icon = { VibeIconGlyph(destination.androidDrawerGlyph()) },
                                             onClick = {
                                                 navigation = navigation.selectTab(destination)
                                                 drawerScope.launch { drawerState.close() }
