@@ -112,9 +112,9 @@ LanguageCatalog contains 52 unique BCP-47 tags. The selector switches language s
 
 ## Branding integration
 
-- Android Gradle copies only the supplied mipmap density PNGs from branding/android into generated resources. The adaptive foreground is not used because its matching background is still needed from design.
-- The iOS Xcode project references branding/ios/Assets.xcassets and selects AppIcon as the app icon asset.
-- Desktop icon settings are omitted. No Windows .ico, macOS .icns, or Linux desktop PNG export is present.
+- Android Gradle's `copyBrandingLauncherIcons` task copies `branding/android/mipmap-*/*.png` into generated resources; `AndroidManifest.xml` uses `@mipmap/ic_launcher`. The task does not consume the separately supplied adaptive foreground and does not require adaptive XML or a background color resource. No round-icon resource is referenced.
+- The new icon intake designates the ZIP's 1024×1024 `appstore.png` as `branding/icon-master/vibesync-icon-master-1024.png`. The binary files are pending manual maintainer upload; destinations and dimensions are recorded in `branding/INTAKE-MANIFEST.md`.
+- iOS AppIcon asset-catalog re-intake is deferred. Desktop icon settings are omitted. No Windows .ico, macOS .icns, or Linux desktop PNG export is present.
 
 ## Privacy and scope guardrails
 
