@@ -41,12 +41,12 @@ fun PremiumUpgradeDialog(
         repository.refreshProductListing()
     }
 
-    val displayedPrice = product?.let { "${it.formattedPrice} / ${if (it.billingPeriod == "P1Y") "year" else it.billingPeriod}" }
-        ?: "Price supplied by Google Play when the annual plan is available"
+    val displayedPrice = product?.let { "${it.formattedPrice} / year" }
+        ?: "Google Play will show the localized annual price before purchase"
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("VibeSync Premium — ₹299/year") },
+        title = { Text("VibeSync Premium") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -54,10 +54,10 @@ fun PremiumUpgradeDialog(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.testTag("premium-localized-price")
                 )
-                Text("Google Play shows the localized subscription price and final terms before you confirm.")
+                Text("India reference price: ₹299/year. Google Play supplies the localized annual price and final terms for your storefront.")
                 Text("Premium includes:")
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("✓ 100% Ad-Free — zero Google Ads and zero ad-network requests")
+                    Text("✓ 100% Ad-Free — Premium-first startup makes no Google Ads or ad-network requests")
                     Text("✓ Unlimited custom hex color themes and typography")
                     Text("✓ Individual note AES Vault lock and 90-day local version history")
                     Text("✓ Formatted PDF export and automated scheduled local backups")
