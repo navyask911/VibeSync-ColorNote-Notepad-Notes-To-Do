@@ -236,4 +236,4 @@ The Android manifest now requests INTERNET for Billing and Free-tier ads/consent
 
 
 
-The Android subscription offer is accepted only when Play Billing returns an annual `P1Y` pricing phase with `INFINITE_RECURRING` recurrence. A prepaid one-year purchase or finite billing cycle is not treated as the advertised annual subscription. The encrypted local entitlement cache has a seven-day offline grace period refreshed after a successful Play active-ownership query; after expiry, UNKNOWN fails closed until Play ownership can be checked.
+The Android subscription offer is accepted only when Play Billing returns an annual `P1Y` pricing phase with `INFINITE_RECURRING` recurrence. A prepaid one-year purchase or finite billing cycle is not treated as the advertised annual subscription. The encrypted local entitlement cache has a 365-day annual offline-continuity window refreshed after a successful Play active-ownership query; after that estimated period, UNKNOWN fails closed until Play ownership can be checked.

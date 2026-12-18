@@ -165,7 +165,7 @@ The only app-manifest permission added explicitly for monetization is INTERNET. 
 
 
 
-The Free-tier GMA Next-Gen SDK has its own data-processing behavior for ad delivery and measurement; Non-Personalized Ads does not disable all SDK data processing. VibeSync does not add a separate Firebase Analytics, app-analytics, telemetry or crash-reporting SDK. Review the current GMA Next-Gen SDK disclosure before release. The protected Premium cache provides a 7-day offline grace period refreshed by successful Play ownership checks.
+The Free-tier GMA Next-Gen SDK has its own data-processing behavior for ad delivery and measurement; Non-Personalized Ads does not disable all SDK data processing. VibeSync does not add a separate Firebase Analytics, app-analytics, telemetry or crash-reporting SDK. Review the current GMA Next-Gen SDK disclosure before release. The protected Premium cache provides a 365-day annual offline-continuity window refreshed by successful Play ownership checks.
 
 
 

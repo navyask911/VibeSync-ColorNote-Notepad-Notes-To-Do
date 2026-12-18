@@ -82,7 +82,7 @@ Yes. New individual-note Vault lock creation is Premium-gated, but the unlock pa
 
 ## Does an annual renewal reset the offline Premium cache?
 
-Yes. A successful Google Play ownership query refreshes the protected 7-day offline-continuity cache from that verification time. The original purchase timestamp is not used as a renewal timestamp. If Play remains unavailable beyond seven days, the cached entitlement expires and becomes UNKNOWN until ownership can be checked. Because VibeSync does not run a billing backend, later cancellations/refunds/revocations cannot be known while the device remains offline.
+Yes. A successful Google Play ownership query refreshes the protected 365-day annual offline-continuity cache from that verification time. The original purchase timestamp is not used as a renewal timestamp. If Play remains unavailable beyond that estimated annual period, the cached entitlement expires and becomes UNKNOWN until ownership can be checked. Because VibeSync does not run a billing backend, later cancellations/refunds/revocations cannot be known while the device remains offline.
 
 
 ## Does every Android device support the offline Premium entitlement cache?
