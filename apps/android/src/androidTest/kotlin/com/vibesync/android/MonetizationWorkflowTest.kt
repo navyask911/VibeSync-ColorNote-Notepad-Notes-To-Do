@@ -202,8 +202,9 @@ class MonetizationWorkflowTest {
 
     @Test
     fun purchaseSignatureMustVerifyBeforePremiumIsGranted() {
+        assertEquals("com.vibesyncNotepad.android", context.packageName)
         val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
-        val json = "{\"productId\":\"vibesync_premium_annual\",\"purchaseTime\":1800000000000,\"purchaseState\":0,\"packageName\":\"com.vibesync.android\",\"purchaseToken\":\"signature-test-token\"}"
+        val json = "{\"productId\":\"vibesync_premium_annual\",\"purchaseTime\":1800000000000,\"purchaseState\":0,\"packageName\":\"${context.packageName}\",\"purchaseToken\":\"signature-test-token\"}"
         val signer = Signature.getInstance("SHA1withRSA")
         signer.initSign(pair.private)
         signer.update(json.toByteArray(Charsets.UTF_8))
@@ -238,7 +239,7 @@ class MonetizationWorkflowTest {
             purchased = true,
             pending = false,
             purchaseTimeMillis = 1_800_000_000_000L,
-            originalJson = """{"productId":"vibesync_premium_annual","purchaseTime":1800000000000,"purchaseState":0,"packageName":"com.vibesync.android","purchaseToken":"blank-key-test-token"}""",
+            originalJson = """{"productId":"vibesync_premium_annual","purchaseTime":1800000000000,"purchaseState":0,"packageName":"${context.packageName}","purchaseToken":"blank-key-test-token"}""",
             signature = "not-a-valid-signature",
             purchaseToken = "blank-key-test-token",
             acknowledged = false
