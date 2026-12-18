@@ -140,8 +140,8 @@ fun VibeSyncNavigationApp(
         monetization.start()
         entitlementResolved = true
     }
-    LaunchedEffect(entitlementResolved, entitlement.isPremium) {
-        if (entitlementResolved && !entitlement.isPremium) {
+    LaunchedEffect(entitlementResolved, entitlement.tier) {
+        if (entitlementResolved && entitlement.tier == com.vibesync.android.monetization.EntitlementTier.FREE) {
             withContext(Dispatchers.IO) {
                 com.vibesync.shared.backup.ScheduledLocalBackup.cancel(appContext)
             }
@@ -174,9 +174,9 @@ fun VibeSyncNavigationApp(
         }
     }
 
-    LaunchedEffect(databaseState, entitlementResolved, entitlement.isPremium) {
+    LaunchedEffect(databaseState, entitlementResolved, entitlement.tier) {
         val ready = databaseState as? LocalDatabaseState.Ready
-        if (ready != null && entitlementResolved) {
+        if (ready != null && entitlementResolved && entitlement.isResolved) {
             withContext(Dispatchers.IO) {
                 AndroidRevisionRetention.pruneAll(
                     ready.value.database,
@@ -213,7 +213,7 @@ fun VibeSyncNavigationApp(
         appLocked = appLocked,
         onAppUnlocked = onAppUnlocked,
         isPremium = entitlement.isPremium,
-        entitlementResolved = entitlementResolved,
+        entitlementResolved = entitlementResolved && entitlement.isResolved,
         adsReady = adsReady && !entitlement.isPremium,
         subscriptionRepository = subscriptionRepository,
         onPremiumUpgrade = { showPremiumUpgrade = true },
