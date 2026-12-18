@@ -620,6 +620,24 @@ class AdsStartupGate(
 }
 
 class GoogleAdsController(private val context: Context) {
+    companion object {
+        private fun buildInitializationConfig(appId: String): InitializationConfig =
+            InitializationConfig.Builder(appId)
+                // Do not let the advertising SDK register its default uncaught-exception handler.
+                .disableSdkCrashReporting()
+                .setRequestConfiguration(
+                    RequestConfiguration.Builder()
+                        .setCoarseLocationCollectionEnabled(false)
+                        .build()
+                )
+                .build()
+
+        /** Uses the same builder path as production initialization for instrumentation verification. */
+        fun isSdkCrashReportingDisabledForTesting(): Boolean =
+            buildInitializationConfig("ca-app-pub-3940256099942544~3347511713")
+                .sdkCrashReportingDisabled
+    }
+
     private var initialized = false
     private val initializationMutex = Mutex()
     private val consentInformation: ConsentInformation by lazy {
@@ -673,15 +691,7 @@ class GoogleAdsController(private val context: Context) {
             check(appId.isNotBlank()) { "A Google Mobile Ads application ID is required for Free-tier advertising." }
             withContext(Dispatchers.IO) {
                 suspendCancellableCoroutine<Unit> { continuation ->
-                    val config = InitializationConfig.Builder(appId)
-                        // Do not let the advertising SDK register its default uncaught-exception handler.
-                        .disableSdkCrashReporting()
-                        .setRequestConfiguration(
-                            RequestConfiguration.Builder()
-                                .setCoarseLocationCollectionEnabled(false)
-                                .build()
-                        )
-                        .build()
+                    val config = buildInitializationConfig(appId)
                     MobileAds.initialize(context.applicationContext, config) {
                         initialized = true
                         if (continuation.isActive) continuation.resume(Unit)
