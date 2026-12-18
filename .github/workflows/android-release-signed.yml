@@ -130,9 +130,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Reuse downloaded dependencies; PR refs can restore but only main may update the cache.
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.8.1"
+          cache-disabled: false
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-cleanup: on-success
 
       - name: Set up Android SDK command-line tools
         uses: android-actions/setup-android@v4
@@ -153,7 +157,7 @@ jobs:
           test -s "$keystore_path"
           printf 'VIBESYNC_KEYSTORE_PATH=%s\n' "$keystore_path" >> "$GITHUB_ENV"
 
-      - name: Build signed release APK and Android App Bundle
+      - name: Build signed release APK and Android App Bundle (retry transient repository throttling)
         shell: bash
         env:
           VIBESYNC_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -164,19 +168,52 @@ jobs:
           VIBESYNC_PLAY_BILLING_PUBLIC_KEY: ${{ vars.VIBESYNC_PLAY_BILLING_PUBLIC_KEY }}
           TEST_RELEASE: ${{ needs.check-release-configuration.outputs.test_release }}
         run: |
+          set -euo pipefail
           set +x
+          gradle_args=(
+            --console=plain
+            :apps:android:assembleRelease
+            :apps:android:bundleRelease
+          )
           if [[ "$TEST_RELEASE" == "true" ]]; then
             echo "Building signed TEST-ONLY device-smoke APK/AAB; do not upload these artifacts to Play Console."
-            gradle :apps:android:assembleRelease :apps:android:bundleRelease \
-              -PallowTestAds=true \
-              -PvibesyncAdmobAppId=ca-app-pub-3940256099942544~3347511713 \
-              -PvibesyncAdmobBannerUnitId=ca-app-pub-3940256099942544/6300978111 \
+            gradle_args+=(
+              -PallowTestAds=true
+              -PvibesyncAdmobAppId=ca-app-pub-3940256099942544~3347511713
+              -PvibesyncAdmobBannerUnitId=ca-app-pub-3940256099942544/6300978111
               -PvibesyncPlayBillingPublicKey=
+            )
           else
             echo "Building production-strict signed release APK/AAB."
-            gradle :apps:android:assembleRelease :apps:android:bundleRelease
           fi
 
+          gradle_log="$RUNNER_TEMP/signed-release-gradle-${GITHUB_RUN_ID}.log"
+          for attempt in 1 2 3; do
+            : > "$gradle_log"
+            if gradle "${gradle_args[@]}" >"$gradle_log" 2>&1; then
+              cat "$gradle_log"
+              exit 0
+            else
+              gradle_status=$?
+            fi
+            cat "$gradle_log"
+
+            # Retry only when a failed repository GET/HEAD is followed by HTTP 429 or 5xx.
+            # Compilation, signing, configuration, and all other failures remain fail-fast.
+            if ! grep -A 3 -E "Could not (GET|HEAD) 'https?://" "$gradle_log" |
+              grep -Eq 'Received status code (429|5[0-9]{2}) from server'; then
+              echo "::error::Gradle release build failed without a transient repository HTTP 429/5xx response; no retry will be attempted."
+              exit "$gradle_status"
+            fi
+
+            if [[ "$attempt" -eq 3 ]]; then
+              echo "::error::Gradle release build still hit transient repository HTTP throttling after 3 attempts."
+              exit "$gradle_status"
+            fi
+            delay_seconds=$((attempt * 20))
+            echo "Transient repository HTTP 429/5xx detected; retrying in ${delay_seconds}s (attempt ${attempt}/3)."
+            sleep "$delay_seconds"
+          done
       - name: Upload signed release outputs
         uses: actions/upload-artifact@v4
         with:
