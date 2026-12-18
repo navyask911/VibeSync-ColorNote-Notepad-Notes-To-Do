@@ -174,6 +174,20 @@ fun VibeSyncNavigationApp(
         }
     }
 
+    LaunchedEffect(databaseState, entitlementResolved, entitlement.isPremium) {
+        val ready = databaseState as? LocalDatabaseState.Ready
+        if (ready != null && entitlementResolved) {
+            withContext(Dispatchers.IO) {
+                AndroidRevisionRetention.pruneAll(
+                    ready.value.database,
+                    isPremium = entitlement.isPremium,
+                    nowMillis = System.currentTimeMillis()
+                )
+                ready.value.repository.notifyExternalDatabaseMutation()
+            }
+        }
+    }
+
     LaunchedEffect(databaseState, vaultManager) {
         val ready = databaseState as? LocalDatabaseState.Ready
         if (ready != null) {
@@ -888,6 +902,7 @@ private fun GuardedNoteEditor(
             } else {
                 NoteEditorScreen(
                     repository = repository,
+                    database = database,
                     noteId = noteId,
                     selectedLanguage = selectedLanguage,
                     onBack = onBack,
@@ -900,6 +915,7 @@ private fun GuardedNoteEditor(
         }
         GuardedEditorState.Unlocked -> NoteEditorScreen(
             repository = repository,
+            database = database,
             noteId = noteId,
             selectedLanguage = selectedLanguage,
             onBack = onBack,
