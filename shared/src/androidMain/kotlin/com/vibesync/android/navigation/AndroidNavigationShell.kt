@@ -544,7 +544,7 @@ private fun ShellDestinationContent(
             databaseFailed = databaseFailed,
             selectedLanguage = selectedLanguage,
             onOpenNote = onOpenNote,
-            adsReady = adsReady && route.destination == ShellDestination.NOTES_FEED,
+            adsReady = adsReady && !isPremium && route.destination == ShellDestination.NOTES_FEED,
             feedBannerContent = feedBannerContent
         )
         ShellDestination.SETTINGS -> SettingsScreen(
