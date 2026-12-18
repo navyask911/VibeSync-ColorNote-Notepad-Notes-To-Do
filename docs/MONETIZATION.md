@@ -142,3 +142,7 @@ Google Play Billing's `Purchase.purchaseTime` for subscriptions is the original 
 #### Premium-first startup and the legacy Ads provider
 
 The Android manifest explicitly removes the legacy Google Mobile Ads `MobileAdsInitProvider` contributed by the Ads library. The app therefore controls the only initialization point: after the protected entitlement state is resolved as Free and UMP confirms ad requests may proceed. Premium-first process startup does not instantiate the SDK's startup provider, UMP consent controller, Mobile Ads initializer or an ad view. An instrumentation assertion checks that the merged package manifest contains no `MobileAdsInitProvider`.
+
+
+
+The app requires the Play Console offer to contain a recurring annual phase: ISO-8601 billing period `P1Y` and recurrence mode `INFINITE_RECURRING`. Prepaid one-time annual offers, finite introductory-only cycles and monthly/weekly offers are not exposed as this SKU's purchase offer. The Play Console base plan must therefore be configured as an auto-renewing annual subscription.
