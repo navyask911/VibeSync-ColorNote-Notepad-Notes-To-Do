@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -83,12 +86,13 @@ class AboutUsWorkflowTest {
         expectedLinks.take(4).forEach { (tag, _) ->
             composeRule.onNodeWithTag(tag).performScrollTo().performClick()
         }
-        composeRule.onNodeWithText("More apps on Google Play")
-            .performScrollTo()
-            .performClick()
-        composeRule.onNodeWithText("Visit our Website")
-            .performScrollTo()
-            .performClick()
+        listOf("about-more-apps", "about-website").forEach { tag ->
+            composeRule.onNodeWithTag("about-screen")
+                .performScrollToNode(hasTestTag(tag))
+            composeRule.onNodeWithTag(tag)
+                .performTouchInput { click() }
+        }
+        composeRule.waitForIdle()
 
         assertEquals(expectedLinks.map { it.second }, launchedIntents.map { it.dataString })
         assertTrue(launchedIntents.all { it.action == Intent.ACTION_VIEW })
