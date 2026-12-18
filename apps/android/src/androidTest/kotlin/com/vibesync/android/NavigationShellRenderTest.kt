@@ -39,6 +39,7 @@ import com.vibesync.shared.StringCatalog
 import com.vibesync.shared.ThemeCatalog
 import com.vibesync.shared.VibeTheme
 import com.vibesync.shared.data.AndroidEncryptedDatabase
+import com.vibesync.shared.data.NoteStatus
 import com.vibesync.shared.data.NotesRepository
 import com.vibesync.shared.navigation.ShellDestination
 import org.junit.Assert.assertEquals
@@ -400,10 +401,10 @@ class NavigationShellRenderTest {
                 composeRule.onNodeWithTag("color-filter-yellow").performClick()
                 composeRule.onNodeWithTag("view-color-options").performClick()
                 composeRule.onNodeWithTag("clear-color-filter").performClick()
-            assertTrue(
-                "Clear color filter must remove the active filter at ${widthDp}dp.",
-                composeRule.onAllNodesWithTag("clear-color-filter").fetchSemanticsNodes().isEmpty()
-            )
+                assertTrue(
+                    "Clear color filter must remove the active filter at ${widthDp}dp.",
+                    composeRule.onAllNodesWithTag("clear-color-filter").fetchSemanticsNodes().isEmpty()
+                )
                 composeRule.onNodeWithTag("view-color-options").performClick()
                 composeRule.onNodeWithTag("feed-view-large-grid").performClick()
 
