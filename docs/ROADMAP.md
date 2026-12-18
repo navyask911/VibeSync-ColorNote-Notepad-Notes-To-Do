@@ -1,6 +1,6 @@
 # VibeSync Roadmap
 
-**Status:** Phase 1, Phase 2, and Phase 3 Step 1 are merged. Phase 3 Step 2 Android home-screen widgets are in implementation on `phase3/step2-widgets`. This pass gates Android only; iOS remains preserved but unverified/manual-only and Desktop remains deferred.
+**Status:** Android Phase 1–4 implementation is merged. Phase 5 Android privacy audit, onboarding, OEM/RTL QA hardening and store release preparation is under review on `phase5/audit-release`. This pass gates Android only; iOS remains preserved but unverified/manual-only and Desktop remains deferred.
 
 > **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF were not available in the accessible files for this task. The five phases below are an implementation sequence derived from the task brief. The “implementation notes” are newly authored guardrails, not quoted or claimed to be the PDF's original wording. Reconcile them with the source pack before treating them as a verbatim roadmap.
 
@@ -283,3 +283,45 @@ CI uses fake Billing and ad-startup boundaries. Real Play purchase and restore, 
 #### Renewal behavior and remaining subscription limitation
 
 The Android cache validity period is refreshed from the last successful Google Play ownership query that returns the subscription as active, not from `Purchase.purchaseTime` (the original signup time, which does not change on renewals). Without a publisher backend or an online Play query, later cancellations, refunds, revocations or authoritative expiry updates cannot be detected; the last locally cached annual continuity window remains in force until it expires or Play is checked again.
+
+
+## Phase 5 — Privacy audit, Android QA hardening and store release preparation
+
+### Objectives
+- Audit note-content isolation, ad startup, SDK collection and resolved Android dependencies before a production release.
+- Complete a first-launch welcome and local ColorNote import entry without adding cloud services.
+- Harden RTL layout and compact Home Feed banner constraints while keeping the three existing VibeSyncro themes.
+- Record OEM-specific reminder/widget caveats as real-device QA rather than making unsupported guarantees.
+- Prepare publisher-ready app-ads.txt, Play Data Safety review material, store listing copy and an Android release checklist.
+
+### Android implementation in review
+- First-launch welcome copy: “100% On-Device · Zero Cloud · Your Notes Stay Yours”, with a one-tap “Import from ColorNote” hand-off to the existing SAF local-only importer.
+- Runtime layout direction is RTL for Urdu, Arabic, Persian and Hebrew. Navigation rail and top-bar labels use single-line ellipsis. Current StringCatalog has 52 locale tags but only English strings; the other languages fall back to English and are not claimed as complete translations.
+- Android instrumentation adds welcome/import-entry coverage, RTL direction checks across all three themes, a compact viewport banner-vs-bottom-navigation bound check, and a precise assertion that ad request extras contain only the `npa` flag.
+- Android Gradle adds `verifyAndroidPrivacyDependencies`, which resolves debug/release runtime classpaths and rejects known standalone analytics/telemetry/crash artifacts. CI output must be reviewed for the resolved inventory; this targeted deny-list is not a semantic scanner of arbitrary SDKs.
+
+### Privacy and Data Safety decision
+- The source review does not find note titles/bodies, checklists, search terms, reminder contents, filenames or backup bytes supplied to Billing, UMP or GMA request builders. It also does not find a publisher note-sync or analytics endpoint in the inspected content paths.
+- GMA Next-Gen itself documents automatic collection/sharing of IP-derived approximate location, app interactions, diagnostics and device/account IDs. The current public page describes SDK 25.6.0 while VibeSync pins 1.7.0; the exact-version provider disclosure and release AAB must be reviewed before Play submission.
+- Premium-first startup skips UMP/GMA, but Google Play Billing still refreshes subscription ownership/product data. Do not describe all Premium starts as zero network interactions when Play Billing is online.
+- The same Android package serves Free and Premium. Google Play Data Safety is package-level and must account for the Free GMA/UMP path; a separate global “Data Not Collected” declaration for Premium behavior is not supported by this shared artifact.
+- A source audit is not packet capture. A synthetic-data network capture of the production release artifact remains a release gate.
+
+### OEM and physical-device gates
+- Samsung One UI background usage limits, OnePlus OxygenOS Auto launch, Xiaomi HyperOS Background autostart/battery restrictions, and Pixel Doze/standby behavior can affect reminder delivery and widget refresh.
+- `SCHEDULE_EXACT_ALARM` remains user-granted special access checked via `canScheduleExactAlarms()`. The product does not use `USE_EXACT_ALARM`, which is auto-granted and restricted to eligible core alarm/calendar use cases.
+- All OEM launcher/update checks, physical biometrics, exact-alarm access, notification/Doze behavior, real ColorNote backups, hardware-backed Keystore, live UMP/AdMob and Play purchase/restore remain in the release checklist.
+- Narrow-screen and keyboard-open banner/editor layout must be checked on physical devices; the automated test asserts the ad's dedicated row remains between the feed content and bottom navigation in the CI viewport.
+
+### Documentation deliverables
+- [Android privacy audit](PRIVACY-AUDIT.md)
+- [Google Play Data Safety preparation](PLAY-DATA-SAFETY.md)
+- [Store listing draft](STORE-LISTING.md)
+- [Android release checklist](RELEASE-CHECKLIST.md)
+- [app-ads.txt template](app-ads.txt.template) — replace the publisher ID externally before deployment.
+
+### Scope and completion gate
+- Android plus product/privacy/store documentation only. iOS remains unverified/manual and Desktop remains deferred.
+- Do not modify release signing configuration or the signed-release workflow absent a verified defect.
+- No cloud note storage/sync, accounts, analytics, telemetry, crash-reporting product, plaintext persistence, plaintext backup, or Desktop persistence bridge.
+- Complete the exact-head Android CI run and review the resolved dependency inventory before requesting merge approval. Physical-device QA and publisher configuration remain release blockers after automated CI.
