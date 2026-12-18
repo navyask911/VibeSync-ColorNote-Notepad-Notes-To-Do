@@ -15,6 +15,7 @@ import com.vibesync.android.monetization.nonPersonalizedAdRequestExtras
 import com.vibesync.android.monetization.isAnnualAutoRenewingBillingPhase
 import com.vibesync.android.monetization.BillingGateway
 import com.vibesync.android.monetization.EntitlementSnapshot
+import com.vibesync.android.monetization.EntitlementStatus
 import com.vibesync.android.monetization.EntitlementTier
 import com.vibesync.android.monetization.PremiumFeatureAccess
 import com.vibesync.android.monetization.ProductListing
@@ -27,6 +28,7 @@ import com.vibesync.android.monetization.VerifiedPurchase
 import com.vibesync.shared.data.AndroidEncryptedDatabase
 import com.vibesync.shared.data.NotesRepository
 import java.io.File
+import java.util.UUID
 import com.vibesync.android.monetization.GooglePlayPurchaseVerifier
 import com.vibesync.android.monetization.PREMIUM_PRODUCT_ID
 import com.vibesync.android.navigation.PremiumUpgradeDialog
