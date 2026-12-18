@@ -360,7 +360,7 @@ class MonetizationWorkflowTest {
         composeRule.setContent {
             PremiumUpgradeDialog(repository) {}
         }
-        composeRule.onNodeWithText("VibeSync Premium").fetchSemanticsNode()
+        composeRule.onNodeWithText("VibeSync Notes Premium").fetchSemanticsNode()
         composeRule.onNodeWithTag("premium-localized-price").fetchSemanticsNode()
         composeRule.onNodeWithText("India reference price: ₹299/year. Google Play supplies the localized annual price and final terms for your storefront.").fetchSemanticsNode()
         composeRule.onNodeWithText("₹299.00 / year").fetchSemanticsNode()
@@ -423,7 +423,7 @@ class MonetizationWorkflowTest {
     private class FakeBillingGateway(
         var query: PurchasesQuery = PurchasesQuery.Success(emptyList())
     ) : BillingGateway {
-        var listing: ProductListing? = ProductListing("₹299.00", "P1Y", "VibeSync Premium")
+        var listing: ProductListing? = ProductListing("₹299.00", "P1Y", "VibeSync Notes Premium")
         var ownershipQueries = 0
         var productQueries = 0
         var purchaseLaunches = 0

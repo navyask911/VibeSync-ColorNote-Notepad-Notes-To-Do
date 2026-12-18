@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -38,6 +40,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -78,6 +82,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vibesync.shared.StickyNoteColor
@@ -263,6 +270,8 @@ private fun ActiveNoteEditor(
     var findQuery by remember(note.id) { mutableStateOf("") }
     var colorSheetVisible by remember(note.id) { mutableStateOf(false) }
     var reminderDialogVisible by remember(note.id) { mutableStateOf(false) }
+    var overflowExpanded by remember(note.id) { mutableStateOf(false) }
+    var lastEditedAt by remember(note.id) { mutableStateOf(note.updatedAt) }
     var reminder by remember(note.id) { mutableStateOf(initialReminders.firstOrNull { it.isActive }) }
     var saveError by remember(note.id) { mutableStateOf(false) }
     var historyTick by remember { mutableIntStateOf(0) }
@@ -315,6 +324,7 @@ private fun ActiveNoteEditor(
         nextPinned: Boolean = pinned,
         nextLocked: Boolean = locked
     ) {
+        lastEditedAt = System.currentTimeMillis()
         val snapshot = EditorSnapshot(
             noteId = note.id, type = note.type, title = nextTitle, body = nextBody,
             colorId = nextColor, isPinned = nextPinned, isLocked = nextLocked,
@@ -501,131 +511,204 @@ private fun ActiveNoteEditor(
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = {
-                scope.launch {
-                    flushRevisionCapture()
-                    if (engine.onScreenExit()) onBack() else saveError = true
-                }
-            }) { Text("‹  Back") }
-            Text(
-                when (saveState) {
-                    SaveState.Saved -> StringCatalog.text("editor.saved", selectedLanguage)
-                    SaveState.Pending -> StringCatalog.text("editor.saving", selectedLanguage)
-                    is SaveState.Failed -> StringCatalog.text("editor.saveFailed", selectedLanguage)
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = if (saveState is SaveState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
-            )
-            TextButton(onClick = ::openVersionHistory, modifier = Modifier.testTag("premium-version-history")) {
-                Text(if (isPremium) "History" else "History · Premium")
-            }
-            TextButton(onClick = { editMode = !editMode }) {
-                Text(if (editMode) StringCatalog.text("editor.view", selectedLanguage) else StringCatalog.text("editor.edit", selectedLanguage))
-            }
-        }
-
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!checklist) {
-                TextButton(onClick = { ruledLines = !ruledLines }) {
-                    Text(StringCatalog.text("editor.ruledLines", selectedLanguage))
-                }
-                TextButton(enabled = canUndo, onClick = {
-                    flushPendingTextRevision()
-                    history.undo()?.let {
-                        title = it.title
-                        body = TextFieldValue(it.body)
-                        bodyFormat = it.bodyFormat
-                        items = it.items
-                        bold = 'b' in it.bodyFormat
-                        italic = 'i' in it.bodyFormat
-                        underline = 'u' in it.bodyFormat
-                        highlighted = 'h' in it.bodyFormat
-                        historyTick += 1
-                        queueSave(nextTitle = it.title, nextBody = it.body, nextFormat = it.bodyFormat, nextItems = it.items)
+    Column(Modifier.fillMaxSize().background(currentColor.background).padding(horizontal = 8.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TopAppBar(
+            modifier = Modifier.fillMaxWidth().testTag("editor-top-bar"),
+            colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                containerColor = currentColor.background
+            ),
+            navigationIcon = {
+                IconButton(
+                    onClick = {
+                        scope.launch {
+                            flushRevisionCapture()
+                            if (engine.onScreenExit()) onBack() else saveError = true
+                        }
+                    },
+                    modifier = (Modifier.testTag("editor-save")).vibeIconButtonTarget()
+                ) { VibeIconGlyph("✓") }
+            },
+            title = {
+                BasicTextField(
+                    value = title,
+                    onValueChange = { next ->
+                        title = next
+                        recordText(nextTitle = next, deferTextEdit = true, editField = "title")
+                        queueSave(nextTitle = next)
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("editor-title"),
+                    enabled = editMode,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.titleLarge.copy(
+                        color = currentColor.foreground,
+                        textDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None
+                    ),
+                    decorationBox = { innerTextField ->
+                        if (title.isEmpty()) Text("Title", style = MaterialTheme.typography.titleLarge, color = currentColor.foreground.copy(alpha = 0.62f))
+                        innerTextField()
                     }
-                }) { Text(StringCatalog.text("editor.undo", selectedLanguage)) }
-                TextButton(enabled = canRedo, onClick = {
-                    flushPendingTextRevision()
-                    history.redo()?.let {
-                        title = it.title
-                        body = TextFieldValue(it.body)
-                        bodyFormat = it.bodyFormat
-                        items = it.items
-                        bold = 'b' in it.bodyFormat
-                        italic = 'i' in it.bodyFormat
-                        underline = 'u' in it.bodyFormat
-                        highlighted = 'h' in it.bodyFormat
-                        historyTick += 1
-                        queueSave(nextTitle = it.title, nextBody = it.body, nextFormat = it.bodyFormat, nextItems = it.items)
-                    }
-                }) { Text(StringCatalog.text("editor.redo", selectedLanguage)) }
-                TextButton(onClick = { val next = !bold; bold = next; updateFormatting('b', next) }) { Text("B", fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal) }
-                TextButton(onClick = { val next = !italic; italic = next; updateFormatting('i', next) }) { Text("I", fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal) }
-                TextButton(onClick = { val next = !underline; underline = next; updateFormatting('u', next) }) { Text("U", textDecoration = if (underline) TextDecoration.Underline else TextDecoration.None) }
-                TextButton(onClick = { val next = !highlighted; highlighted = next; updateFormatting('h', next) }) { Text("Highlight", color = if (highlighted) currentColor.foreground else MaterialTheme.colorScheme.primary) }
-                TextButton(onClick = {
-                    bulletMode = !bulletMode
-                    val raw = body.text
-                    val cursor = body.selection.start.coerceIn(0, raw.length)
-                    val lineStart = raw.lastIndexOf('\n', (cursor - 1).coerceAtLeast(0)) + 1
-                    val prefix = if (raw.substring(lineStart).startsWith("• ")) "" else "• "
-                    val next = raw.substring(0, lineStart) + prefix + raw.substring(lineStart)
-                    body = TextFieldValue(next, selection = androidx.compose.ui.text.TextRange((cursor + prefix.length).coerceAtMost(next.length)))
-                    recordText(nextBody = next)
-                    queueSave(nextBody = next)
-                }) { Text(if (bulletMode) "• ✓" else "•") }
-                TextButton(onClick = { findVisible = !findVisible }) { Text(StringCatalog.text("editor.find", selectedLanguage)) }
-            }
-            TextButton(onClick = { colorSheetVisible = true }) { Text(StringCatalog.text("editor.color", selectedLanguage)) }
-            TextButton(onClick = { pinned = !pinned; queueSave(nextPinned = pinned) }) {
-                Text(StringCatalog.text(if (pinned) "editor.unpin" else "editor.pin", selectedLanguage))
-            }
-            TextButton(onClick = { reminderDialogVisible = true }) {
-                Text(StringCatalog.text(if (reminder == null) "editor.reminder" else "editor.reminderSet", selectedLanguage))
-            }
-            if (!checklist) {
-                TextButton(
-                    onClick = ::startOfflineVoiceInput,
-                    modifier = Modifier.testTag("editor-voice-input")
-                ) { Text("🎙 Voice") }
-            }
-            TextButton(onClick = {
-                val nextLocked = !locked
-                if (nextLocked && !PremiumFeatureAccess.canCreateVaultLocks(isPremium)) {
-                    Toast.makeText(context, "Individual note AES Vault lock is a Premium feature.", Toast.LENGTH_LONG).show()
-                    onPremiumUpgrade()
-                    saveError = false
-                } else if (nextLocked && !vaultManager.hasMasterPin()) {
-                    saveError = true
-                } else {
-                    scope.launch {
-                        val result = withContext(Dispatchers.IO) {
-                            runCatching {
-                                val store = AndroidNotesContainer.get(context.applicationContext)
-                                if (nextLocked) vaultManager.ensureNoteKey(store.database, note.id)
-                                else if (vaultManager.hasNoteKeyRow(store.database, note.id)) {
-                                    check(vaultManager.verifyNoteKey(store.database, note.id)) {
-                                        "Per-note Vault key is missing or malformed"
+                )
+            },
+            actions = {
+                Surface(
+                    modifier = Modifier.size(48.dp).testTag("editor-color-swatch")
+                        .clickable { colorSheetVisible = true },
+                    shape = MaterialTheme.shapes.small,
+                    color = currentColor.background,
+                    border = androidx.compose.foundation.BorderStroke(2.dp, currentColor.foreground)
+                ) {}
+                Box {
+                    IconButton(
+                        onClick = { overflowExpanded = true },
+                        modifier = (Modifier.testTag("editor-overflow")).vibeIconButtonTarget()
+                    ) { VibeIconGlyph("⋮") }
+                    DropdownMenu(overflowExpanded, onDismissRequest = { overflowExpanded = false }) {
+                        DropdownMenuItem(text = { Text(if (pinned) "Unpin" else "Pin") }, onClick = {
+                            pinned = !pinned
+                            queueSave(nextPinned = pinned)
+                            overflowExpanded = false
+                        }, modifier = Modifier.testTag("editor-menu-pin"))
+                        DropdownMenuItem(text = { Text("Reminder") }, onClick = {
+                            reminderDialogVisible = true
+                            overflowExpanded = false
+                        }, modifier = Modifier.testTag("editor-menu-reminder"))
+                        DropdownMenuItem(text = { Text(if (locked) "Unlock" else "Lock") }, onClick = {
+                            overflowExpanded = false
+                            val nextLocked = !locked
+                            if (nextLocked && !PremiumFeatureAccess.canCreateVaultLocks(isPremium)) {
+                                Toast.makeText(context, "Individual note Vault lock is a Premium feature.", Toast.LENGTH_LONG).show()
+                                onPremiumUpgrade()
+                                saveError = false
+                            } else if (nextLocked && !vaultManager.hasMasterPin()) {
+                                saveError = true
+                            } else {
+                                scope.launch {
+                                    val result = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            val store = AndroidNotesContainer.get(context.applicationContext)
+                                            if (nextLocked) vaultManager.ensureNoteKey(store.database, note.id)
+                                            else if (vaultManager.hasNoteKeyRow(store.database, note.id)) {
+                                                check(vaultManager.verifyNoteKey(store.database, note.id)) {
+                                                    "Per-note Vault key is missing or malformed"
+                                                }
+                                            }
+                                        }
                                     }
+                                    if (result.isSuccess) {
+                                        locked = nextLocked
+                                        queueSave(nextLocked = nextLocked)
+                                        saveError = false
+                                    } else saveError = true
                                 }
                             }
-                        }
-                        if (result.isSuccess) {
-                            locked = nextLocked
-                            queueSave(nextLocked = nextLocked)
-                            saveError = false
+                        }, modifier = Modifier.testTag("editor-menu-lock"))
+                        DropdownMenuItem(text = { Text("Archive") }, onClick = {
+                            overflowExpanded = false
+                            scope.launch {
+                                withContext(Dispatchers.IO) { repository.setStatus(note.id, com.vibesync.shared.data.NoteStatus.ARCHIVED) }
+                                flushRevisionCapture()
+                                engine.onScreenExit()
+                                onBack()
+                            }
+                        }, modifier = Modifier.testTag("editor-menu-archive"))
+                        DropdownMenuItem(text = { Text("Delete") }, onClick = {
+                            overflowExpanded = false
+                            scope.launch {
+                                withContext(Dispatchers.IO) { repository.setStatus(note.id, com.vibesync.shared.data.NoteStatus.TRASH) }
+                                flushRevisionCapture()
+                                engine.onScreenExit()
+                                onBack()
+                            }
+                        }, modifier = Modifier.testTag("editor-menu-delete"))
+                        DropdownMenuItem(text = { Text("Export / Send") }, onClick = {
+                            overflowExpanded = false
+                            val shareText = buildString {
+                                append(title.ifBlank { "Untitled note" })
+                                if (body.text.isNotBlank()) append("\n").append(body.text)
+                                if (checklist) items.forEach { item ->
+                                    append("\n").append(if (item.isChecked) "[x] " else "[ ] ").append(item.content)
+                                }
+                            }
+                            runCatching {
+                                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                }, "Share note"))
+                            }.onFailure { Toast.makeText(context, "No app is available to share this note.", Toast.LENGTH_SHORT).show() }
+                        }, modifier = Modifier.testTag("editor-menu-export"))
+                        DropdownMenuItem(text = { Text(if (editMode) "Preview" else "Edit") }, onClick = {
+                            editMode = !editMode
+                            overflowExpanded = false
+                        })
+                        if (!checklist) {
+                            DropdownMenuItem(text = { Text(if (ruledLines) "Hide ruled lines" else "Show ruled lines") }, onClick = {
+                                ruledLines = !ruledLines
+                                overflowExpanded = false
+                            })
+                            DropdownMenuItem(text = { Text("Find in note") }, onClick = {
+                                findVisible = !findVisible
+                                overflowExpanded = false
+                            })
+                            DropdownMenuItem(text = { Text(if (bold) "Remove bold" else "Bold") }, onClick = {
+                                val next = !bold; bold = next; updateFormatting('b', next); overflowExpanded = false
+                            })
+                            DropdownMenuItem(text = { Text(if (italic) "Remove italic" else "Italic") }, onClick = {
+                                val next = !italic; italic = next; updateFormatting('i', next); overflowExpanded = false
+                            })
+                            DropdownMenuItem(text = { Text(if (underline) "Remove underline" else "Underline") }, onClick = {
+                                val next = !underline; underline = next; updateFormatting('u', next); overflowExpanded = false
+                            })
+                            DropdownMenuItem(text = { Text(if (highlighted) "Remove highlight" else "Highlight") }, onClick = {
+                                val next = !highlighted; highlighted = next; updateFormatting('h', next); overflowExpanded = false
+                            })
+                            DropdownMenuItem(text = { Text("Bulleted line") }, onClick = {
+                                bulletMode = !bulletMode
+                                val raw = body.text
+                                val cursor = body.selection.start.coerceIn(0, raw.length)
+                                val lineStart = raw.lastIndexOf('\n', (cursor - 1).coerceAtLeast(0)) + 1
+                                val prefix = if (raw.substring(lineStart).startsWith("• ")) "" else "• "
+                                val next = raw.substring(0, lineStart) + prefix + raw.substring(lineStart)
+                                body = TextFieldValue(next, selection = TextRange((cursor + prefix.length).coerceAtMost(next.length)))
+                                recordText(nextBody = next)
+                                queueSave(nextBody = next)
+                                overflowExpanded = false
+                            })
+                            DropdownMenuItem(text = { Text("Voice input") }, onClick = {
+                                overflowExpanded = false
+                                startOfflineVoiceInput()
+                            }, modifier = Modifier.testTag("editor-voice-input"))
                         } else {
-                            saveError = true
+                            DropdownMenuItem(text = { Text("Move checked to bottom") }, onClick = {
+                                updateItems(ChecklistEditorOperations.moveCheckedToBottom(items))
+                                overflowExpanded = false
+                            }, modifier = Modifier.testTag("checklist-move-checked"))
+                            DropdownMenuItem(text = { Text("Uncheck all") }, onClick = {
+                                updateItems(ChecklistEditorOperations.uncheckAll(items))
+                                overflowExpanded = false
+                            }, modifier = Modifier.testTag("checklist-uncheck-all"))
                         }
+                        DropdownMenuItem(text = { Text(if (isPremium) "Version history" else "Version history · Premium") }, onClick = {
+                            overflowExpanded = false
+                            openVersionHistory()
+                        }, modifier = Modifier.testTag("premium-version-history"))
                     }
                 }
-            }) {
-                Text(StringCatalog.text(if (locked) "editor.unlock" else "editor.lock", selectedLanguage))
             }
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp).testTag("editor-status-row"),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Editing", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(lastEditedAt)),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false
+            )
         }
-
         if (!checklist && findVisible) {
             OutlinedTextField(
                 value = findQuery, onValueChange = { findQuery = it },
@@ -635,17 +718,6 @@ private fun ActiveNoteEditor(
             val count = EditorTextRules.matchingRanges(body.text, findQuery).size
             Text(if (findQuery.isBlank()) " " else "$count ${StringCatalog.text("editor.matches", selectedLanguage)}", style = MaterialTheme.typography.labelSmall)
         }
-
-        OutlinedTextField(
-            value = title,
-            onValueChange = { next -> title = next; recordText(nextTitle = next, deferTextEdit = true, editField = "title"); queueSave(nextTitle = next) },
-            modifier = Modifier.fillMaxWidth().testTag("editor-title"),
-            enabled = editMode, singleLine = true,
-            label = { Text(StringCatalog.text("editor.title", selectedLanguage)) },
-            textStyle = MaterialTheme.typography.titleLarge.copy(
-                textDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None
-            )
-        )
 
         if (checklist) {
             ChecklistEditorContent(
@@ -690,7 +762,7 @@ private fun ActiveNoteEditor(
                         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
                         fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
                         textDecoration = if (underline) TextDecoration.Underline else TextDecoration.None,
-                        lineHeight = 28.sp
+                        lineHeight = 22.sp
                     ),
                     decorationBox = { inner ->
                         if (body.text.isEmpty()) Text(StringCatalog.text("editor.body", selectedLanguage), color = currentColor.foreground.copy(alpha = 0.62f))
@@ -744,8 +816,9 @@ private fun ActiveNoteEditor(
         }
         TextButton(
             onClick = { backlinksExpanded = !backlinksExpanded },
-            modifier = Modifier.fillMaxWidth().testTag("wiki-backlinks-toggle")
-        ) { Text("Linked Backlinks (" + backlinks.size + ")  " + if (backlinksExpanded) "▾" else "▸") }
+            modifier = (Modifier.fillMaxWidth().testTag("wiki-backlinks-toggle")).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Linked Backlinks (" + backlinks.size + ")  " + if (backlinksExpanded) "▾" else "▸") }
         if (backlinksExpanded) {
             if (backlinks.isEmpty()) {
                 Text("No incoming links.", style = MaterialTheme.typography.bodySmall)
@@ -753,8 +826,9 @@ private fun ActiveNoteEditor(
                 backlinks.forEach { source ->
                     TextButton(
                         onClick = { onOpenNote(source.id) },
-                        modifier = Modifier.fillMaxWidth().testTag("wiki-backlink-" + source.id)
-                    ) { Text(source.title.ifBlank { "Untitled note" }) }
+                        modifier = (Modifier.fillMaxWidth().testTag("wiki-backlink-" + source.id)).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel(source.title.ifBlank { "Untitled note" }) }
                 }
             }
         }
@@ -769,16 +843,57 @@ private fun ActiveNoteEditor(
         }
 
         if (voiceState == OfflineSpeechState.PermissionDenied) {
-            TextButton(onClick = {
+            TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = {
                 val appSettings = Intent(
                     Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.fromParts("package", context.packageName, null)
                 )
                 runCatching { context.startActivity(appSettings) }
-            }) { Text("Open app permission settings") }
+            },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Open app permission settings") }
         }
         if (saveError || saveState is SaveState.Failed) {
             Text(StringCatalog.text("editor.saveFailed", selectedLanguage), color = MaterialTheme.colorScheme.error)
+        }
+        if (checklist) Spacer(Modifier.weight(1f))
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("editor-bottom-actions"),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(enabled = canUndo, onClick = {
+                flushPendingTextRevision()
+                history.undo()?.let {
+                    title = it.title
+                    body = TextFieldValue(it.body)
+                    bodyFormat = it.bodyFormat
+                    items = it.items
+                    bold = 'b' in it.bodyFormat
+                    italic = 'i' in it.bodyFormat
+                    underline = 'u' in it.bodyFormat
+                    highlighted = 'h' in it.bodyFormat
+                    historyTick += 1
+                    queueSave(nextTitle = it.title, nextBody = it.body, nextFormat = it.bodyFormat, nextItems = it.items)
+                }
+            }, modifier = (Modifier.testTag("editor-undo")).vibeIconButtonTarget()) { VibeIconGlyph("↶") }
+            Spacer(Modifier.width(12.dp))
+            IconButton(enabled = canRedo, onClick = {
+                flushPendingTextRevision()
+                history.redo()?.let {
+                    title = it.title
+                    body = TextFieldValue(it.body)
+                    bodyFormat = it.bodyFormat
+                    items = it.items
+                    bold = 'b' in it.bodyFormat
+                    italic = 'i' in it.bodyFormat
+                    underline = 'u' in it.bodyFormat
+                    highlighted = 'h' in it.bodyFormat
+                    historyTick += 1
+                    queueSave(nextTitle = it.title, nextBody = it.body, nextFormat = it.bodyFormat, nextItems = it.items)
+                }
+            }, modifier = (Modifier.testTag("editor-redo")).vibeIconButtonTarget()) { VibeIconGlyph("↷") }
         }
     }
 
@@ -790,15 +905,21 @@ private fun ActiveNoteEditor(
                 Text("Install or enable an offline speech-recognition language pack in Android system settings. VibeSync uses only Android's on-device recognizer and will not send audio to a cloud speech service.")
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = {
                     showOfflineLanguagePrompt = false
                     val voiceSettings = Intent("android.settings.VOICE_INPUT_SETTINGS")
                     val opened = runCatching { context.startActivity(voiceSettings) }.isSuccess
                     if (!opened) runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
-                }) { Text("Open voice settings") }
+                },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Open voice settings") }
             },
             dismissButton = {
-                TextButton(onClick = { showOfflineLanguagePrompt = false }) { Text("Cancel") }
+                TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { showOfflineLanguagePrompt = false },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Cancel") }
             }
         )
     }
@@ -938,9 +1059,10 @@ private fun ActiveNoteEditor(
                                         }
                                     }
                                 },
-                                modifier = Modifier.fillMaxWidth().testTag("restore-local-revision-" + revision.revisionId)
-                            ) {
-                                Text("Restore version · " + saved)
+                                modifier = (Modifier.fillMaxWidth().testTag("restore-local-revision-" + revision.revisionId)).vibeButtonTarget(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) {
+                                VibeButtonLabel("Restore version · " + saved)
                             }
                         }
                     }
@@ -948,7 +1070,10 @@ private fun ActiveNoteEditor(
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { showVersionHistory = false }) { Text("Close") }
+                TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { showVersionHistory = false },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Close") }
             }
         )
     }
@@ -966,6 +1091,8 @@ private fun ChecklistEditorContent(
     val haptics = LocalHapticFeedback.current
     val ids = items.map { it.id }
     val focusRequesters = remember(ids) { ids.associateWith { FocusRequester() } }
+    val draftFocusRequester = remember(noteId) { FocusRequester() }
+    var draftText by remember(noteId) { mutableStateOf("") }
     var focusTargetId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(focusTargetId, ids) {
         val id = focusTargetId
@@ -974,31 +1101,42 @@ private fun ChecklistEditorContent(
             focusTargetId = null
         }
     }
-    fun addRow() {
-        val row = ChecklistItem(UUID.randomUUID().toString(), noteId, "", false, items.size.toLong(), System.currentTimeMillis())
-        onItemsChanged(items + row)
-        focusTargetId = row.id
+    fun commitDraft() {
+        val content = draftText.trimEnd()
+        if (content.isNotBlank()) {
+            val nextOrder = (items.maxOfOrNull { it.sortOrder } ?: -1L) + 1L
+            val row = ChecklistItem(UUID.randomUUID().toString(), noteId, content, false, nextOrder, System.currentTimeMillis())
+            draftText = ""
+            onItemsChanged(items + row)
+        }
+        draftFocusRequester.requestFocus()
     }
 
-    if (editMode) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { onItemsChanged(ChecklistEditorOperations.moveCheckedToBottom(items)) }, modifier = Modifier.weight(1f).testTag("checklist-move-checked")) {
-                Text(StringCatalog.text("editor.moveChecked", selectedLanguage))
-            }
-            OutlinedButton(onClick = { onItemsChanged(ChecklistEditorOperations.uncheckAll(items)) }, modifier = Modifier.weight(1f).testTag("checklist-uncheck-all")) {
-                Text(StringCatalog.text("editor.uncheckAll", selectedLanguage))
-            }
-        }
+    LaunchedEffect(editMode, ids) {
+        if (editMode) draftFocusRequester.requestFocus()
     }
+
     LazyColumn(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 520.dp).testTag("checklist-items"),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 520.dp)
+            .drawBehind {
+                var y = 28.dp.toPx()
+                while (y < size.height) {
+                    drawLine(
+                        color = accent.foreground.copy(alpha = 0.14f),
+                        start = Offset(0f, y), end = Offset(size.width, y),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                    y += 28.dp.toPx()
+                }
+            }
+            .testTag("checklist-items"),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
             Row(Modifier.fillMaxWidth().background(accent.background.copy(alpha = 0.28f)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (editMode) {
                     Box(
-                        Modifier.size(36.dp).pointerInput(item.id, items.size) {
+                        Modifier.size(48.dp).pointerInput(item.id, items.size) {
                             var accumulated = 0f
                             var moved = false
                             detectDragGestures(
@@ -1019,18 +1157,31 @@ private fun ChecklistEditorContent(
                     Checkbox(checked = item.isChecked, onCheckedChange = { checked ->
                         onItemsChanged(items.map { if (it.id == item.id) it.copy(isChecked = checked) else it })
                     })
-                    OutlinedTextField(
+                    BasicTextField(
                         value = item.content,
                         onValueChange = { value -> onItemsChanged(items.map { if (it.id == item.id) it.copy(content = value) else it }) },
                         modifier = Modifier.weight(1f).focusRequester(focusRequesters[item.id]!!).testTag("checklist-item-$index"),
                         singleLine = true,
-                        placeholder = { Text(StringCatalog.text("editor.checklistAdd", selectedLanguage)) },
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = accent.foreground,
+                            textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None
+                        ),
+                        decorationBox = { innerTextField ->
+                            if (item.content.isEmpty()) Text(StringCatalog.text("editor.checklistAdd", selectedLanguage), color = accent.foreground.copy(alpha = 0.62f))
+                            innerTextField()
+                        },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                        keyboardActions = KeyboardActions(onNext = { addRow() }, onDone = { addRow() })
+                        keyboardActions = KeyboardActions(
+                            onNext = { draftFocusRequester.requestFocus() },
+                            onDone = { draftFocusRequester.requestFocus() }
+                        )
                     )
-                    TextButton(onClick = {
+                    TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = {
                         onItemsChanged(items.filterNot { it.id == item.id }.mapIndexed { order, row -> row.copy(sortOrder = order.toLong()) })
-                    }) { Text("×", color = MaterialTheme.colorScheme.error) }
+                    },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { Text("×", color = MaterialTheme.colorScheme.error) }
                 } else {
                     Row(
                         Modifier.weight(1f).clickable {
@@ -1043,16 +1194,33 @@ private fun ChecklistEditorContent(
                             onItemsChanged(ChecklistEditorOperations.toggle(items, item.id))
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         })
-                        Text(item.content, modifier = Modifier.weight(1f), color = accent.foreground,
+                        Text(item.content, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = accent.foreground,
                             textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None)
                     }
                 }
             }
         }
-    }
-    if (editMode) {
-        OutlinedButton(onClick = { addRow() }, modifier = Modifier.fillMaxWidth().testTag("checklist-add-item")) {
-            Text("+  ${StringCatalog.text("editor.checklistAdd", selectedLanguage)}")
+        if (editMode) {
+            item(key = "checklist-active-input") {
+                BasicTextField(
+                    value = draftText,
+                    onValueChange = { draftText = it },
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(start = 60.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
+                        .focusRequester(draftFocusRequester)
+                        .testTag("checklist-new-item"),
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = accent.foreground),
+                    decorationBox = { innerTextField ->
+                        if (draftText.isEmpty()) {
+                            Text(StringCatalog.text("editor.checklistAdd", selectedLanguage), color = accent.foreground.copy(alpha = 0.62f))
+                        }
+                        innerTextField()
+                    },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { commitDraft() }, onNext = { commitDraft() })
+                )
+            }
         }
     }
 }

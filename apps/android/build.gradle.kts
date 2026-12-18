@@ -253,6 +253,12 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.work.runtime.ktx)
     androidTestImplementation(libs.sqlcipher.android)
+    // Shared typography exports Material 3 Typography, and width tests use Foundation Box.
+    // Keep these UI dependencies scoped to instrumentation tests rather than production.
+    androidTestImplementation(compose.foundation)
+    androidTestImplementation(compose.material3)
+    // Expose the AndroidX Typography API to instrumentation sources that inspect shared type slots.
+    androidTestImplementation("androidx.compose.material3:material3:1.4.0")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4-android:1.13.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest:1.13.0")
 }

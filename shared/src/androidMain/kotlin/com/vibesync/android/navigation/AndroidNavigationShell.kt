@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,10 +38,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -67,6 +72,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.vibesync.android.monetization.AndroidMonetizationRuntime
 import com.vibesync.android.monetization.PremiumFeatureAccess
 import com.vibesync.android.monetization.SubscriptionRepository
@@ -75,6 +81,7 @@ import com.vibesync.shared.StickyNotePalette
 import com.vibesync.shared.StringCatalog
 import com.vibesync.shared.ThemeCatalog
 import com.vibesync.shared.VibeTheme
+import com.vibesync.shared.VibeSyncTypography
 import com.vibesync.shared.data.AndroidNotesContainer
 import com.vibesync.shared.data.Note
 import com.vibesync.shared.data.NoteStatus
@@ -91,6 +98,43 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
+
+
+/** Shared 48dp touch targets and single-line labels for Android Material controls. */
+internal val VibeFilledButtonContentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+internal val VibeTextButtonContentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+internal fun Modifier.vibeButtonTarget(): Modifier = heightIn(min = 48.dp)
+internal fun Modifier.vibeIconButtonTarget(): Modifier = size(48.dp)
+
+private fun ShellDestination.androidDrawerGlyph(): String = when (this) {
+    ShellDestination.NOTES_FEED -> "▤"
+    ShellDestination.CALENDAR -> "▦"
+    ShellDestination.ARCHIVE -> "▣"
+    ShellDestination.TRASH_BIN -> "⌫"
+    ShellDestination.BACKUP_VAULT -> "☁"
+    ShellDestination.SETTINGS -> "⚙"
+}
+
+@Composable
+internal fun VibeButtonLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+internal fun VibeIconGlyph(glyph: String) {
+    Text(
+        text = glyph,
+        style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 24.sp),
+        maxLines = 1,
+        softWrap = false
+    )
+}
 
 private fun isRightToLeftAndroidLocale(languageTag: String): Boolean =
     languageTag.substringBefore('-').lowercase() in setOf("ar", "fa", "he", "ur")
@@ -315,7 +359,7 @@ fun VibeSyncNavigationShell(
     adsReady: Boolean = false,
     feedBannerContent: @Composable () -> Unit = {
         com.vibesync.android.monetization.AdMobFeedBanner(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
+            modifier = Modifier.fillMaxWidth().height(50.dp)
                 .testTag("feed-ad-banner")
         )
     },
@@ -351,6 +395,8 @@ fun VibeSyncNavigationShell(
     }
 
     val stateHolder = rememberSaveableStateHolder()
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val drawerScope = rememberCoroutineScope()
     val currentDestination = navigation.current.destination
 
     val customPrimary = remember(customHexColor, isPremium) {
@@ -364,33 +410,33 @@ fun VibeSyncNavigationShell(
         val base = ThemeCatalog.tokensFor(selectedTheme).colorScheme
         customPrimary?.let { base.copy(primary = it, secondary = it) } ?: base
     }
-    val baseTypography = MaterialTheme.typography
+    val baseTypography = VibeSyncTypography
     val themedTypography = remember(fontScale, fontFamilyChoice, isPremium, baseTypography) {
         val base = baseTypography
         val premiumTypography = PremiumFeatureAccess.canUseTypographyControls(isPremium)
         val scale = if (premiumTypography) fontScale.coerceIn(0.75f, 1.6f) else 1f
-        val family = if (!premiumTypography) null else when (fontFamilyChoice) {
+        val family: FontFamily = if (!premiumTypography) FontFamily.SansSerif else when (fontFamilyChoice) {
             "serif" -> FontFamily.Serif
             "mono" -> FontFamily.Monospace
             "cursive" -> FontFamily.Cursive
             else -> FontFamily.SansSerif
         }
         base.copy(
-            displayLarge = base.displayLarge.copy(fontSize = base.displayLarge.fontSize * scale, fontFamily = family ?: base.displayLarge.fontFamily),
-            displayMedium = base.displayMedium.copy(fontSize = base.displayMedium.fontSize * scale, fontFamily = family ?: base.displayMedium.fontFamily),
-            displaySmall = base.displaySmall.copy(fontSize = base.displaySmall.fontSize * scale, fontFamily = family ?: base.displaySmall.fontFamily),
-            headlineLarge = base.headlineLarge.copy(fontSize = base.headlineLarge.fontSize * scale, fontFamily = family ?: base.headlineLarge.fontFamily),
-            headlineMedium = base.headlineMedium.copy(fontSize = base.headlineMedium.fontSize * scale, fontFamily = family ?: base.headlineMedium.fontFamily),
-            headlineSmall = base.headlineSmall.copy(fontSize = base.headlineSmall.fontSize * scale, fontFamily = family ?: base.headlineSmall.fontFamily),
-            titleLarge = base.titleLarge.copy(fontSize = base.titleLarge.fontSize * scale, fontFamily = family ?: base.titleLarge.fontFamily),
-            titleMedium = base.titleMedium.copy(fontSize = base.titleMedium.fontSize * scale, fontFamily = family ?: base.titleMedium.fontFamily),
-            titleSmall = base.titleSmall.copy(fontSize = base.titleSmall.fontSize * scale, fontFamily = family ?: base.titleSmall.fontFamily),
-            bodyLarge = base.bodyLarge.copy(fontSize = base.bodyLarge.fontSize * scale, fontFamily = family ?: base.bodyLarge.fontFamily),
-            bodyMedium = base.bodyMedium.copy(fontSize = base.bodyMedium.fontSize * scale, fontFamily = family ?: base.bodyMedium.fontFamily),
-            bodySmall = base.bodySmall.copy(fontSize = base.bodySmall.fontSize * scale, fontFamily = family ?: base.bodySmall.fontFamily),
-            labelLarge = base.labelLarge.copy(fontSize = base.labelLarge.fontSize * scale, fontFamily = family ?: base.labelLarge.fontFamily),
-            labelMedium = base.labelMedium.copy(fontSize = base.labelMedium.fontSize * scale, fontFamily = family ?: base.labelMedium.fontFamily),
-            labelSmall = base.labelSmall.copy(fontSize = base.labelSmall.fontSize * scale, fontFamily = family ?: base.labelSmall.fontFamily)
+            displayLarge = base.displayLarge.copy(fontSize = base.displayLarge.fontSize * scale, fontFamily = family),
+            displayMedium = base.displayMedium.copy(fontSize = base.displayMedium.fontSize * scale, fontFamily = family),
+            displaySmall = base.displaySmall.copy(fontSize = base.displaySmall.fontSize * scale, fontFamily = family),
+            headlineLarge = base.headlineLarge.copy(fontSize = base.headlineLarge.fontSize * scale, fontFamily = family),
+            headlineMedium = base.headlineMedium.copy(fontSize = base.headlineMedium.fontSize * scale, fontFamily = family),
+            headlineSmall = base.headlineSmall.copy(fontSize = base.headlineSmall.fontSize * scale, fontFamily = family),
+            titleLarge = base.titleLarge.copy(fontSize = base.titleLarge.fontSize * scale, fontFamily = family),
+            titleMedium = base.titleMedium.copy(fontSize = base.titleMedium.fontSize * scale, fontFamily = family),
+            titleSmall = base.titleSmall.copy(fontSize = base.titleSmall.fontSize * scale, fontFamily = family),
+            bodyLarge = base.bodyLarge.copy(fontSize = base.bodyLarge.fontSize * scale, fontFamily = family),
+            bodyMedium = base.bodyMedium.copy(fontSize = base.bodyMedium.fontSize * scale, fontFamily = family),
+            bodySmall = base.bodySmall.copy(fontSize = base.bodySmall.fontSize * scale, fontFamily = family),
+            labelLarge = base.labelLarge.copy(fontSize = base.labelLarge.fontSize * scale, fontFamily = family),
+            labelMedium = base.labelMedium.copy(fontSize = base.labelMedium.fontSize * scale, fontFamily = family),
+            labelSmall = base.labelSmall.copy(fontSize = base.labelSmall.fontSize * scale, fontFamily = family)
         )
     }
     CompositionLocalProvider(
@@ -405,125 +451,126 @@ fun VibeSyncNavigationShell(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
         ) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val useNavigationRail = maxWidth >= 600.dp
-                Box(Modifier.fillMaxSize()) {
-                    if (appLocked) {
-                        VaultLockScreen(
-                            manager = activeVaultManager,
-                            database = null,
-                            onAuthenticated = onAppUnlocked,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
+            Box(Modifier.fillMaxSize()) {
+                if (appLocked) {
+                    VaultLockScreen(
+                        manager = activeVaultManager,
+                        database = null,
+                        onAuthenticated = onAppUnlocked,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    ModalNavigationDrawer(
+                        drawerState = drawerState,
+                        drawerContent = {
+                            ModalDrawerSheet {
+                                Column(Modifier.fillMaxWidth().padding(vertical = 20.dp)) {
+                                    Text(
+                                        "VibeSync Notes",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp).testTag("drawer-header-title")
+                                    )
+                                    Text(
+                                        "Notes & To-Do",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp).testTag("drawer-header-subtitle")
+                                    )
+                                    ShellDestination.entries.forEach { destination ->
+                                        if (destination == ShellDestination.BACKUP_VAULT) {
+                                            HorizontalDivider(
+                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("drawer-backup-divider")
+                                            )
+                                        }
+                                        NavigationDrawerItem(
+                                            label = { VibeButtonLabel(StringCatalog.text(destination.titleKey, selectedLanguage)) },
+                                            selected = currentDestination == destination,
+                                            icon = { VibeIconGlyph(destination.androidDrawerGlyph()) },
+                                            onClick = {
+                                                navigation = navigation.selectTab(destination)
+                                                drawerScope.launch { drawerState.close() }
+                                            },
+                                            modifier = (Modifier.padding(horizontal = 12.dp)
+                                                .testTag("drawer-destination-${destination.routeSegment}")).vibeButtonTarget()
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    ) {
                         Scaffold(
-                    modifier = Modifier.fillMaxSize().testTag("navigation-shell"),
-                    containerColor = MaterialTheme.colorScheme.background,
-                    bottomBar = {
-                        if (!useNavigationRail) {
-                            NavigationBar(modifier = Modifier.testTag("navigation-bar")) {
-                                ShellDestination.entries.forEach { destination ->
-                                    NavigationBarItem(
-                                        selected = currentDestination == destination,
-                                        onClick = { navigation = navigation.selectTab(destination) },
-                                        modifier = Modifier.testTag("nav-tab-${destination.routeSegment}"),
-                                        icon = { Text(destination.glyph) },
-                                        label = {
+                            modifier = Modifier.fillMaxSize().testTag("navigation-shell"),
+                            containerColor = MaterialTheme.colorScheme.background
+                        ) { contentPadding ->
+                            Column(Modifier.fillMaxSize().padding(contentPadding)) {
+                                val homeFeed = currentDestination == ShellDestination.NOTES_FEED &&
+                                    navigation.current.noteId == null
+                                val editorRoute = navigation.current.noteId != null
+                                if (!homeFeed && !editorRoute) {
+                                    TopAppBar(
+                                        navigationIcon = {
+                                            IconButton(onClick = {
+                                                navigation = if (navigation.canGoBack) navigation.back()
+                                                    else navigation.selectTab(ShellDestination.NOTES_FEED)
+                                            }, modifier = (Modifier.testTag("secondary-screen-back")).vibeIconButtonTarget()) { VibeIconGlyph("‹") }
+                                        },
+                                        title = {
                                             Text(
-                                                StringCatalog.text(destination.titleKey, selectedLanguage),
+                                                if (currentDestination == ShellDestination.ARCHIVE) "Archive"
+                                                else if (currentDestination == ShellDestination.TRASH_BIN) "Trash Bin"
+                                                else StringCatalog.text(currentDestination.titleKey, selectedLanguage),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     )
                                 }
-                            }
-                        }
-                    }
-                ) { contentPadding ->
-                    Row(Modifier.fillMaxSize().padding(contentPadding)) {
-                        if (useNavigationRail) {
-                            NavigationRail {
-                                ShellDestination.entries.forEach { destination ->
-                                    NavigationRailItem(
-                                        selected = currentDestination == destination,
-                                        onClick = { navigation = navigation.selectTab(destination) },
-                                        modifier = Modifier.testTag("nav-tab-${destination.routeSegment}"),
-                                        icon = { Text(destination.glyph) },
-                                        label = {
-                                            Text(
-                                            StringCatalog.text(destination.titleKey, selectedLanguage),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        },
-                                        alwaysShowLabel = true
-                                    )
-                                }
-                            }
-                        }
-                        Column(Modifier.fillMaxSize().weight(1f)) {
-                            TopAppBar(
-                                title = {
-                                    Column {
-                                        Text(
-                                            StringCatalog.text(currentDestination.titleKey, selectedLanguage),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            ThemeCatalog.tokensFor(selectedTheme).displayName,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.secondary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                Box(Modifier.fillMaxWidth().weight(1f)) {
+                                    val stateKey = navigation.current.noteId?.let { "note:" + it }
+                                        ?: currentDestination.routeSegment
+                                    stateHolder.SaveableStateProvider(stateKey) {
+                                        ShellDestinationContent(
+                                            route = navigation.current,
+                                            repository = repository,
+                                            vaultDatabase = vaultDatabase,
+                                            vaultManager = activeVaultManager,
+                                            selectedTheme = selectedTheme,
+                                            onThemeSelected = onThemeSelected,
+                                            selectedLanguage = selectedLanguage,
+                                            onLanguageSelected = onLanguageSelected,
+                                            databaseLoading = databaseLoading,
+                                            databaseFailed = databaseFailed,
+                                            onOpenNote = { id -> navigation = navigation.openNote(id) },
+                                            onBackFromNote = {
+                                                navigation = if (navigation.canGoBack) navigation.back()
+                                                    else navigation.selectTab(ShellDestination.NOTES_FEED)
+                                            },
+                                            onOpenDrawer = { drawerScope.launch { drawerState.open() } },
+                                            isPremium = isPremium,
+                                            entitlementResolved = entitlementResolved,
+                                            adsReady = adsReady,
+                                            feedBannerContent = feedBannerContent,
+                                            subscriptionRepository = subscriptionRepository,
+                                            onPremiumUpgrade = onPremiumUpgrade,
+                                            onRestorePurchases = onRestorePurchases,
+                                            customHexColor = customHexColor,
+                                            onCustomHexColorChange = onCustomHexColorChange,
+                                            savedCustomHexThemes = savedCustomHexThemes,
+                                            onSaveCustomHexTheme = onSaveCustomHexTheme,
+                                            onSelectCustomHexTheme = onSelectCustomHexTheme,
+                                            fontScale = fontScale,
+                                            onFontScaleChange = onFontScaleChange,
+                                            fontFamilyChoice = fontFamilyChoice,
+                                            onFontFamilyChoice = onFontFamilyChoice,
+                                            privacyOptionsRequired = privacyOptionsRequired,
+                                            onPrivacyOptions = onPrivacyOptions,
+                                            startColorNoteImport = startColorNoteImport,
+                                            onWelcomeImportStarted = onWelcomeImportStarted
                                         )
                                     }
                                 }
-                            )
-                            Box(Modifier.fillMaxWidth().weight(1f)) {
-                                val stateKey = navigation.current.noteId?.let { "note:$it" }
-                                    ?: currentDestination.routeSegment
-                                stateHolder.SaveableStateProvider(stateKey) {
-                                    ShellDestinationContent(
-                                        route = navigation.current,
-                                        repository = repository,
-                                        vaultDatabase = vaultDatabase,
-                                        vaultManager = activeVaultManager,
-                                        selectedTheme = selectedTheme,
-                                        onThemeSelected = onThemeSelected,
-                                        selectedLanguage = selectedLanguage,
-                                        onLanguageSelected = onLanguageSelected,
-                                        databaseLoading = databaseLoading,
-                                        databaseFailed = databaseFailed,
-                                        onOpenNote = { id -> navigation = navigation.openNote(id) },
-                                        onBackFromNote = { navigation = navigation.back() },
-                                        isPremium = isPremium,
-                                        entitlementResolved = entitlementResolved,
-                                        adsReady = adsReady,
-                                        feedBannerContent = feedBannerContent,
-                                        subscriptionRepository = subscriptionRepository,
-                                        onPremiumUpgrade = onPremiumUpgrade,
-                                        onRestorePurchases = onRestorePurchases,
-                                        customHexColor = customHexColor,
-                                        onCustomHexColorChange = onCustomHexColorChange,
-                                        savedCustomHexThemes = savedCustomHexThemes,
-                                        onSaveCustomHexTheme = onSaveCustomHexTheme,
-                                        onSelectCustomHexTheme = onSelectCustomHexTheme,
-                                        fontScale = fontScale,
-                                        onFontScaleChange = onFontScaleChange,
-                                        fontFamilyChoice = fontFamilyChoice,
-                                        onFontFamilyChoice = onFontFamilyChoice,
-                                        privacyOptionsRequired = privacyOptionsRequired,
-                                        onPrivacyOptions = onPrivacyOptions,
-                                        startColorNoteImport = startColorNoteImport,
-                                        onWelcomeImportStarted = onWelcomeImportStarted
-                                    )
-                                }
                             }
                         }
-                    }
-                    }
                     }
                 }
             }
@@ -546,6 +593,7 @@ private fun ShellDestinationContent(
     databaseFailed: Boolean,
     onOpenNote: (String) -> Unit,
     onBackFromNote: () -> Unit,
+    onOpenDrawer: () -> Unit,
     isPremium: Boolean,
     entitlementResolved: Boolean,
     adsReady: Boolean,
@@ -601,6 +649,8 @@ private fun ShellDestinationContent(
             databaseFailed = databaseFailed,
             selectedLanguage = selectedLanguage,
             onOpenNote = onOpenNote,
+            onOpenDrawer = onOpenDrawer,
+            isPremium = isPremium,
             adsReady = adsReady && !isPremium && route.destination == ShellDestination.NOTES_FEED,
             feedBannerContent = feedBannerContent
         )
@@ -654,6 +704,8 @@ private fun NotesFeedScreen(
     databaseFailed: Boolean,
     selectedLanguage: String,
     onOpenNote: (String) -> Unit,
+    onOpenDrawer: () -> Unit = {},
+    isPremium: Boolean = false,
     adsReady: Boolean = false,
     feedBannerContent: @Composable () -> Unit
 ) {
@@ -665,6 +717,8 @@ private fun NotesFeedScreen(
         databaseFailed = databaseFailed,
         selectedLanguage = selectedLanguage,
         onOpenNote = onOpenNote,
+        onOpenDrawer = onOpenDrawer,
+        isPremium = isPremium,
         adsReady = adsReady,
         feedBannerContent = feedBannerContent
     )
@@ -714,8 +768,11 @@ private fun SettingsScreen(
         Text(StringCatalog.text("settings.appearance", selectedLanguage), style = MaterialTheme.typography.titleMedium)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(StringCatalog.text("settings.theme", selectedLanguage))
-            TextButton(onClick = { themeMenuExpanded = true }) {
-                Text(ThemeCatalog.tokensFor(selectedTheme).displayName)
+            TextButton(
+            modifier = Modifier.vibeButtonTarget().testTag("settings-theme-selector"),onClick = { themeMenuExpanded = true },
+            contentPadding = VibeTextButtonContentPadding,
+        ) {
+                VibeButtonLabel(ThemeCatalog.tokensFor(selectedTheme).displayName)
             }
             DropdownMenu(themeMenuExpanded, onDismissRequest = { themeMenuExpanded = false }) {
                 ThemeCatalog.themes.forEach { option ->
@@ -731,8 +788,11 @@ private fun SettingsScreen(
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(StringCatalog.text("settings.language", selectedLanguage))
-            TextButton(onClick = { languageMenuExpanded = true }) {
-                Text(LanguageCatalog.find(selectedLanguage).englishName)
+            TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { languageMenuExpanded = true },
+            contentPadding = VibeTextButtonContentPadding,
+        ) {
+                VibeButtonLabel(LanguageCatalog.find(selectedLanguage).englishName)
             }
             DropdownMenu(languageMenuExpanded, onDismissRequest = { languageMenuExpanded = false }) {
                 LanguageCatalog.supported.forEach { language ->
@@ -753,21 +813,28 @@ private fun SettingsScreen(
         }
         androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("VibeSync Premium", style = MaterialTheme.typography.titleMedium)
+                Text("VibeSync Notes Premium", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (isPremium) "Premium is active — this device is Ad-Free."
+                    if (isPremium) "Premium is active — this device is ad-free."
                     else "₹299/year in India. Google Play displays the localized price for your region."
                 )
                 if (!isPremium) {
-                    Button(onClick = onPremiumUpgrade, modifier = Modifier.testTag("settings-upgrade-premium")) {
-                        Text("Explore Premium")
+                    Button(onClick = onPremiumUpgrade, modifier = (Modifier.testTag("settings-upgrade-premium")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) {
+                        VibeButtonLabel("Explore Premium")
                     }
                 }
-                OutlinedButton(onClick = onRestorePurchases, modifier = Modifier.testTag("settings-restore-purchases")) {
-                    Text("Restore purchases")
+                OutlinedButton(onClick = onRestorePurchases, modifier = (Modifier.testTag("settings-restore-purchases")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) {
+                    VibeButtonLabel("Restore purchases")
                 }
                 if (privacyOptionsRequired && !isPremium) {
-                    TextButton(onClick = onPrivacyOptions) { Text("Privacy options") }
+                    TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = onPrivacyOptions,
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Privacy options") }
                 }
             }
         }
@@ -787,8 +854,9 @@ private fun SettingsScreen(
                     enabled = PremiumFeatureAccess.canUseCustomHexThemes(isPremium) &&
                         customHexColor.matches(Regex("^#[0-9A-Fa-f]{6}$")),
                     onClick = onSaveCustomHexTheme,
-                    modifier = Modifier.testTag("premium-save-custom-hex-theme")
-                ) { Text("Save custom accent theme") }
+                    modifier = (Modifier.testTag("premium-save-custom-hex-theme")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel("Save custom accent theme") }
                 val savedColors = remember(savedCustomHexThemes) {
                     savedCustomHexThemes.split("|").filter { it.matches(Regex("^#[0-9A-Fa-f]{6}$")) }.distinct()
                 }
@@ -796,8 +864,9 @@ private fun SettingsScreen(
                 OutlinedButton(
                     enabled = PremiumFeatureAccess.canUseCustomHexThemes(isPremium) && savedColors.isNotEmpty(),
                     onClick = { savedThemeMenuExpanded = true },
-                    modifier = Modifier.testTag("premium-saved-hex-themes")
-                ) { Text("Saved accent themes (" + savedColors.size + ")") }
+                    modifier = (Modifier.testTag("premium-saved-hex-themes")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel("Saved accent themes (" + savedColors.size + ")") }
                 DropdownMenu(savedThemeMenuExpanded, onDismissRequest = { savedThemeMenuExpanded = false }) {
                     savedColors.forEach { color ->
                         DropdownMenuItem(
@@ -815,8 +884,9 @@ private fun SettingsScreen(
                     OutlinedButton(
                         enabled = PremiumFeatureAccess.canUseTypographyControls(isPremium),
                         onClick = { fontFamilyMenuExpanded = true },
-                        modifier = Modifier.testTag("premium-typography-family")
-                    ) { Text(
+                        modifier = (Modifier.testTag("premium-typography-family")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel(
                         when (fontFamilyChoice) {
                             "serif" -> "Serif"
                             "mono" -> "Monospace"
@@ -847,7 +917,10 @@ private fun SettingsScreen(
                 Text("Scale: " + (fontScale * 100f).toInt() + "%")
                 if (!isPremium) {
                     Text("Unlock custom hex themes and adjustable typography with Premium.")
-                    TextButton(onClick = onPremiumUpgrade) { Text("Upgrade to Premium") }
+                    TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = onPremiumUpgrade,
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Upgrade to Premium") }
                 }
             }
         }
@@ -856,6 +929,12 @@ private fun SettingsScreen(
             "Individual note AES Vault lock is a Premium creation feature. Existing locked notes can still be unlocked on Free.",
             style = MaterialTheme.typography.bodySmall
         )
+        androidx.compose.material3.Card(Modifier.fillMaxWidth().testTag("settings-about-vibesync-notes")) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("About VibeSync Notes", style = MaterialTheme.typography.titleMedium)
+                Text("A simple notepad and checklist app. Notes are stored locally on this device.")
+            }
+        }
         VaultSettingsSection(vaultManager, onEnableBiometrics = { showBiometricSetup = true })
     }
     if (showBiometricSetup) {

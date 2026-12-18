@@ -19,12 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /**
- * Local-first first-run introduction. The ColorNote action enters the existing SAF-only
+ * Local-first first-run introduction. The Import notes action opens the existing local-only
  * importer instead of copying data through a cloud or third-party file picker.
  */
 @Composable
@@ -46,17 +45,15 @@ fun FirstLaunchWelcomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "VibeSync",
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
+                "VibeSync Notes",
+                style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(18.dp))
             Text(
                 "100% On-Device · Zero Cloud · Your Notes Stay Yours",
                 modifier = Modifier.testTag("welcome-privacy-tagline"),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -76,29 +73,31 @@ fun FirstLaunchWelcomeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "Already using ColorNote?",
+                        "Import existing notes",
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        "Bring supported notes and checklists into VibeSync with the on-device importer.",
+                        "Bring supported notes and checklists into VibeSync using the on-device importer.",
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center
                     )
                     Button(
                         onClick = onImportFromColorNote,
-                        modifier = Modifier.fillMaxWidth().testTag("welcome-import-colornote")
-                    ) {
-                        Text("Import from ColorNote")
+                        modifier = (Modifier.fillMaxWidth().testTag("welcome-import-notes")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) {
+                        VibeButtonLabel("Import notes")
                     }
                 }
             }
             Spacer(Modifier.height(16.dp))
             OutlinedButton(
                 onClick = onContinue,
-                modifier = Modifier.fillMaxWidth().testTag("welcome-continue")
-            ) {
-                Text("Continue to VibeSync")
+                modifier = (Modifier.fillMaxWidth().testTag("welcome-continue")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) {
+                VibeButtonLabel("Continue to VibeSync Notes")
             }
         }
     }

@@ -10,6 +10,7 @@ fun ApplyVibeSyncTheme(
 ) {
     MaterialTheme(
         colorScheme = ThemeCatalog.tokensFor(theme).colorScheme,
+        typography = VibeSyncTypography,
         content = content
     )
 }

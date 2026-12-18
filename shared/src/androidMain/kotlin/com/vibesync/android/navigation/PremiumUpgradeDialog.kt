@@ -46,7 +46,7 @@ fun PremiumUpgradeDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("VibeSync Premium") },
+        title = { Text("VibeSync Notes Premium") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -62,7 +62,7 @@ fun PremiumUpgradeDialog(
                     Text("✓ Individual note AES Vault lock and 90-day local version history")
                     Text("✓ Formatted PDF export and automated scheduled local backups")
                 }
-                Text("Free keeps notes, checklists, layouts, links, offline voice input, reminders, widgets and Trash.")
+                Text("The Free plan includes notes, checklists, layouts, links, offline voice input, reminders, widgets and Trash.")
                 Text("The annual subscription renews automatically unless cancelled through Google Play before the next billing period. Manage or cancel it in Google Play subscriptions. No cloud note account is created.")
                 Text("Subscription product: vibesync_premium_annual", style = MaterialTheme.typography.labelSmall)
                 message?.let { Text(it, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall) }
@@ -74,28 +74,36 @@ fun PremiumUpgradeDialog(
         confirmButton = {
             Button(
                 enabled = activity != null && !entitlement.isPremium && product != null,
-                modifier = Modifier.testTag("premium-purchase"),
+                modifier = (Modifier.testTag("premium-purchase")).vibeButtonTarget(),
                 onClick = {
                     val host = activity ?: return@Button
                     scope.launch { repository.startPurchase(host) }
-                }
-            ) { Text(if (entitlement.isPremium) "Premium active" else "Continue with Google Play") }
+                },
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel(if (entitlement.isPremium) "Premium active" else "Continue with Google Play") }
         },
         dismissButton = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    modifier = Modifier.testTag("restore-purchases"),
-                    onClick = { scope.launch { repository.restorePurchases() } }
-                ) { Text("Restore purchases") }
+                    modifier = (Modifier.testTag("restore-purchases")).vibeButtonTarget(),
+                    onClick = { scope.launch { repository.restorePurchases() } },
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel("Restore purchases") }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = {
+                    TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = {
                         runCatching {
                             context.startActivity(
                                 Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions"))
                             )
                         }
-                    }) { Text("Subscription terms") }
-                    TextButton(onClick = onDismiss) { Text("Not now") }
+                    },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Subscription terms") }
+                    TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = onDismiss,
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Not now") }
                 }
             }
         }

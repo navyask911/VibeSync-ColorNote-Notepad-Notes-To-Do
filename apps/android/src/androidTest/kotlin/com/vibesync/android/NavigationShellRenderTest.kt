@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import android.content.Context
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -12,12 +13,19 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import com.vibesync.shared.VibeSyncTypography
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -31,6 +39,7 @@ import com.vibesync.shared.StringCatalog
 import com.vibesync.shared.ThemeCatalog
 import com.vibesync.shared.VibeTheme
 import com.vibesync.shared.data.AndroidEncryptedDatabase
+import com.vibesync.shared.data.NoteStatus
 import com.vibesync.shared.data.NotesRepository
 import com.vibesync.shared.navigation.ShellDestination
 import org.junit.Assert.assertEquals
@@ -60,14 +69,22 @@ class NavigationShellRenderTest {
             )
         }
 
+        composeRule.onNodeWithTag("feed-app-title").fetchSemanticsNode()
+        composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+        composeRule.onNodeWithTag("drawer-destination-settings").performClick()
         VibeTheme.entries.forEach { selected ->
             composeRule.runOnIdle { theme.value = selected }
-            composeRule.onNodeWithText(ThemeCatalog.tokensFor(selected).displayName).fetchSemanticsNode()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("settings-theme-selector").assertExists()
+            composeRule.onNodeWithText(ThemeCatalog.tokensFor(selected).displayName).assertExists()
         }
+        composeRule.onNodeWithTag("secondary-screen-back").performClick()
 
         ShellDestination.entries.forEach { destination ->
-            composeRule.onNodeWithTag("nav-tab-${destination.routeSegment}").performClick()
-            composeRule.onNodeWithTag("shell-screen-${destination.routeSegment}").fetchSemanticsNode()
+            composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+            composeRule.onNodeWithTag("drawer-destination-" + destination.routeSegment).performClick()
+            composeRule.onNodeWithTag("shell-screen-" + destination.routeSegment).fetchSemanticsNode()
+            if (destination != ShellDestination.NOTES_FEED) composeRule.onNodeWithTag("secondary-screen-back").performClick()
         }
     }
 
@@ -85,7 +102,7 @@ class NavigationShellRenderTest {
 
         composeRule.onNodeWithTag("welcome-privacy-tagline").fetchSemanticsNode()
         composeRule.onNodeWithText("100% On-Device · Zero Cloud · Your Notes Stay Yours").fetchSemanticsNode()
-        composeRule.onNodeWithTag("welcome-import-colornote").performClick()
+        composeRule.onNodeWithTag("welcome-import-notes").performClick()
         assertTrue("Welcome import action must invoke the importer hand-off.", importTapped)
         assertTrue("Importing from welcome also completes the one-time welcome.", !continueTapped)
     }
@@ -118,12 +135,18 @@ class NavigationShellRenderTest {
                 composeRule.runOnIdle { theme.value = selected }
                 composeRule.waitForIdle()
                 assertEquals(LayoutDirection.Rtl, observedLayoutDirection)
-                composeRule.onNodeWithText(ThemeCatalog.tokensFor(selected).displayName).fetchSemanticsNode()
             }
         }
         composeRule.runOnIdle { language.value = "en" }
         composeRule.waitForIdle()
         assertEquals(LayoutDirection.Ltr, observedLayoutDirection)
+        composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+        composeRule.onNodeWithTag("drawer-destination-settings").performClick()
+        VibeTheme.entries.forEach { selected ->
+            composeRule.runOnIdle { theme.value = selected }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText(ThemeCatalog.tokensFor(selected).displayName).assertExists()
+        }
 
         assertEquals(52, LanguageCatalog.supported.size)
         LanguageCatalog.supported.forEach { locale ->
@@ -179,14 +202,16 @@ class NavigationShellRenderTest {
                 1,
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().size
             )
-            val feedBounds = composeRule.onNodeWithTag("notes-feed-list")
+            val feedBounds = composeRule.onNodeWithTag("feed-detailed-list")
                 .fetchSemanticsNode().boundsInRoot
             val bannerBounds = composeRule.onNodeWithTag("test-free-home-feed-banner")
                 .fetchSemanticsNode().boundsInRoot
-            val navigationBounds = composeRule.onNodeWithTag("navigation-bar")
-                .fetchSemanticsNode().boundsInRoot
-            assertTrue("The anchored banner must be laid out below the Home Feed content.", bannerBounds.top >= feedBounds.bottom)
-            assertTrue("The banner must remain above the bottom navigation in a compact CI viewport.", bannerBounds.bottom <= navigationBounds.top)
+            val slotBounds = composeRule.onNodeWithTag("feed-ad-compact-slot").fetchSemanticsNode().boundsInRoot
+            val shellBounds = composeRule.onNodeWithTag("navigation-shell").fetchSemanticsNode().boundsInRoot
+            val density = context.resources.displayMetrics.density
+            assertTrue("The anchored banner must be laid out below the Home Feed content.", slotBounds.top >= feedBounds.bottom)
+            assertTrue("The compact banner slot must be exactly 50dp high.", kotlin.math.abs(slotBounds.height / density - 50f) < 1f)
+            assertTrue("The compact banner must be anchored at the bottom edge of the shell.", slotBounds.bottom >= shellBounds.bottom - density * 2f)
 
             composeRule.onNodeWithText("Monetization route note").performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
@@ -201,48 +226,52 @@ class NavigationShellRenderTest {
                 "No Home Feed banner may be present while the editor IME is active.",
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().isEmpty()
             )
-            composeRule.onNodeWithText("‹  Back").performClick()
+            composeRule.onNodeWithTag("editor-save").performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner")
                     .fetchSemanticsNodes().size == 1
             }
-            composeRule.onNodeWithTag("nav-tab-calendar").performClick()
+            composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+            composeRule.onNodeWithTag("drawer-destination-calendar").performClick()
             assertEquals(
                 0,
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().size
             )
-            composeRule.onNodeWithTag("nav-tab-notes").performClick()
+            composeRule.onNodeWithTag("secondary-screen-back").performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner")
                     .fetchSemanticsNodes().size == 1
             }
 
+            composeRule.onNodeWithTag("toggle-feed-search").performClick()
             composeRule.onNodeWithTag("feed-search").performTextInput("local-only-search")
             assertEquals(
                 0,
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().size
             )
-            composeRule.onNodeWithTag("feed-search").performTextClearance()
+            composeRule.onNodeWithTag("dismiss-feed-search").performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner")
                     .fetchSemanticsNodes().size == 1
             }
-            composeRule.onNodeWithTag("nav-tab-archive").performClick()
+            composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+            composeRule.onNodeWithTag("drawer-destination-archive").performClick()
             assertEquals(
                 0,
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().size
             )
-            composeRule.onNodeWithTag("nav-tab-notes").performClick()
+            composeRule.onNodeWithTag("secondary-screen-back").performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner")
                     .fetchSemanticsNodes().size == 1
             }
-            composeRule.onNodeWithTag("nav-tab-trash").performClick()
+            composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+            composeRule.onNodeWithTag("drawer-destination-trash").performClick()
             assertEquals(
                 0,
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().size
             )
-            composeRule.onNodeWithTag("nav-tab-notes").performClick()
+            composeRule.onNodeWithTag("secondary-screen-back").performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner")
                     .fetchSemanticsNodes().size == 1
@@ -251,6 +280,175 @@ class NavigationShellRenderTest {
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner")
                     .fetchSemanticsNodes().isEmpty()
+            }
+        } finally {
+            composeRule.runOnUiThread { composeRule.activity.setContent { } }
+            composeRule.waitForIdle()
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+
+    private fun shellBoundsDensityHint(widthDp: Int, rule: androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>): String {
+        val bounds = rule.onNodeWithTag("navigation-shell").fetchSemanticsNode().boundsInRoot
+        return (bounds.width / widthDp).toString()
+    }
+
+    @Test
+    fun compactAndNormalPhoneWidthsKeepDrawerFeedColorAndEditorControlsInsideViewport() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "ui-width-" + UUID.randomUUID() + ".db"
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
+        val note = repository.createNote(title = "Width verification", body = "Compact and normal phone QA")
+        try {
+            assertEquals(20.sp, VibeSyncTypography.titleLarge.fontSize)
+            assertEquals(26.sp, VibeSyncTypography.titleLarge.lineHeight)
+            assertEquals(FontWeight.Medium, VibeSyncTypography.titleLarge.fontWeight)
+            assertEquals(16.sp, VibeSyncTypography.titleMedium.fontSize)
+            assertEquals(FontWeight.SemiBold, VibeSyncTypography.titleMedium.fontWeight)
+            assertEquals(15.sp, VibeSyncTypography.bodyLarge.fontSize)
+            assertEquals(22.sp, VibeSyncTypography.bodyLarge.lineHeight)
+            assertEquals(12.sp, VibeSyncTypography.bodySmall.fontSize)
+            assertEquals(14.sp, VibeSyncTypography.labelLarge.fontSize)
+            assertEquals(FontWeight.Medium, VibeSyncTypography.labelLarge.fontWeight)
+            val widthDpState = mutableIntStateOf(320)
+            composeRule.setContent {
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                    // CI runs on a 320px AVD. Keep the real window inside that viewport,
+                    // and scale Compose density so this same window represents 320dp or 400dp.
+                    val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+                    val targetWidthDp = widthDpState.intValue.dp
+                    val simulatedDensity = androidx.compose.ui.unit.Density(
+                        density = baseDensity.density * (maxWidth / targetWidthDp),
+                        fontScale = baseDensity.fontScale
+                    )
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalDensity provides simulatedDensity
+                    ) {
+                        VibeSyncNavigationShell(
+                            repository = repository,
+                            selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                            onThemeSelected = {},
+                            selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                            onLanguageSelected = {},
+                            adsReady = true,
+                            feedBannerContent = {
+                                androidx.compose.foundation.layout.Box(Modifier.testTag("width-test-banner")) {}
+                            }
+                        )
+                    }
+                }
+            }
+            listOf(320, 400).forEach { widthDp ->
+                composeRule.runOnIdle { widthDpState.intValue = widthDp }
+                composeRule.waitForIdle()
+                val noteRendered = runCatching {
+                    composeRule.waitUntil(10_000) {
+                        composeRule.onAllNodesWithTag("feed-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
+                    }
+                }.isSuccess
+                if (!noteRendered) {
+                    val shellCount = composeRule.onAllNodesWithTag("navigation-shell").fetchSemanticsNodes().size
+                    val feedCount = composeRule.onAllNodesWithTag("feed-scaffold").fetchSemanticsNodes().size
+                    val emptyCount = composeRule.onAllNodesWithTag("feed-empty").fetchSemanticsNodes().size
+                    val bannerCount = composeRule.onAllNodesWithTag("feed-ad-compact-slot").fetchSemanticsNodes().size
+                    val persistedNote = repository.getNote(note.id)
+                    val clearColorFilterCount = composeRule.onAllNodesWithTag("clear-color-filter").fetchSemanticsNodes().size
+                    val activeNoteCount = repository.listNotes(NoteStatus.ACTIVE).count { it.id == note.id }
+                    throw AssertionError(
+                        "Feed note did not render at ${widthDp}dp. " +
+                            "navigationShell=${shellCount}, feedScaffold=${feedCount}, " +
+                            "emptyState=${emptyCount}, bannerSlot=${bannerCount}, " +
+                            "repositoryNote=${persistedNote?.status}/${persistedNote?.colorId}, " +
+                            "activeNoteCount=${activeNoteCount}, clearColorFilter=${clearColorFilterCount}, " +
+                            "logicalDensity=${shellBoundsDensityHint(widthDp, composeRule)}"
+                    )
+                }
+                val shellBounds = composeRule.onNodeWithTag("navigation-shell").fetchSemanticsNode().boundsInRoot
+                val bannerSlot = composeRule.onNodeWithTag("feed-ad-compact-slot").fetchSemanticsNode().boundsInRoot
+                // Bounds are in pixels; divide by the simulated logical density for dp assertions.
+                val density = shellBounds.width / widthDp
+                fun assertTouchTarget(tag: String, widthRequired: Boolean = false) {
+                    val bounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+                    // Semantics bounds are integer physical pixels while Compose min sizes are dp.
+                    // Allow only nearest-pixel rounding (at most half a pixel), not a smaller dp target.
+                    val requiredPixels = 48f * density
+                    assertTrue(
+                        "$tag must be at least 48dp high at ${widthDp}dp; " +
+                            "measured=${bounds.height}px, required=${requiredPixels}px.",
+                        bounds.height + 0.5f >= requiredPixels
+                    )
+                    if (widthRequired) assertTrue(
+                        "$tag must be at least 48dp wide at ${widthDp}dp; " +
+                            "measured=${bounds.width}px, required=${requiredPixels}px.",
+                        bounds.width + 0.5f >= requiredPixels
+                    )
+                }
+                assertTouchTarget("sort-menu")
+                assertTouchTarget("toggle-feed-search", widthRequired = true)
+                assertTouchTarget("open-navigation-drawer", widthRequired = true)
+                assertTouchTarget("view-color-options", widthRequired = true)
+                assertTouchTarget("feed-overflow", widthRequired = true)
+                assertTrue("Home banner slot must stay 50dp high at ${widthDp}dp.", kotlin.math.abs(bannerSlot.height / density - 50f) < 1f)
+                assertTrue("Home banner must be anchored to the bottom at ${widthDp}dp.", bannerSlot.bottom >= shellBounds.bottom - density * 2f)
+                val fabBounds = composeRule.onNodeWithTag("feed-create-fab").fetchSemanticsNode().boundsInRoot
+                assertTrue("The Home FAB must sit above, not overlap, the ad slot at ${widthDp}dp.", fabBounds.bottom <= bannerSlot.top)
+                composeRule.onNodeWithTag("toggle-feed-search").performClick()
+                composeRule.onNodeWithTag("feed-search").fetchSemanticsNode()
+                composeRule.onNodeWithTag("dismiss-feed-search").performClick()
+                composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+                composeRule.onNodeWithText("Notes & To-Do").fetchSemanticsNode()
+                composeRule.onNodeWithTag("drawer-backup-divider").fetchSemanticsNode()
+                val drawerItem = composeRule.onNodeWithTag("drawer-destination-backup-vault").fetchSemanticsNode().boundsInRoot
+                assertTrue("Drawer item must fit within ${widthDp}dp viewport.", drawerItem.left >= shellBounds.left && drawerItem.right <= shellBounds.right)
+                assertTrue("Drawer item must meet the 48dp target.", drawerItem.height / density >= 48f)
+                composeRule.onNodeWithTag("drawer-destination-notes").performClick()
+
+                composeRule.onNodeWithTag("view-color-options").performClick()
+                val colorOption = composeRule.onNodeWithTag("color-filter-yellow").fetchSemanticsNode().boundsInRoot
+                assertTrue("Color filter option must fit within ${widthDp}dp viewport.", colorOption.left >= shellBounds.left && colorOption.right <= shellBounds.right)
+                composeRule.onNodeWithTag("color-filter-yellow").performClick()
+                composeRule.onNodeWithTag("view-color-options").performClick()
+                composeRule.onNodeWithTag("clear-color-filter").performClick()
+                assertTrue(
+                    "Clear color filter must remove the active filter at ${widthDp}dp.",
+                    composeRule.onAllNodesWithTag("clear-color-filter").fetchSemanticsNodes().isEmpty()
+                )
+                composeRule.onNodeWithTag("view-color-options").performClick()
+                composeRule.onNodeWithTag("feed-view-large-grid").performClick()
+
+                composeRule.onNodeWithTag("feed-note-" + note.id).performClick()
+                composeRule.waitUntil(10_000) {
+                    composeRule.onAllNodesWithTag("editor-top-bar").fetchSemanticsNodes().isNotEmpty()
+                }
+                val editorBounds = composeRule.onNodeWithTag("editor-top-bar").fetchSemanticsNode().boundsInRoot
+                val swatchBounds = composeRule.onNodeWithTag("editor-color-swatch").fetchSemanticsNode().boundsInRoot
+                val undoBounds = composeRule.onNodeWithTag("editor-bottom-actions").fetchSemanticsNode().boundsInRoot
+                assertTrue("Editor top bar must fit within ${widthDp}dp.", editorBounds.left >= shellBounds.left && editorBounds.right <= shellBounds.right)
+                assertTrue("Color swatch must remain reachable within ${widthDp}dp.", swatchBounds.left >= shellBounds.left && swatchBounds.right <= shellBounds.right)
+                assertTrue("Undo and Redo controls must remain inside ${widthDp}dp.", undoBounds.left >= shellBounds.left && undoBounds.right <= shellBounds.right)
+                assertTouchTarget("editor-save", widthRequired = true)
+                assertTouchTarget("editor-overflow", widthRequired = true)
+                assertTouchTarget("editor-color-swatch", widthRequired = true)
+                assertTouchTarget("editor-undo")
+                assertTouchTarget("editor-redo")
+                composeRule.onNodeWithTag("editor-save").performClick()
+
+                composeRule.onNodeWithTag("feed-note-" + note.id).performTouchInput { longClick() }
+                val actionBounds = composeRule.onNodeWithTag("multiselect-bottom-actions").fetchSemanticsNode().boundsInRoot
+                assertTrue("Multi-select actions must stay within ${widthDp}dp.", actionBounds.left >= shellBounds.left && actionBounds.right <= shellBounds.right)
+                assertTouchTarget("bulk-color")
+                assertTouchTarget("bulk-more")
+                composeRule.onNodeWithTag("bulk-color").performClick()
+                val colorPickerBounds = composeRule.onNodeWithTag("bulk-color-pink").fetchSemanticsNode().boundsInRoot
+                assertTrue("Bulk color picker option must fit within ${widthDp}dp.", colorPickerBounds.left >= shellBounds.left && colorPickerBounds.right <= shellBounds.right)
+                composeRule.onNodeWithTag("bulk-color-pink").performClick()
+                composeRule.waitUntil(5_000) { repository.getNote(note.id)?.colorId == "pink" }
+                composeRule.waitUntil(5_000) {
+                    composeRule.onAllNodesWithTag("feed-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
+                }
             }
         } finally {
             composeRule.runOnUiThread { composeRule.activity.setContent { } }
@@ -282,13 +480,14 @@ class NavigationShellRenderTest {
                 )
             }
             composeRule.waitUntil(timeoutMillis = 15_000) {
-                composeRule.onAllNodesWithTag("notes-feed-list").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag("feed-detailed-list").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("notes-feed-list").performScrollToNode(hasText("Saved row 00"))
+            composeRule.onNodeWithTag("feed-detailed-list").performScrollToNode(hasText("Saved row 00"))
             composeRule.onNodeWithText("Saved row 00").fetchSemanticsNode()
 
-            composeRule.onNodeWithTag("nav-tab-calendar").performClick()
-            composeRule.onNodeWithTag("nav-tab-notes").performClick()
+            composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+            composeRule.onNodeWithTag("drawer-destination-calendar").performClick()
+            composeRule.onNodeWithTag("secondary-screen-back").performClick()
             composeRule.onNodeWithText("Saved row 00").fetchSemanticsNode()
         } finally {
             composeRule.runOnUiThread { composeRule.activity.setContent { } }

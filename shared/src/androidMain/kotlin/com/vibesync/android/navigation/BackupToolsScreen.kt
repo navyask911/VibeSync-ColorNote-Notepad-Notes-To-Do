@@ -485,17 +485,24 @@ fun BackupToolsScreen(
                 Text("Portable .vibesync backup", style = MaterialTheme.typography.titleMedium)
                 Text("Includes notes, checklist states, tags, reminders, and local revisions. AES-256-GCM protects the complete archive.")
                 Button(
+            modifier = Modifier.vibeButtonTarget(),
                     onClick = { startBackup(BackupPasswordAction.EXPORT_FILE) },
-                    enabled = database != null
-                ) { Text("Create encrypted backup…") }
+                    enabled = database != null,
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel("Create encrypted backup…") }
                 OutlinedButton(
+            modifier = Modifier.vibeButtonTarget(),
                     onClick = { restoreOpenLauncher.launch(arrayOf("application/octet-stream", "*/*")) },
-                    enabled = database != null
-                ) { Text("Restore a .vibesync archive…") }
+                    enabled = database != null,
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel("Restore a .vibesync archive…") }
                 if (isPremium && backupDueAt > 0L) {
                     Text("A scheduled backup is due. Enter the password to complete it.", color = MaterialTheme.colorScheme.primary)
-                    Button(onClick = { startBackup(BackupPasswordAction.EXPORT_SCHEDULED) }) {
-                        Text("Complete scheduled backup now")
+                    Button(
+            modifier = Modifier.vibeButtonTarget(),onClick = { startBackup(BackupPasswordAction.EXPORT_SCHEDULED) },
+            contentPadding = VibeFilledButtonContentPadding,
+        ) {
+                        VibeButtonLabel("Complete scheduled backup now")
                     }
                 }
             }
@@ -504,14 +511,19 @@ fun BackupToolsScreen(
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Scheduled local backups", style = MaterialTheme.typography.titleMedium)
-                Text("Automated Daily / Weekly local backups are a Premium feature. The worker only records a due marker; the user must re-enter the archive password in the app. No password or key is stored.")
+                Text("Automatic daily and weekly backups are a Premium feature. The background worker only marks a backup as due; open the app and enter the archive password to complete it. No password or key is stored.")
                 if (!isPremium) {
-                    Button(onClick = onPremiumUpgrade, modifier = Modifier.testTag("premium-scheduled-backup-upgrade")) {
-                        Text("Unlock scheduled backups")
+                    Button(onClick = onPremiumUpgrade, modifier = (Modifier.testTag("premium-scheduled-backup-upgrade")).vibeButtonTarget(),
+            contentPadding = VibeFilledButtonContentPadding,
+        ) {
+                        VibeButtonLabel("Unlock scheduled backups")
                     }
                 } else {
                     Text("Destination: ${selectedTreeUri?.lastPathSegment ?: "Not selected"}")
-                    OutlinedButton(onClick = { folderOpenLauncher.launch(null) }) { Text("Choose local folder / SD card…") }
+                    OutlinedButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { folderOpenLauncher.launch(null) },
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel("Choose local folder / SD card…") }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RadioButton(selected = frequency == ScheduledBackupFrequency.DAILY, onClick = { frequency = ScheduledBackupFrequency.DAILY })
                         Text("Daily", modifier = Modifier.align(Alignment.CenterVertically))
@@ -519,6 +531,7 @@ fun BackupToolsScreen(
                         Text("Weekly", modifier = Modifier.align(Alignment.CenterVertically))
                     }
                     Button(
+            modifier = Modifier.vibeButtonTarget(),
                         enabled = selectedTreeUri != null,
                         onClick = {
                             if (!PremiumFeatureAccess.canScheduleBackups(isPremium)) {
@@ -529,29 +542,39 @@ fun BackupToolsScreen(
                                 ScheduledLocalBackup.schedule(context, requireNotNull(selectedTreeUri), frequency, isPremium)
                                 status = "${frequency.name.lowercase().replaceFirstChar { it.uppercase() }} local backup due reminder scheduled."
                             }.onFailure { status = "Could not schedule local backup: ${it.message}" }
-                        }
-                    ) { Text("Schedule local backup") }
-                    TextButton(onClick = {
+                        },
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel("Schedule local backup") }
+                    TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = {
                         ScheduledLocalBackup.cancel(context)
                         selectedTreeUri = null
                         backupDueAt = 0L
                         status = "Local backup schedule cancelled."
-                    }) { Text("Cancel schedule") }
+                    },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Cancel schedule") }
                 }
             }
         }
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Offline ColorNote import", style = MaterialTheme.typography.titleMedium)
-                Text("Supports ColorNote encrypted .backup/.doc formats 7.1, 7.2, 8.1 and 9.1, compatible local JSON record files, plain UTF-8 TXT, and folders of Markdown/TXT files. Unsupported versions, damaged files, locked entries and unrepresentable metadata are disclosed; source files are never changed.")
-                Button(onClick = { importOpenLauncher.launch(arrayOf("*/*")) }, enabled = database != null) {
-                    Text("Import one file…")
+                Text("Import notes", style = MaterialTheme.typography.titleMedium)
+                Text("Supports compatible encrypted backup files, local JSON records, UTF-8 text files, and folders of Markdown or TXT files. Unsupported versions, damaged files, locked entries and unrepresentable metadata are disclosed; source files are never changed.")
+                Button(
+            modifier = Modifier.vibeButtonTarget(),onClick = { importOpenLauncher.launch(arrayOf("*/*")) }, enabled = database != null,
+            contentPadding = VibeFilledButtonContentPadding,
+        ) {
+                    VibeButtonLabel("Import one file…")
                 }
-                OutlinedButton(onClick = {
+                OutlinedButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = {
                     // A separate open-tree contract is registered below for import.
                     importFolderPicker.launch(null)
-                }, enabled = database != null) { Text("Import Markdown / TXT folder…") }
+                }, enabled = database != null,
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel("Import Markdown / TXT folder…") }
             }
         }
 
@@ -576,10 +599,19 @@ fun BackupToolsScreen(
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(note.title.ifBlank { "Untitled note" }, style = MaterialTheme.typography.titleSmall)
                         Text(if (note.type == NoteType.CHECKLIST) "Checklist" else "Text note")
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TextButton(onClick = { beginNoteExport(note, "txt") }) { Text(".txt") }
-                            TextButton(onClick = { beginNoteExport(note, "md") }) { Text(".md") }
-                            TextButton(onClick = { beginNoteExport(note, "pdf") }) { Text(if (isPremium) ".pdf" else ".pdf · Premium") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { beginNoteExport(note, "txt") },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel(".txt") }
+                            TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { beginNoteExport(note, "md") },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel(".md") }
+                            TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { beginNoteExport(note, "pdf") },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel(if (isPremium) ".pdf" else ".pdf · Premium") }
                         }
                     }
                 }
@@ -606,7 +638,7 @@ fun BackupToolsScreen(
                     when (action) {
                         BackupPasswordAction.EXPORT_FILE, BackupPasswordAction.EXPORT_SCHEDULED -> "Set backup password"
                         BackupPasswordAction.RESTORE_ARCHIVE -> "Enter backup password"
-                        BackupPasswordAction.IMPORT_COLORNOTE -> "ColorNote master password"
+                        BackupPasswordAction.IMPORT_COLORNOTE -> "Import password"
                     }
                 )
             },
@@ -617,7 +649,7 @@ fun BackupToolsScreen(
                             BackupPasswordAction.EXPORT_FILE, BackupPasswordAction.EXPORT_SCHEDULED ->
                                 "Use at least 8 characters. VibeSync will not store this password; keep it somewhere safe."
                             BackupPasswordAction.RESTORE_ARCHIVE -> "The archive is not changed unless its authentication tag validates and all records pass schema checks."
-                            BackupPasswordAction.IMPORT_COLORNOTE -> "Used only to decrypt this local ColorNote backup. Leave blank when no master password was configured (ColorNote's default is used). It is not stored."
+                            BackupPasswordAction.IMPORT_COLORNOTE -> "Used only to decrypt this local backup. Leave blank when no master password was configured. It is not stored."
                         }
                     )
                     OutlinedTextField(
@@ -630,7 +662,8 @@ fun BackupToolsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = {
                     val chars = passwordValue.toCharArray()
                     passwordValue = ""
                     passwordAction = null
@@ -661,24 +694,29 @@ fun BackupToolsScreen(
                                     }
                                 } catch (failure: Exception) {
                                     chars.fill('\u0000')
-                                    status = "ColorNote import rejected: ${failure.message ?: "wrong password or unsupported file"}"
+                                    status = "Import rejected: ${failure.message ?: "wrong password or unsupported file"}"
                                     importBytes?.fill(0)
                                     importBytes = null
                                 }
                             }
                         }
                     }
-                }, enabled = passwordValue.isNotEmpty() || action == BackupPasswordAction.IMPORT_COLORNOTE) { Text("Continue") }
+                }, enabled = passwordValue.isNotEmpty() || action == BackupPasswordAction.IMPORT_COLORNOTE,
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Continue") }
             },
             dismissButton = {
-                TextButton(onClick = {
+                TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = {
                     passwordAction = null
                     passwordValue = ""
                     selectedArchiveBytes?.fill(0)
                     selectedArchiveBytes = null
                     importBytes?.fill(0)
                     importBytes = null
-                }) { Text("Cancel") }
+                },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Cancel") }
             }
         )
     }
@@ -711,12 +749,18 @@ fun BackupToolsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = {
                     if (restoreMode == BackupRestoreMode.REPLACE) confirmReplace = true
                     else applyRestore(BackupRestoreMode.MERGE)
-                }) { Text(if (restoreMode == BackupRestoreMode.REPLACE) "Continue…" else "Merge restore") }
+                },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel(if (restoreMode == BackupRestoreMode.REPLACE) "Continue…" else "Merge restore") }
             },
-            dismissButton = { TextButton(onClick = { decodedBackup = null; selectedArchiveBytes?.fill(0); selectedArchiveBytes = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { decodedBackup = null; selectedArchiveBytes?.fill(0); selectedArchiveBytes = null },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Cancel") } }
         )
     }
 
@@ -726,11 +770,17 @@ fun BackupToolsScreen(
             title = { Text("Replace all local notes?") },
             text = { Text("This permanently removes the current notes, checklist items, reminders, tags, and revisions before applying the validated archive. Export a backup first if you need to keep them.") },
             confirmButton = {
-                TextButton(onClick = { confirmReplace = false; applyRestore(BackupRestoreMode.REPLACE) }) {
-                    Text("Replace library")
+                TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { confirmReplace = false; applyRestore(BackupRestoreMode.REPLACE) },
+            contentPadding = VibeTextButtonContentPadding,
+        ) {
+                    VibeButtonLabel("Replace library")
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmReplace = false }) { Text("Keep current library") } }
+            dismissButton = { TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { confirmReplace = false },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Keep current library") } }
         )
     }
 
@@ -748,9 +798,15 @@ fun BackupToolsScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { commitImport(preview) }, enabled = preview.notes.isNotEmpty()) { Text("Import notes") }
+                TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { commitImport(preview) }, enabled = preview.notes.isNotEmpty(),
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Import notes") }
             },
-            dismissButton = { TextButton(onClick = { importPreview = null; importBytes?.fill(0); importBytes = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = { importPreview = null; importBytes?.fill(0); importBytes = null },
+            contentPadding = VibeTextButtonContentPadding,
+        ) { VibeButtonLabel("Cancel") } }
         )
     }
 }
