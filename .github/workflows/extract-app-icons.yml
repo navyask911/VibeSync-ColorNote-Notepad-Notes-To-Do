@@ -19,6 +19,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: fix/restore-branding-icons
+          fetch-depth: 0
           persist-credentials: true
 
       - name: Download AppIcons.zip from the verified main upload
