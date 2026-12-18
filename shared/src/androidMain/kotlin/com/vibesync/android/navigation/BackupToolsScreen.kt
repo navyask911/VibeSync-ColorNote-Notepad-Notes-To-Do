@@ -27,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -104,6 +105,8 @@ fun BackupToolsScreen(
     isPremium: Boolean = false,
     entitlementResolved: Boolean = false,
     onPremiumUpgrade: () -> Unit = {},
+    startColorNoteImport: Boolean = false,
+    onWelcomeImportStarted: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -246,6 +249,14 @@ fun BackupToolsScreen(
                     status = "Import could not be opened: ${failure.message ?: "unsupported file"}"
                 }
             }
+        }
+    }
+
+    LaunchedEffect(startColorNoteImport, database) {
+        if (startColorNoteImport && database != null) {
+            // The welcome CTA enters this same local-only picker used by the Backup & Vault screen.
+            importOpenLauncher.launch(arrayOf("*/*"))
+            onWelcomeImportStarted()
         }
     }
 
