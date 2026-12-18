@@ -4,19 +4,19 @@ This document records the Android UI alignment on `ui/minimal-redesign`. The thr
 
 ## Home feed
 
-- The Home app bar presents the hamburger, **VibeSync Notes** title, direct Search action, View and color action, and overflow action. App-bar icon controls use 48dp touch targets with centered 24sp glyphs.
+- The Home app bar presents the hamburger, **VibeSync Notes** title, outlined Search action, Grid / List and color options action, and three-dot overflow action. Icons use a consistent thin-stroke 24dp Canvas treatment in 48dp touch targets; no external icon pack is added.
 - Search is collapsed initially. Its direct app-bar action reveals a slim single-line field above the sort row. Search continues to use the existing repository FTS5 query and highlighted snippets; no new search index or persistence is introduced.
 - The single-line sort selector begins at **Sort by modified time** and retains Color, Modified Date, Created Date, Alphabetical, and Next Reminder Time.
 - The default feed presentation is Detailed List, so live text previews and checklist items are visible immediately. The View and color dialog retains List, Details, Grid, and Large grid; the existing compact 320dp layout remains two columns when a grid mode is selected.
-- Sticky-note cards keep their live repository color, title, checklist/text preview, and formatted modified date. Checklist card rows are read from the existing checklist repository method; checked rows use a checkmark and strikethrough. Search results continue to show highlighted snippets instead of replacing them with sample checklist content.
+- Sticky-note cards use a softly muted version of the saved amber, sage, sky, lavender, and paper-like palette, rounded corners, generous padding, a clear title/body hierarchy, and a subdued right-aligned modified date. Cards retain their live repository title, checklist/text preview and completion state. Checked rows use a checkmark and strikethrough; search results continue to show highlighted FTS5 snippets.
 - Pinned grouping, tag filtering, color filtering, locked-note masking, restore/archive controls, and multi-select remain available.
-- One rounded-square FAB opens the existing Text note, Checklist, and Voice note picker. New notes remain live repository records; the UI does not seed any reference-mockup sample titles or placeholder text.
+- One bottom-right rounded-square FAB uses a deep slate-blue surface and crisp white plus icon. It opens the existing Text note, Checklist, and Voice note picker and stays above the 50dp bottom banner slot. New notes remain live repository records; no sample titles or placeholder notes are seeded.
 
 ## Navigation drawer
 
-- The left overlay drawer contains the **VibeSync Notes** header and **Notes & To-Do** subtitle.
-- Navigation remains in the order Notes, Calendar, Archive, Trash Bin, divider, Backup, Settings. Android drawer entries use compact leading glyphs and the selected destination retains Material 3's rounded selected treatment.
-- Destination state, deep-link parsing, route history, and system Back behavior remain in the existing navigation state holder. Secondary destinations use the shared top-bar Back control.
+- The left overlay drawer contains a bold **VibeSync Notes** header, muted **Notes & To-Do** subtitle, and a right-aligned 48dp close button.
+- Navigation order is **Notes Feed**, **Calendar View**, **Archive**, **Trash Bin**, **Backup & Vault**, **Settings**. The active destination uses a full-width rounded deep slate-blue pill with white icon and label; inactive items use charcoal text/icons on a clean light surface.
+- Route selection, deep-link parsing, saved destination state, route history, and system Back handling remain in the existing navigation state holder. Secondary destinations use the shared top-bar Back control.
 
 ## Checklist editor
 
@@ -28,7 +28,7 @@ This document records the Android UI alignment on `ui/minimal-redesign`. The thr
 
 ## Typography and controls
 
-- All three baseline VibeSyncro themes (Privacy Clarity, Cyber Secure, Safety Warmth) use the same SansSerif Material 3 type scale; only their color schemes differ. The Premium appearance controls remain separate, user-selected overrides.
+- All three baseline VibeSyncro themes (Privacy Clarity, Cyber Secure, Safety Warmth) use the same refined system SansSerif (Android Roboto) Material 3 type scale, stronger title weights, and subtle negative heading / positive body letter-spacing; only their color schemes differ. No font is downloaded or bundled and no third-party font service is used. Premium appearance controls remain separate, user-selected overrides.
 - The shared type slots use: displayLarge 36/44 Normal; displayMedium 32/40 Normal; displaySmall 28/36 Medium; headlineLarge 28/36 Medium; headlineMedium 24/32 Medium; headlineSmall 20/26 Medium; titleLarge 20/26 Medium; titleMedium 16/22 SemiBold; titleSmall 14/20 Medium; bodyLarge 15/22 Normal; bodyMedium 14/20 Normal; bodySmall 12/16 Normal; labelLarge 14/20 Medium; labelMedium 12/16 Normal; labelSmall 12/16 Normal (font size / line height in sp).
 - Filled and outlined controls use 24dp horizontal content padding; text buttons use 12dp. Buttons have at least 48dp height and icon buttons use 48dp square targets. Adjacent button groups use explicit spacing where they share a row.
 
@@ -46,4 +46,4 @@ The branch retains its 88-test Android instrumentation source baseline across 12
 
 - No example note title, checklist content, or placeholder prose from the reference is inserted into the database or rendered as sample content. Cards display the user's actual local notes.
 - The sort control and available feed filters remain directly below the top app bar because those are existing functional controls.
-- Android uses text glyphs styled as compact icons rather than introducing a new icon-pack dependency or third-party assets.
+- Android draws its own thin-stroke 24dp line icons on Compose Canvas for the drawer, top bar, editor actions and FAB; this avoids a heavy icon library and external assets.
