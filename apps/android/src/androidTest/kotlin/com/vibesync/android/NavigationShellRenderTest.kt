@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -307,8 +308,9 @@ class NavigationShellRenderTest {
             assertEquals(FontWeight.Medium, VibeSyncTypography.labelLarge.fontWeight)
             val widthDpState = mutableIntStateOf(320)
             composeRule.setContent {
-                    val viewportWidthDp = widthDpState.intValue
+                    val viewportWidth = widthDpState.intValue.dp
                     Layout(
+                        modifier = Modifier.requiredSize(viewportWidth, 720.dp),
                         content = {
                             VibeSyncNavigationShell(
                                 repository = repository,
@@ -322,9 +324,9 @@ class NavigationShellRenderTest {
                                 }
                             )
                         }
-                    ) { measurables, _ ->
-                        val width = viewportWidthDp.dp.roundToPx()
-                        val height = 720.dp.roundToPx()
+                    ) { measurables, constraints ->
+                        val width = constraints.maxWidth
+                        val height = constraints.maxHeight
                         val fixed = Constraints.fixed(width, height)
                         val placeables = measurables.map { it.measure(fixed) }
                         layout(width, height) { placeables.forEach { it.place(0, 0) } }
