@@ -443,7 +443,7 @@ class GooglePlayBillingGateway(context: Context) : BillingGateway {
     override suspend fun queryOwnedSubscriptions(): PurchasesQuery = withContext(Dispatchers.Main.immediate) {
         try {
             ensureConnected()
-            suspendCancellableCoroutine { continuation ->
+            suspendCancellableCoroutine<PurchasesQuery> { continuation ->
                 val params = QueryPurchasesParams.newBuilder()
                     .setProductType(BillingClient.ProductType.SUBS)
                     .build()
