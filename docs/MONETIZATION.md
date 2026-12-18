@@ -136,3 +136,9 @@ The app adds no separate Firebase Analytics, product-analytics, telemetry or cra
 #### Renewal-cache clarification
 
 Google Play Billing's `Purchase.purchaseTime` for subscriptions is the original signup time and does not advance on recurring renewals. The Android client therefore anchors the encrypted 365-day offline-continuity window to the most recent successful `queryPurchasesAsync` result that returns the active subscription, rather than to the immutable signup timestamp. This prevents a legitimate renewed subscriber from losing Premium solely because the first signup was more than a year ago. With no publisher backend, the client cannot learn a refund, revocation or cancellation that occurs after the last successful ownership query while the device is offline; the local continuity window can outlive such a later event until Play can be queried again.
+
+
+
+#### Premium-first startup and the legacy Ads provider
+
+The Android manifest explicitly removes the legacy Google Mobile Ads `MobileAdsInitProvider` contributed by the Ads library. The app therefore controls the only initialization point: after the protected entitlement state is resolved as Free and UMP confirms ad requests may proceed. Premium-first process startup does not instantiate the SDK's startup provider, UMP consent controller, Mobile Ads initializer or an ad view. An instrumentation assertion checks that the merged package manifest contains no `MobileAdsInitProvider`.
