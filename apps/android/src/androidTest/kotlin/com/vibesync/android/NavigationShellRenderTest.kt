@@ -288,6 +288,11 @@ class NavigationShellRenderTest {
     }
 
 
+    private fun shellBoundsDensityHint(widthDp: Int, rule: androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>): String {
+        val bounds = rule.onNodeWithTag("navigation-shell").fetchSemanticsNode().boundsInRoot
+        return (bounds.width / widthDp).toString()
+    }
+
     @Test
     fun compactAndNormalPhoneWidthsKeepDrawerFeedColorAndEditorControlsInsideViewport() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -337,8 +342,22 @@ class NavigationShellRenderTest {
             listOf(320, 400).forEach { widthDp ->
                 composeRule.runOnIdle { widthDpState.intValue = widthDp }
                 composeRule.waitForIdle()
-                composeRule.waitUntil(10_000) {
-                    composeRule.onAllNodesWithTag("feed-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
+                val noteRendered = runCatching {
+                    composeRule.waitUntil(10_000) {
+                        composeRule.onAllNodesWithTag("feed-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
+                    }
+                }.isSuccess
+                if (!noteRendered) {
+                    val shellCount = composeRule.onAllNodesWithTag("navigation-shell").fetchSemanticsNodes().size
+                    val feedCount = composeRule.onAllNodesWithTag("feed-scaffold").fetchSemanticsNodes().size
+                    val emptyCount = composeRule.onAllNodesWithTag("feed-empty").fetchSemanticsNodes().size
+                    val bannerCount = composeRule.onAllNodesWithTag("feed-ad-compact-slot").fetchSemanticsNodes().size
+                    throw AssertionError(
+                        "Feed note did not render at ${widthDp}dp. " +
+                            "navigationShell=${shellCount}, feedScaffold=${feedCount}, " +
+                            "emptyState=${emptyCount}, bannerSlot=${bannerCount}, " +
+                            "logicalDensity=${shellBoundsDensityHint(widthDp, composeRule)}"
+                    )
                 }
                 val shellBounds = composeRule.onNodeWithTag("navigation-shell").fetchSemanticsNode().boundsInRoot
                 val bannerSlot = composeRule.onNodeWithTag("feed-ad-compact-slot").fetchSemanticsNode().boundsInRoot
