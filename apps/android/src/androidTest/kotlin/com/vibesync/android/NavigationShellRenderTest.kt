@@ -189,6 +189,11 @@ class NavigationShellRenderTest {
                 "No Home Feed banner may be present while the editor IME is active.",
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().isEmpty()
             )
+            composeRule.onNodeWithText("‹  Back").performClick()
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                composeRule.onAllNodesWithTag("test-free-home-feed-banner")
+                    .fetchSemanticsNodes().size == 1
+            }
             composeRule.onNodeWithTag("nav-tab-calendar").performClick()
             assertEquals(
                 0,
