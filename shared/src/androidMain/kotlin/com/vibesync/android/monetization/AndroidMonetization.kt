@@ -36,6 +36,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -576,6 +578,7 @@ class AdsStartupGate(
 
 class GoogleAdsController(private val context: Context) {
     private var initialized = false
+    private val initializationMutex = Mutex()
     private val consentInformation: ConsentInformation by lazy {
         UserMessagingPlatform.getConsentInformation(context.applicationContext)
     }
@@ -620,11 +623,16 @@ class GoogleAdsController(private val context: Context) {
         }
 
     private suspend fun initializeAds() {
-        if (initialized) return
-        suspendCancellableCoroutine<Unit> { continuation ->
-            MobileAds.initialize(context.applicationContext) {
-                initialized = true
-                if (continuation.isActive) continuation.resume(Unit)
+        initializationMutex.withLock {
+            if (initialized) return
+            // Google recommends initializing the legacy Mobile Ads SDK off the UI thread.
+            withContext(Dispatchers.IO) {
+                suspendCancellableCoroutine<Unit> { continuation ->
+                    MobileAds.initialize(context.applicationContext) {
+                        initialized = true
+                        if (continuation.isActive) continuation.resume(Unit)
+                    }
+                }
             }
         }
     }
