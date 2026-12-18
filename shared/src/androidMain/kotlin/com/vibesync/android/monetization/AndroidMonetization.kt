@@ -9,15 +9,21 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.viewinterop.AndroidView
-import com.google.ads.mediation.admob.AdMobAdapter
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
-import com.google.android.gms.ads.MobileAds
+import com.google.android.libraries.ads.mobile.sdk.MobileAds
+import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
+import com.google.android.libraries.ads.mobile.sdk.banner.AdView
+import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
+import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
+import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import com.google.android.libraries.ads.mobile.sdk.common.RequestConfiguration
+import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
@@ -70,8 +76,9 @@ private const val ENTITLEMENT_CACHE_KEY = "encrypted_entitlement_v1"
 private const val ENTITLEMENT_CACHE_AAD = "VibeSync-Premium-Entitlement-v1"
 private const val MILLIS_PER_HOUR = 60L * 60L * 1000L
 private const val MILLIS_PER_DAY = 24L * MILLIS_PER_HOUR
-private const val ANNUAL_PERIOD_MILLIS = 365L * MILLIS_PER_DAY
+private const val OFFLINE_PREMIUM_GRACE_MILLIS = 7L * MILLIS_PER_DAY
 private const val FREE_CACHE_VALIDITY_MILLIS = 6L * MILLIS_PER_HOUR
+private const val ADS_APPLICATION_ID_META = "com.google.android.gms.ads.APPLICATION_ID"
 private const val ADS_BANNER_META = "com.vibesync.android.ADMOB_BANNER_ID"
 private const val PLAY_PUBLIC_KEY_META = "com.vibesync.android.PLAY_BILLING_PUBLIC_KEY"
 
@@ -324,7 +331,7 @@ class SubscriptionRepository(
                     // advance on renewal. queryPurchasesAsync returns only currently owned active
                     // subscriptions, so anchor the offline continuity window to this successful
                     // ownership check instead of the stale signup timestamp.
-                    val expiry = now + ANNUAL_PERIOD_MILLIS
+                    val expiry = now + OFFLINE_PREMIUM_GRACE_MILLIS
                     if (expiry > now) {
                         val snapshot = EntitlementSnapshot(
                             tier = EntitlementTier.PREMIUM,
@@ -643,10 +650,19 @@ class GoogleAdsController(private val context: Context) {
     private suspend fun initializeAds() {
         initializationMutex.withLock {
             if (initialized) return
-            // Google recommends initializing the legacy Mobile Ads SDK off the UI thread.
+            // UMP has already completed. Initialize GMA Next-Gen only after the Premium gate.
+            val appId = appMetadataString(context, ADS_APPLICATION_ID_META)
+            check(appId.isNotBlank()) { "A Google Mobile Ads application ID is required for Free-tier advertising." }
             withContext(Dispatchers.IO) {
                 suspendCancellableCoroutine<Unit> { continuation ->
-                    MobileAds.initialize(context.applicationContext) {
+                    val config = InitializationConfig.Builder(appId)
+                        .setRequestConfiguration(
+                            RequestConfiguration.Builder()
+                                .setCoarseLocationCollectionEnabled(false)
+                                .build()
+                        )
+                        .build()
+                    MobileAds.initialize(context.applicationContext, config) {
                         initialized = true
                         if (continuation.isActive) continuation.resume(Unit)
                     }
@@ -696,31 +712,32 @@ private fun appMetadataString(context: Context, key: String): String {
 }
 
 fun nonPersonalizedAdRequestExtras(): Bundle =
-    Bundle().apply { putString("npa", "1") }
+    Bundle().apply { putInt("npa", 1) }
 
 @Composable
 fun AdMobFeedBanner(modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val isPreviewMode = LocalInspectionMode.current
     val bannerUnitId = remember(context) { appMetadataString(context, ADS_BANNER_META) }
     if (bannerUnitId.isBlank()) return
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val widthDp = maxWidth.value.toInt().coerceAtLeast(1)
-        val adView = remember(context, bannerUnitId, widthDp) {
-            AdView(context).apply {
-                adUnitId = bannerUnitId
-                setAdSize(AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp))
+        val adView = remember(context, bannerUnitId, widthDp) { AdView(context) }
+        AndroidView(factory = { adView }, modifier = Modifier.fillMaxWidth())
+        LaunchedEffect(adView, bannerUnitId, widthDp, isPreviewMode) {
+            if (!isPreviewMode) {
+                val adSize = AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp)
+                val request = BannerAdRequest.Builder(bannerUnitId, adSize)
+                    .setGoogleExtrasBundle(nonPersonalizedAdRequestExtras())
+                    .build()
+                adView.loadAd(request, object : AdLoadCallback<BannerAd> {
+                    override fun onAdLoaded(ad: BannerAd) = Unit
+                    override fun onAdFailedToLoad(adError: LoadAdError) = Unit
+                })
             }
         }
         DisposableEffect(adView) {
-            val request = AdRequest.Builder()
-                .addNetworkExtrasBundle(
-                    AdMobAdapter::class.java,
-                    nonPersonalizedAdRequestExtras()
-                )
-                .build()
-            adView.loadAd(request)
             onDispose { adView.destroy() }
         }
-        AndroidView(factory = { adView }, modifier = Modifier.fillMaxWidth())
     }
 }
