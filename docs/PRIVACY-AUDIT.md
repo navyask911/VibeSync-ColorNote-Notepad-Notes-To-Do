@@ -78,7 +78,7 @@ GMA Next-Gen's currently published Play disclosure page describes automatic coll
 - diagnostic information including crash logs, launch time, hang rate and energy usage;
 - device/account identifiers including Android advertising ID and App Set ID, and other account-related identifiers if applicable.
 
-The published page states that it describes GMA Next-Gen version 25.6.0. VibeSync currently pins GMA Next-Gen 1.7.0. Use the provider disclosure as a warning and conservative planning reference, but verify the exact pinned/release SDK disclosure before submitting the Data Safety form. See [Play Data Safety preparation](PLAY-DATA-SAFETY.md).
+The published page states that it describes GMA Next-Gen version 25.6.0. VibeSync currently pins GMA Next-Gen 1.7.0. VibeSync now calls `InitializationConfig.Builder.disableSdkCrashReporting()` before GMA initialization; that opts out of GMA registering its default uncaught-exception handler and is asserted by an instrumentation test. This control does **not** prove that every GMA diagnostic, app-interaction or measurement signal is disabled. Use the provider disclosure as a conservative planning reference and verify the exact pinned/release SDK disclosure before submitting the Data Safety form. See [Play Data Safety preparation](PLAY-DATA-SAFETY.md).
 
 The manifest has no coarse/fine location permission and GMA's optional coarse-location collection is disabled. IP-derived approximate location remains part of the provider's published disclosure and cannot be negated by disabling the Android location API.
 
