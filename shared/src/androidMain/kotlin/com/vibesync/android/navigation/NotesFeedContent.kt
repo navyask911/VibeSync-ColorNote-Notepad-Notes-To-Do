@@ -299,6 +299,22 @@ fun NotesFeedContent(
                             .padding(horizontal = 6.dp, vertical = 2.dp).testTag("multiselect-bottom-actions"),
                         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Box {
+                            Box(
+                                Modifier.requiredSize(width = 64.dp, height = 48.dp)
+                                    .clickable { moreActionsExpanded = true }
+                                    .testTag("bulk-more")
+                                    .padding(horizontal = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) { VibeButtonLabel("More") }
+                            DropdownMenu(moreActionsExpanded, onDismissRequest = { moreActionsExpanded = false }) {
+                                DropdownMenuItem(text = { Text("Check") }, onClick = { moreActionsExpanded = false; checkSelected() }, modifier = Modifier.testTag("bulk-check"))
+                                DropdownMenuItem(text = { Text("Duplicate") }, onClick = { moreActionsExpanded = false; duplicateSelected() }, modifier = Modifier.testTag("bulk-duplicate"))
+                                DropdownMenuItem(text = { Text("Pin to the top") }, onClick = { moreActionsExpanded = false; runBulk { repo, ids -> repo.bulkPin(ids) } }, modifier = Modifier.testTag("bulk-pin"))
+                                DropdownMenuItem(text = { Text("Send") }, onClick = { moreActionsExpanded = false; sendSelected() }, modifier = Modifier.testTag("bulk-send"))
+                                DropdownMenuItem(text = { Text("Lock") }, onClick = { moreActionsExpanded = false; lockSelected() }, modifier = Modifier.testTag("bulk-lock"))
+                            }
+                        }
                         TextButton(onClick = { runBulk { repo, ids -> repo.bulkArchive(ids) } }, modifier = (Modifier.testTag("bulk-archive")).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
         ) { VibeButtonLabel("Archive") }
@@ -318,18 +334,7 @@ fun NotesFeedContent(
                         }, modifier = (Modifier.testTag("bulk-reminder")).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
         ) { VibeButtonLabel("Reminder") }
-                        Box {
-                            TextButton(onClick = { moreActionsExpanded = true }, modifier = Modifier.requiredHeight(48.dp).testTag("bulk-more"),
-            contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("More") }
-                            DropdownMenu(moreActionsExpanded, onDismissRequest = { moreActionsExpanded = false }) {
-                                DropdownMenuItem(text = { Text("Check") }, onClick = { moreActionsExpanded = false; checkSelected() }, modifier = Modifier.testTag("bulk-check"))
-                                DropdownMenuItem(text = { Text("Duplicate") }, onClick = { moreActionsExpanded = false; duplicateSelected() }, modifier = Modifier.testTag("bulk-duplicate"))
-                                DropdownMenuItem(text = { Text("Pin to the top") }, onClick = { moreActionsExpanded = false; runBulk { repo, ids -> repo.bulkPin(ids) } }, modifier = Modifier.testTag("bulk-pin"))
-                                DropdownMenuItem(text = { Text("Send") }, onClick = { moreActionsExpanded = false; sendSelected() }, modifier = Modifier.testTag("bulk-send"))
-                                DropdownMenuItem(text = { Text("Lock") }, onClick = { moreActionsExpanded = false; lockSelected() }, modifier = Modifier.testTag("bulk-lock"))
-                            }
-                        }
+
                     }
                 } else if (adsReady && status == NoteStatus.ACTIVE && searchText.isBlank()) {
                     Box(Modifier.fillMaxWidth().height(50.dp).testTag("feed-ad-compact-slot"), contentAlignment = Alignment.Center) {

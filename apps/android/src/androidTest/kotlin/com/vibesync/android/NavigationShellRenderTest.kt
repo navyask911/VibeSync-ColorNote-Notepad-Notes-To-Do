@@ -262,7 +262,7 @@ class NavigationShellRenderTest {
                     .fetchSemanticsNodes().size == 1
             }
             composeRule.onNodeWithTag("open-navigation-drawer").performClick()
-            composeRule.onNodeWithTag("drawer-destination-trash-bin").performClick()
+            composeRule.onNodeWithTag("drawer-destination-trash").performClick()
             assertEquals(
                 0,
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().size

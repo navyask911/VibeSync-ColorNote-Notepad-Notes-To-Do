@@ -128,6 +128,10 @@ class Step3WorkflowTest {
             }
             composeRule.onNodeWithTag("quick-voice-note").performClick()
             composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("editor-overflow").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("editor-overflow").performClick()
+            composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("editor-voice-input").fetchSemanticsNodes().isNotEmpty()
             }
             assertTrue(
