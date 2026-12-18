@@ -372,8 +372,19 @@ class NavigationShellRenderTest {
                 val density = shellBounds.width / widthDp
                 fun assertTouchTarget(tag: String, widthRequired: Boolean = false) {
                     val bounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
-                    assertTrue("$tag must be at least 48dp high at ${widthDp}dp.", bounds.height / density >= 48f)
-                    if (widthRequired) assertTrue("$tag must be at least 48dp wide at ${widthDp}dp.", bounds.width / density >= 48f)
+                    // Semantics bounds are integer physical pixels while Compose min sizes are dp.
+                    // Allow only nearest-pixel rounding (at most half a pixel), not a smaller dp target.
+                    val requiredPixels = 48f * density
+                    assertTrue(
+                        "$tag must be at least 48dp high at ${widthDp}dp; " +
+                            "measured=${bounds.height}px, required=${requiredPixels}px.",
+                        bounds.height + 0.5f >= requiredPixels
+                    )
+                    if (widthRequired) assertTrue(
+                        "$tag must be at least 48dp wide at ${widthDp}dp; " +
+                            "measured=${bounds.width}px, required=${requiredPixels}px.",
+                        bounds.width + 0.5f >= requiredPixels
+                    )
                 }
                 assertTouchTarget("sort-menu")
                 assertTouchTarget("toggle-feed-search", widthRequired = true)
