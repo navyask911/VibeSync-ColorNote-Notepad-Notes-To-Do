@@ -2,16 +2,15 @@
 
 **Useful by design. Private by principle.**
 
-VibeSync is a planned local-first notes and checklist workspace for Android and iOS. Desktop is a future option. Its product promise is simple: keep personal notes on the device, make everyday organization useful, and keep advertising separate from the act of writing.
+VibeSync is a local-first notes and checklist workspace with an Android implementation. iOS source remains present but is deferred and unverified in this Android-only pass; Desktop is a future option. Notes stay on the device, while Free advertising and store-purchase SDK behavior is disclosed separately.
 
 **Publisher:** VibeSyncro Technologies Pvt Ltd · [vibesyncro.com](https://vibesyncro.com)
 
 [![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS-4169e1)](#platforms)
-[![Architecture](https://img.shields.io/badge/architecture-100%25%20Local--First-228b22)](#zero-cloud-zero-telemetry)
-[![Telemetry](https://img.shields.io/badge/app%20telemetry-zero-228b22)](#zero-cloud-zero-telemetry)
+[![Architecture](https://img.shields.io/badge/architecture-Local--First-228b22)](#local-notes-no-cloud-sync)
 [![License](https://img.shields.io/badge/license-proprietary-lightgrey)](LICENSE)
 
-> **Status: Phase 3 Step 1 is merged; Phase 3 Step 2 — Android home-screen widgets — is in implementation on `phase3/step2-widgets`.** The Quick Sticky, pinned-note, and scrollable-checklist widgets use the existing SQLCipher database through `NotesRepository`. Android CI is the only gate; iOS source remains preserved but unverified/manual-only, and Desktop is deferred.
+> **Status: Phase 1–4 Android steps are merged. Phase 5 — Android privacy audit, OEM/RTL QA hardening and store release preparation — is in review on `phase5/audit-release`.** Android CI is the only automatic gate for this pass. iOS remains manual/skipped and unverified; Desktop is deferred.
 
 ## Product at a glance
 
@@ -70,18 +69,18 @@ VibeSync is a planned local-first notes and checklist workspace for Android and 
 
 See [Architecture](docs/ARCHITECTURE.md) and [ADR 0001](docs/adr/0001-multiplatform-framework.md) for the selected stack, module boundaries, database capability assessment, and remaining blockers.
 
-## Zero-Cloud, Zero-Telemetry
+## Local Notes, No Cloud Sync
 
 VibeSync is designed as a local-first product:
 
-- Notes, checklist items, tags, reminders, revisions, and the app's working database stay on the user's device.
-- There is no account requirement and no cloud note-storage service in the product design.
-- The app does not include product analytics, usage telemetry, or note-content tracking.
-- Backups and exports are initiated and controlled by the user.
-- The Free tier is the exception to the no-network principle: AdMob may make advertising requests. Those requests are disclosed in [Privacy](PRIVACY.md). Ad requests must never contain note or checklist content.
-- Premium must not initialize the advertising SDK or make ad-network requests.
+- Notes, checklist items, tags, reminders, revisions, and the working database stay on the user's device.
+- There is no account requirement and no publisher-operated cloud note-storage or note-sync service.
+- VibeSync does not add a separate product-analytics or crash-reporting product. The Free-tier GMA SDK itself may collect app-interaction and diagnostic signals described in Google's SDK disclosure; see [Privacy](PRIVACY.md) and [PLAY-DATA-SAFETY.md](docs/PLAY-DATA-SAFETY.md).
+- Backups and exports are initiated and controlled by the user. A file the user explicitly shares to another app is then subject to the recipient app's handling.
+- Free invokes UMP/GMA only after the entitlement and consent gates. Ad request builders must never receive note or checklist content.
+- Premium-first startup skips UMP and GMA and creates no ad request. Google Play Billing still refreshes store entitlement/product information.
 
-These are release requirements, not claims of already-verified runtime behavior. Before publication, the implementation must pass dependency, network-traffic, and privacy-disclosure reviews.
+The Phase 5 source review is recorded in [PRIVACY-AUDIT.md](docs/PRIVACY-AUDIT.md). It is not a substitute for a controlled network capture of the final release binary.
 
 ## Repository layout
 
@@ -109,6 +108,11 @@ These are release requirements, not claims of already-verified runtime behavior.
 │   ├── ROADMAP.md
 │   ├── MONETIZATION.md
 │   ├── FAQ.md
+│   ├── PRIVACY-AUDIT.md
+│   ├── PLAY-DATA-SAFETY.md
+│   ├── STORE-LISTING.md
+│   ├── RELEASE-CHECKLIST.md
+│   ├── app-ads.txt.template
 │   └── pages/
 │       ├── index.md
 │       └── app-ads.txt.example
@@ -116,7 +120,7 @@ These are release requirements, not claims of already-verified runtime behavior.
     └── workflows/
 ~~~
 
-The Android and iOS application shells and shared module contain the current local-first product foundations. Android Phase 3 Vault authentication and Phase 4 Step 1 encrypted backup/import are complete; Phase 4 Step 2 Android monetization is developed on its dedicated branch and remains subject to PR review. Desktop is retained as a future option but is not an active build or test target.
+The Android application includes the merged navigation, editor, reminder, widget, Vault, backup/import and Phase 4 monetization work. Phase 5 Android privacy, onboarding and release preparation is under PR review. iOS source remains unverified/manual for this pass; Desktop is deferred.
 
 ## Roadmap
 
@@ -136,6 +140,11 @@ The Android and iOS application shells and shared module contain the current loc
 | [Roadmap](docs/ROADMAP.md) | Phase 1–5 objectives, deliverables, and implementation guidance |
 | [Monetization](docs/MONETIZATION.md) | Subscription entitlement design and ad policy |
 | [FAQ](docs/FAQ.md) | Common user questions |
+| [Privacy audit](docs/PRIVACY-AUDIT.md) | Android request-boundary and SDK findings |
+| [Play Data Safety](docs/PLAY-DATA-SAFETY.md) | Provider-aware disclosure preparation |
+| [Store listing](docs/STORE-LISTING.md) | Play short/full copy and feature highlights |
+| [Release checklist](docs/RELEASE-CHECKLIST.md) | Android CI, physical QA and signed release gates |
+| [app-ads.txt template](docs/app-ads.txt.template) | External publisher ID template; not production-ready |
 | [Landing page draft](docs/pages/index.md) | Static-site-ready content for vibesyncro.com/vibesync |
 | [Privacy policy](PRIVACY.md) | Consumer-facing data handling policy |
 | [Security policy](SECURITY.md) | Supported versions and vulnerability reporting |
