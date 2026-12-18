@@ -25,7 +25,7 @@ The currently published GMA Next-Gen disclosure identifies these automatically c
 |---|---|---|
 | Approximate location | IP address may be used to estimate general location; Android coarse location may also be read if allowed. | No coarse/fine location permission is declared and optional GMA coarse-location collection is disabled; IP-derived approximate location still needs review/disclosure. |
 | App interactions | App launch, taps and video views. | GMA may process app/ad interaction signals. This is provider SDK behavior, not a VibeSync note-content payload. |
-| Diagnostics | SDK/app performance signals such as crash logs, launch time, hang rate and energy usage. | GMA provider disclosure includes diagnostics. Do not claim the package has no SDK diagnostic processing. |
+| Diagnostics | SDK/app performance signals such as crash logs, launch time, hang rate and energy usage. | VibeSync calls `disableSdkCrashReporting()` so GMA does not register its default uncaught-exception handler. This does not establish that other GMA diagnostic/performance processing is absent. Keep the provider's exact-version diagnostics in the Data Safety review until verified against 1.7.0. |
 | Device or other IDs | Android advertising ID, App Set ID and, if applicable, identifiers related to signed-in accounts. | Manifest declares AD_ID. Review current SDK behavior and whether any account identifier is applicable to this app. |
 
 Google describes these data as collected and shared automatically by GMA Next-Gen for advertising, analytics and fraud prevention. Data is encrypted in transit using TLS according to that disclosure.
