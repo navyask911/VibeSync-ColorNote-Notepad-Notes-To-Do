@@ -84,7 +84,7 @@ The manifest has no coarse/fine location permission and GMA's optional coarse-lo
 
 ## No separate analytics / crash-reporting service
 
-No separate app analytics, behavioral-profiling, telemetry or crash-reporting package is intentionally integrated. However, the GMA SDK's own provider disclosure includes interaction and diagnostic signals. Do not state “no third-party SDK collects diagnostics or usage interactions.” Use the accurate distinction: VibeSync does not add a separate product analytics or crash-reporting service; Free-tier GMA still processes data described in Google's current SDK disclosure.
+No separate app analytics, behavioral-profiling, telemetry or crash-reporting package is intentionally integrated. The app opts out of GMA's default uncaught-exception handler with `disableSdkCrashReporting()`, and an Android instrumentation test verifies the resulting SDK configuration. However, the GMA SDK's own provider disclosure still includes interaction and diagnostic signals; the opt-out does not establish that all GMA diagnostics are absent. Do not state “no third-party SDK collects diagnostics or usage interactions.” Use the accurate distinction: VibeSync does not add a separate product analytics or crash-reporting service; Free-tier GMA still processes data described in Google's exact-version SDK disclosure.
 
 ## Limitations and release blockers
 
