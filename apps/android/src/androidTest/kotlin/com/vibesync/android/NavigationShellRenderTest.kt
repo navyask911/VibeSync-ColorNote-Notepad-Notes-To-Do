@@ -71,6 +71,13 @@ class NavigationShellRenderTest {
 
         composeRule.onNodeWithTag("feed-app-title").fetchSemanticsNode()
         composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+        listOf("Notes Feed", "Calendar View", "Archive", "Trash Bin", "Backup & Vault", "Settings")
+            .forEach { composeRule.onNodeWithText(it).fetchSemanticsNode() }
+        val drawerOrder = listOf("notes", "calendar", "archive", "trash", "backup-vault", "settings")
+            .map { composeRule.onNodeWithTag("drawer-destination-$it").fetchSemanticsNode().boundsInRoot.top }
+        assertTrue("Drawer destinations must follow the requested visual order.", drawerOrder.zipWithNext().all { it.first < it.second })
+        composeRule.onNodeWithTag("drawer-close").performClick()
+        composeRule.onNodeWithTag("open-navigation-drawer").performClick()
         composeRule.onNodeWithTag("drawer-destination-settings").performClick()
         VibeTheme.entries.forEach { selected ->
             composeRule.runOnIdle { theme.value = selected }

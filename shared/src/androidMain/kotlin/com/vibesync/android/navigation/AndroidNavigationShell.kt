@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.IconButton
@@ -64,6 +66,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -107,13 +115,28 @@ internal fun Modifier.vibeButtonTarget(): Modifier = heightIn(min = 48.dp)
 internal fun Modifier.vibeIconButtonTarget(): Modifier = size(48.dp)
 
 private fun ShellDestination.androidDrawerGlyph(): String = when (this) {
-    ShellDestination.NOTES_FEED -> "▤"
-    ShellDestination.CALENDAR -> "▦"
-    ShellDestination.ARCHIVE -> "▣"
-    ShellDestination.TRASH_BIN -> "⌫"
-    ShellDestination.BACKUP_VAULT -> "☁"
-    ShellDestination.SETTINGS -> "⚙"
-    ShellDestination.ABOUT_US -> "ⓘ"
+    ShellDestination.NOTES_FEED -> "notes"
+    ShellDestination.CALENDAR -> "calendar"
+    ShellDestination.ARCHIVE -> "archive"
+    ShellDestination.TRASH_BIN -> "trash"
+    ShellDestination.BACKUP_VAULT -> "backup"
+    ShellDestination.SETTINGS -> "settings"
+    ShellDestination.ABOUT_US -> "about"
+}
+
+private fun ShellDestination.androidDrawerLabel(languageTag: String): String {
+    if (!languageTag.substringBefore('-').equals("en", ignoreCase = true)) {
+        return StringCatalog.text(titleKey, languageTag)
+    }
+    return when (this) {
+        ShellDestination.NOTES_FEED -> "Notes Feed"
+        ShellDestination.CALENDAR -> "Calendar View"
+        ShellDestination.ARCHIVE -> "Archive"
+        ShellDestination.TRASH_BIN -> "Trash Bin"
+        ShellDestination.BACKUP_VAULT -> "Backup & Vault"
+        ShellDestination.SETTINGS -> "Settings"
+        ShellDestination.ABOUT_US -> "About Us"
+    }
 }
 
 @Composable
@@ -127,14 +150,154 @@ internal fun VibeButtonLabel(text: String) {
     )
 }
 
+/** Locally drawn outlined icons keep the Android shell crisp without an icon-pack dependency. */
 @Composable
 internal fun VibeIconGlyph(glyph: String) {
-    Text(
-        text = glyph,
-        style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 24.sp),
-        maxLines = 1,
-        softWrap = false
-    )
+    val ink = LocalContentColor.current
+    Canvas(Modifier.size(24.dp)) {
+        val unit = size.minDimension / 24f
+        val strokeWidth = 1.8f * unit
+        val outline = Stroke(strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        fun point(x: Float, y: Float) = Offset(x * unit, y * unit)
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float) {
+            drawLine(ink, point(x1, y1), point(x2, y2), strokeWidth, cap = StrokeCap.Round)
+        }
+        fun rounded(left: Float, top: Float, right: Float, bottom: Float, radius: Float = 2f) {
+            drawRoundRect(
+                color = ink,
+                topLeft = point(left, top),
+                size = androidx.compose.ui.geometry.Size((right - left) * unit, (bottom - top) * unit),
+                cornerRadius = CornerRadius(radius * unit),
+                style = outline
+            )
+        }
+        fun polyline(vararg points: Pair<Float, Float>) {
+            val path = Path()
+            points.forEachIndexed { index, pair ->
+                if (index == 0) path.moveTo(pair.first * unit, pair.second * unit)
+                else path.lineTo(pair.first * unit, pair.second * unit)
+            }
+            drawPath(path, ink, outline)
+        }
+        when (glyph) {
+            "notes", "▤" -> {
+                rounded(4f, 3f, 20f, 21f, 3f)
+                line(8f, 8f, 16f, 8f)
+                line(8f, 12f, 16f, 12f)
+                line(8f, 16f, 14f, 16f)
+            }
+            "calendar" -> {
+                rounded(3f, 5f, 21f, 21f, 3f)
+                line(3f, 10f, 21f, 10f)
+                line(8f, 3f, 8f, 7f)
+                line(16f, 3f, 16f, 7f)
+                line(8f, 14f, 8.5f, 14f)
+                line(12f, 14f, 12.5f, 14f)
+                line(16f, 14f, 16.5f, 14f)
+                line(8f, 18f, 8.5f, 18f)
+                line(12f, 18f, 12.5f, 18f)
+                line(16f, 18f, 16.5f, 18f)
+            }
+            "archive", "▣" -> {
+                rounded(3f, 8f, 21f, 21f, 2f)
+                rounded(3f, 4f, 21f, 9f, 2f)
+                line(9f, 13f, 15f, 13f)
+                line(12f, 11f, 12f, 17f)
+                line(9.5f, 14.5f, 12f, 17f)
+                line(14.5f, 14.5f, 12f, 17f)
+            }
+            "trash", "⌫" -> {
+                rounded(5f, 7f, 19f, 21f, 2f)
+                line(4f, 5f, 20f, 5f)
+                line(9f, 3f, 15f, 3f)
+                line(9f, 10f, 9f, 18f)
+                line(15f, 10f, 15f, 18f)
+            }
+            "backup", "☁" -> {
+                val cloud = Path().apply {
+                    moveTo(5f * unit, 18f * unit)
+                    cubicTo(2f * unit, 18f * unit, 2f * unit, 13f * unit, 6f * unit, 12f * unit)
+                    cubicTo(6f * unit, 7f * unit, 12f * unit, 5f * unit, 15f * unit, 9f * unit)
+                    cubicTo(20f * unit, 8f * unit, 22f * unit, 12f * unit, 20f * unit, 16f * unit)
+                    lineTo(19f * unit, 18f * unit)
+                    close()
+                }
+                drawPath(cloud, ink, outline)
+                line(12f, 11f, 12f, 19f)
+                line(9f, 16f, 12f, 19f)
+                line(15f, 16f, 12f, 19f)
+            }
+            "settings", "⚙" -> {
+                drawCircle(ink, 7.2f * unit, point(12f, 12f), style = outline)
+                drawCircle(ink, 2.2f * unit, point(12f, 12f), style = outline)
+                line(12f, 2f, 12f, 4f)
+                line(12f, 20f, 12f, 22f)
+                line(2f, 12f, 4f, 12f)
+                line(20f, 12f, 22f, 12f)
+                line(5f, 5f, 6.5f, 6.5f)
+                line(17.5f, 17.5f, 19f, 19f)
+                line(5f, 19f, 6.5f, 17.5f)
+                line(17.5f, 6.5f, 19f, 5f)
+            }
+            "about", "ⓘ" -> {
+                drawCircle(ink, 9f * unit, point(12f, 12f), style = outline)
+                drawCircle(ink, 1f * unit, point(12f, 7.5f))
+                line(12f, 11f, 12f, 17f)
+            }
+            "menu", "☰" -> {
+                line(4f, 6f, 20f, 6f)
+                line(4f, 12f, 20f, 12f)
+                line(4f, 18f, 20f, 18f)
+            }
+            "search", "⌕" -> {
+                drawCircle(ink, 6.4f * unit, point(10f, 10f), style = outline)
+                line(14.7f, 14.7f, 20f, 20f)
+            }
+            "grid", "▦" -> {
+                rounded(3f, 3f, 10.5f, 10.5f, 1.5f)
+                rounded(13.5f, 3f, 21f, 10.5f, 1.5f)
+                rounded(3f, 13.5f, 10.5f, 21f, 1.5f)
+                rounded(13.5f, 13.5f, 21f, 21f, 1.5f)
+            }
+            "more", "⋮" -> {
+                drawCircle(ink, 1.5f * unit, point(12f, 5f))
+                drawCircle(ink, 1.5f * unit, point(12f, 12f))
+                drawCircle(ink, 1.5f * unit, point(12f, 19f))
+            }
+            "close", "×" -> {
+                line(5f, 5f, 19f, 19f)
+                line(19f, 5f, 5f, 19f)
+            }
+            "back", "‹" -> polyline(15f to 4f, 7f to 12f, 15f to 20f)
+            "check", "☑", "✓" -> {
+                rounded(3f, 3f, 21f, 21f, 3f)
+                polyline(7f to 12f, 10.5f to 15.5f, 17.5f to 8.5f)
+            }
+            "undo", "↶" -> {
+                val arc = Path().apply {
+                    moveTo(7f * unit, 8f * unit)
+                    cubicTo(9f * unit, 4f * unit, 17f * unit, 5f * unit, 18f * unit, 11f * unit)
+                    cubicTo(19f * unit, 17f * unit, 14f * unit, 20f * unit, 9f * unit, 18f * unit)
+                }
+                drawPath(arc, ink, outline)
+                polyline(4f to 8f, 7f to 5f, 7f to 10f)
+            }
+            "redo", "↷" -> {
+                val arc = Path().apply {
+                    moveTo(17f * unit, 8f * unit)
+                    cubicTo(15f * unit, 4f * unit, 7f * unit, 5f * unit, 6f * unit, 11f * unit)
+                    cubicTo(5f * unit, 17f * unit, 10f * unit, 20f * unit, 15f * unit, 18f * unit)
+                }
+                drawPath(arc, ink, outline)
+                polyline(20f to 8f, 17f to 5f, 17f to 10f)
+            }
+            "+", "plus" -> {
+                line(12f, 4f, 12f, 20f)
+                line(4f, 12f, 20f, 12f)
+            }
+            else -> drawCircle(ink, 8f * unit, point(12f, 12f), style = outline)
+        }
+    }
 }
 
 private fun isRightToLeftAndroidLocale(languageTag: String): Boolean =
@@ -429,15 +592,15 @@ fun VibeSyncNavigationShell(
             headlineLarge = base.headlineLarge.copy(fontSize = base.headlineLarge.fontSize * scale, fontFamily = family),
             headlineMedium = base.headlineMedium.copy(fontSize = base.headlineMedium.fontSize * scale, fontFamily = family),
             headlineSmall = base.headlineSmall.copy(fontSize = base.headlineSmall.fontSize * scale, fontFamily = family),
-            titleLarge = base.titleLarge.copy(fontSize = base.titleLarge.fontSize * scale, fontFamily = family),
-            titleMedium = base.titleMedium.copy(fontSize = base.titleMedium.fontSize * scale, fontFamily = family),
-            titleSmall = base.titleSmall.copy(fontSize = base.titleSmall.fontSize * scale, fontFamily = family),
-            bodyLarge = base.bodyLarge.copy(fontSize = base.bodyLarge.fontSize * scale, fontFamily = family),
-            bodyMedium = base.bodyMedium.copy(fontSize = base.bodyMedium.fontSize * scale, fontFamily = family),
-            bodySmall = base.bodySmall.copy(fontSize = base.bodySmall.fontSize * scale, fontFamily = family),
-            labelLarge = base.labelLarge.copy(fontSize = base.labelLarge.fontSize * scale, fontFamily = family),
-            labelMedium = base.labelMedium.copy(fontSize = base.labelMedium.fontSize * scale, fontFamily = family),
-            labelSmall = base.labelSmall.copy(fontSize = base.labelSmall.fontSize * scale, fontFamily = family)
+            titleLarge = base.titleLarge.copy(fontSize = base.titleLarge.fontSize * scale, fontFamily = family, letterSpacing = (-0.2).sp),
+            titleMedium = base.titleMedium.copy(fontSize = base.titleMedium.fontSize * scale, fontFamily = family, letterSpacing = (-0.1).sp),
+            titleSmall = base.titleSmall.copy(fontSize = base.titleSmall.fontSize * scale, fontFamily = family, letterSpacing = (-0.1).sp),
+            bodyLarge = base.bodyLarge.copy(fontSize = base.bodyLarge.fontSize * scale, fontFamily = family, letterSpacing = 0.08.sp),
+            bodyMedium = base.bodyMedium.copy(fontSize = base.bodyMedium.fontSize * scale, fontFamily = family, letterSpacing = 0.08.sp),
+            bodySmall = base.bodySmall.copy(fontSize = base.bodySmall.fontSize * scale, fontFamily = family, letterSpacing = 0.06.sp),
+            labelLarge = base.labelLarge.copy(fontSize = base.labelLarge.fontSize * scale, fontFamily = family, letterSpacing = 0.12.sp),
+            labelMedium = base.labelMedium.copy(fontSize = base.labelMedium.fontSize * scale, fontFamily = family, letterSpacing = 0.12.sp),
+            labelSmall = base.labelSmall.copy(fontSize = base.labelSmall.fontSize * scale, fontFamily = family, letterSpacing = 0.1.sp)
         )
     }
     CompositionLocalProvider(
@@ -464,33 +627,58 @@ fun VibeSyncNavigationShell(
                     ModalNavigationDrawer(
                         drawerState = drawerState,
                         drawerContent = {
-                            ModalDrawerSheet {
-                                Column(Modifier.fillMaxWidth().padding(vertical = 20.dp)) {
-                                    Text(
-                                        "VibeSync Notes",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp).testTag("drawer-header-title")
-                                    )
-                                    Text(
-                                        "Notes & To-Do",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp).testTag("drawer-header-subtitle")
-                                    )
+                            ModalDrawerSheet(
+                                drawerContainerColor = androidx.compose.ui.graphics.Color(0xFFF9FAFC)
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, bottom = 16.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                "VibeSync Notes",
+                                                style = MaterialTheme.typography.titleLarge.copy(
+                                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                                ),
+                                                color = androidx.compose.ui.graphics.Color(0xFF1E2B38),
+                                                modifier = Modifier.testTag("drawer-header-title")
+                                            )
+                                            Text(
+                                                "Notes & To-Do",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = androidx.compose.ui.graphics.Color(0xFF697887),
+                                                modifier = Modifier.testTag("drawer-header-subtitle")
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { drawerScope.launch { drawerState.close() } },
+                                            modifier = Modifier.testTag("drawer-close").vibeIconButtonTarget()
+                                        ) { VibeIconGlyph("close") }
+                                    }
                                     ShellDestination.entries.filter { it != ShellDestination.ABOUT_US }.forEach { destination ->
                                         if (destination == ShellDestination.BACKUP_VAULT) {
                                             HorizontalDivider(
+                                                color = androidx.compose.ui.graphics.Color(0xFFE3E8EE),
                                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("drawer-backup-divider")
                                             )
                                         }
                                         NavigationDrawerItem(
-                                            label = { VibeButtonLabel(StringCatalog.text(destination.titleKey, selectedLanguage)) },
+                                            label = { VibeButtonLabel(destination.androidDrawerLabel(selectedLanguage)) },
                                             selected = currentDestination == destination,
                                             icon = { VibeIconGlyph(destination.androidDrawerGlyph()) },
                                             onClick = {
                                                 navigation = navigation.selectTab(destination)
                                                 drawerScope.launch { drawerState.close() }
                                             },
+                                            colors = androidx.compose.material3.NavigationDrawerItemDefaults.colors(
+                                                selectedContainerColor = androidx.compose.ui.graphics.Color(0xFF263F5B),
+                                                unselectedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                                selectedIconColor = androidx.compose.ui.graphics.Color.White,
+                                                unselectedIconColor = androidx.compose.ui.graphics.Color(0xFF465565),
+                                                selectedTextColor = androidx.compose.ui.graphics.Color.White,
+                                                unselectedTextColor = androidx.compose.ui.graphics.Color(0xFF26313C)
+                                            ),
                                             modifier = (Modifier.padding(horizontal = 12.dp)
                                                 .testTag("drawer-destination-${destination.routeSegment}")).vibeButtonTarget()
                                         )

@@ -365,8 +365,10 @@ fun NotesFeedContent(
                 FloatingActionButton(
                     onClick = { createPickerVisible = true },
                     modifier = Modifier.testTag("feed-create-fab"),
-                    shape = RoundedCornerShape(16.dp)
-                ) { Text("+") }
+                    shape = RoundedCornerShape(14.dp),
+                    containerColor = androidx.compose.ui.graphics.Color(0xFF263F5B),
+                    contentColor = androidx.compose.ui.graphics.Color.White
+                ) { VibeIconGlyph("+") }
             }
         }
     ) { padding ->
@@ -415,7 +417,12 @@ fun NotesFeedContent(
         ) { VibeButtonLabel(color.displayName + " ×") }
                     }
                     Spacer(Modifier.weight(1f))
-                    Text(presentation.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        presentation.label + " · " + snapshot.all.size,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                        modifier = Modifier.testTag("feed-count-details")
+                    )
                 }
             } else Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -658,12 +665,17 @@ private fun FeedNoteCard(
             withContext(Dispatchers.IO) { repository.listChecklistItems(note.id) }
         } else emptyList()
     }
+    val cardColor = token?.background?.let {
+        androidx.compose.ui.graphics.lerp(it, MaterialTheme.colorScheme.surface, 0.16f)
+    } ?: MaterialTheme.colorScheme.surface
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("feed-note-" + note.id).combinedClickable(onClick = onClick, onLongClick = onLongPress),
-        color = token?.background ?: MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large,
+        color = cardColor,
+        shape = RoundedCornerShape(20.dp),
+        shadowElevation = 2.dp,
         border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.weight(1f).then(
@@ -751,7 +763,7 @@ private fun FeedNoteCard(
                 Text(
                     SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(note.updatedAt)),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = token?.foreground?.copy(alpha = 0.62f) ?: MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     modifier = Modifier.testTag("feed-note-date-" + note.id)
                 )
