@@ -353,10 +353,15 @@ class NavigationShellRenderTest {
                     val feedCount = composeRule.onAllNodesWithTag("feed-scaffold").fetchSemanticsNodes().size
                     val emptyCount = composeRule.onAllNodesWithTag("feed-empty").fetchSemanticsNodes().size
                     val bannerCount = composeRule.onAllNodesWithTag("feed-ad-compact-slot").fetchSemanticsNodes().size
+                    val persistedNote = repository.getNote(note.id)
+                    val clearColorFilterCount = composeRule.onAllNodesWithTag("clear-color-filter").fetchSemanticsNodes().size
+                    val activeNoteCount = repository.listNotes(NoteStatus.ACTIVE).count { it.id == note.id }
                     throw AssertionError(
                         "Feed note did not render at ${widthDp}dp. " +
                             "navigationShell=${shellCount}, feedScaffold=${feedCount}, " +
                             "emptyState=${emptyCount}, bannerSlot=${bannerCount}, " +
+                            "repositoryNote=${persistedNote?.status}/${persistedNote?.colorId}, " +
+                            "activeNoteCount=${activeNoteCount}, clearColorFilter=${clearColorFilterCount}, " +
                             "logicalDensity=${shellBoundsDensityHint(widthDp, composeRule)}"
                     )
                 }
@@ -394,7 +399,11 @@ class NavigationShellRenderTest {
                 assertTrue("Color filter option must fit within ${widthDp}dp viewport.", colorOption.left >= shellBounds.left && colorOption.right <= shellBounds.right)
                 composeRule.onNodeWithTag("color-filter-yellow").performClick()
                 composeRule.onNodeWithTag("view-color-options").performClick()
-                composeRule.onNodeWithText("All colors", substring = true).performClick()
+                composeRule.onNodeWithTag("clear-color-filter").performClick()
+            assertTrue(
+                "Clear color filter must remove the active filter at ${widthDp}dp.",
+                composeRule.onAllNodesWithTag("clear-color-filter").fetchSemanticsNodes().isEmpty()
+            )
                 composeRule.onNodeWithTag("view-color-options").performClick()
                 composeRule.onNodeWithTag("feed-view-large-grid").performClick()
 
@@ -425,6 +434,9 @@ class NavigationShellRenderTest {
                 assertTrue("Bulk color picker option must fit within ${widthDp}dp.", colorPickerBounds.left >= shellBounds.left && colorPickerBounds.right <= shellBounds.right)
                 composeRule.onNodeWithTag("bulk-color-pink").performClick()
                 composeRule.waitUntil(5_000) { repository.getNote(note.id)?.colorId == "pink" }
+                composeRule.waitUntil(5_000) {
+                    composeRule.onAllNodesWithTag("feed-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
+                }
             }
         } finally {
             composeRule.runOnUiThread { composeRule.activity.setContent { } }
