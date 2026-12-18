@@ -337,8 +337,9 @@ fun NotesFeedContent(
             }
         }
 
-        Box(Modifier.fillMaxWidth().weight(1f)) {
-        when {
+        Column(Modifier.fillMaxWidth().weight(1f)) {
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                when {
             databaseLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(StringCatalog.text("navigation.databaseLoading", selectedLanguage))
             }
@@ -384,10 +385,11 @@ fun NotesFeedContent(
                     scope.launch { withContext(Dispatchers.IO) { repository.setStatus(id, NoteStatus.ACTIVE) } }
                 }
             )
-        }
-        }
-        if (adsReady && status == NoteStatus.ACTIVE && searchText.isBlank()) {
-            feedBannerContent()
+                }
+            }
+            if (adsReady && status == NoteStatus.ACTIVE && searchText.isBlank()) {
+                feedBannerContent()
+            }
         }
     }
 
