@@ -51,7 +51,7 @@ Unsupported or lossy cases are disclosed in the preview: Microsoft Word .doc; .d
 
 ## Local exports
 
-Individual unlocked text notes and checklists can be saved as UTF-8 .txt or .md through Android's native document picker and then shared through Android's chooser. Checklist checked state and item order are preserved. PDF is rendered locally with Android PdfDocument; no remote renderer is used. PDF code is marked as a Premium capability, but this step deliberately contains no Premium entitlement, ads or purchase checks. Entitlement enforcement belongs to Phase 4 Step 2.
+Individual unlocked text notes and checklists can be saved as UTF-8 .txt or .md by Free and Premium users through Android's local-only document picker. Checklist checked state and item order are preserved. Formatted PDF is rendered locally with Android PdfDocument and is Premium-gated; no remote renderer is used.
 
 ## Scheduled local backups and credential constraint
 
@@ -61,7 +61,7 @@ This is intentionally a password-confirmed scheduled backup, not a silent unatte
 
 ## Offline and security boundaries
 
-Backup, restore, import, TXT/Markdown/PDF export and scheduled-due handling contain no network client or remote service call; SAF file access is restricted to built-in device-local providers. They add no INTERNET permission or cloud/account dependency. Application persistence continues to use the existing SQLCipher database; there is no ordinary SQLite persistence adapter and no plaintext backup fallback. This feature does not add analytics, telemetry, crash reporting, advertising or purchase SDKs.
+Backup, restore, import, TXT/Markdown/PDF export and scheduled-due handling contain no network client or remote service call; SAF file access is restricted to built-in device-local providers. Phase 4 Step 2 adds INTERNET only for Google Play Billing and Free-tier AdMob/UMP; note-content, backup, import and export paths do not use those SDKs. Application persistence continues to use the existing SQLCipher database; there is no ordinary SQLite persistence adapter and no plaintext backup fallback. No separate app analytics, telemetry or crash-reporting SDK is added.
 
 ## Android physical-device QA still required
 
