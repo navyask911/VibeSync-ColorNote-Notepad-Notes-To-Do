@@ -76,7 +76,7 @@ private const val ENTITLEMENT_CACHE_KEY = "encrypted_entitlement_v1"
 private const val ENTITLEMENT_CACHE_AAD = "VibeSync-Premium-Entitlement-v1"
 private const val MILLIS_PER_HOUR = 60L * 60L * 1000L
 private const val MILLIS_PER_DAY = 24L * MILLIS_PER_HOUR
-private const val OFFLINE_PREMIUM_GRACE_MILLIS = 7L * MILLIS_PER_DAY
+private const val ANNUAL_OFFLINE_CONTINUITY_MILLIS = 365L * MILLIS_PER_DAY
 private const val FREE_CACHE_VALIDITY_MILLIS = 6L * MILLIS_PER_HOUR
 private const val ADS_APPLICATION_ID_META = "com.google.android.gms.ads.APPLICATION_ID"
 private const val ADS_BANNER_META = "com.vibesync.android.ADMOB_BANNER_ID"
@@ -343,7 +343,7 @@ class SubscriptionRepository(
                     // advance on renewal. queryPurchasesAsync returns only currently owned active
                     // subscriptions, so anchor the offline continuity window to this successful
                     // ownership check instead of the stale signup timestamp.
-                    val expiry = now + OFFLINE_PREMIUM_GRACE_MILLIS
+                    val expiry = now + ANNUAL_OFFLINE_CONTINUITY_MILLIS
                     if (expiry > now) {
                         val snapshot = EntitlementSnapshot(
                             tier = EntitlementTier.PREMIUM,

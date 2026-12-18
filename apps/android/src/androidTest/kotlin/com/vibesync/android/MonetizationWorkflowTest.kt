@@ -109,8 +109,8 @@ class MonetizationWorkflowTest {
         }
         val onlineRepository = SubscriptionRepository(onlineBilling, cache, verifier) { now }
         assertTrue(onlineRepository.refresh().isPremium)
-        assertTrue(cache.snapshot!!.expiresAtMillis > now + 6L * 24L * 60L * 60L * 1000L)
-        assertTrue(cache.snapshot!!.expiresAtMillis <= now + 7L * 24L * 60L * 60L * 1000L)
+        assertTrue(cache.snapshot!!.expiresAtMillis > now + 364L * 24L * 60L * 60L * 1000L)
+        assertTrue(cache.snapshot!!.expiresAtMillis <= now + 365L * 24L * 60L * 60L * 1000L)
         assertEquals(listOf("test-purchase-token"), onlineBilling.acknowledgedTokens)
 
         val offlineBilling = FakeBillingGateway(PurchasesQuery.Unavailable("Play Store is offline.")).apply {
@@ -126,7 +126,7 @@ class MonetizationWorkflowTest {
             FakeBillingGateway(PurchasesQuery.Unavailable("Play Store remains offline.")),
             cache,
             verifier
-        ) { now + 8L * 24L * 60L * 60L * 1000L }
+        ) { now + 366L * 24L * 60L * 60L * 1000L }
         assertEquals(EntitlementTier.UNKNOWN, expiredOfflineRepository.refresh().tier)
         assertFalse(expiredOfflineRepository.status.value.isPremium)
     }
