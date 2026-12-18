@@ -29,6 +29,7 @@ import java.io.File
 import com.vibesync.android.monetization.GooglePlayPurchaseVerifier
 import com.vibesync.android.monetization.PREMIUM_PRODUCT_ID
 import com.vibesync.android.navigation.PremiumUpgradeDialog
+import com.vibesync.android.navigation.AndroidRevisionRetention
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -231,13 +232,13 @@ class MonetizationWorkflowTest {
             now += 1_000L
             repository.saveRevision(note.id, "inside ninety days 2".toByteArray())
 
-            repository.pruneRevisions(note.id, cutoff, 0)
+            AndroidRevisionRetention.pruneNote(database, note.id, cutoff, 0)
             assertEquals(2, repository.listRevisions(note.id).size)
             assertTrue(repository.listRevisions(note.id).none {
                 String(it.snapshot) == "older than ninety days"
             })
 
-            repository.pruneRevisions(note.id, Long.MIN_VALUE, 1)
+            AndroidRevisionRetention.pruneNote(database, note.id, Long.MIN_VALUE, 1)
             val freeHistory = repository.listRevisions(note.id)
             assertEquals(1, freeHistory.size)
             assertEquals("inside ninety days 2", String(freeHistory.single().snapshot))
