@@ -22,6 +22,7 @@
 - [ ] Perform a controlled physical-device network capture using synthetic notes. Review Free and Premium-first startup, local edits/search/reminders/widgets, local import/export and backup/restore.
 - [ ] Confirm Premium-first startup performs no UMP call, GMA initialization or ad request. Distinguish Google Play Billing entitlement checks from advertising traffic.
 - [ ] Inspect the resolved Android runtime graph for analytics, tracking, telemetry and crash-reporting SDK additions. Compare all changes against the approved SDK list.
+- [ ] Verify the release AAB uses `InitializationConfig.Builder.disableSdkCrashReporting()`; the Android test must assert GMA's default uncaught-exception handler is disabled. This does not waive other GMA diagnostic/interaction disclosures.
 - [ ] Verify exact GMA Next-Gen 1.7.0 and UMP 4.0.0 data disclosures. Complete [PLAY-DATA-SAFETY.md](PLAY-DATA-SAFETY.md) against the production AAB; do not submit a tier-specific declaration for one package.
 - [ ] Ensure `PRIVACY.md` and the Play Data Safety form agree with the final shipped SDK configuration.
 - [ ] Confirm no note data is included in logs, crash reports, support attachments or analytics events.
