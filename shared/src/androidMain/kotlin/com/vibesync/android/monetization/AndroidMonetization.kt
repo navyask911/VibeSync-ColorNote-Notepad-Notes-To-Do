@@ -205,8 +205,10 @@ class AndroidKeystoreEntitlementStore(context: Context) : ProtectedEntitlementSt
         require(envelope.size > 12 + 16)
         val iv = envelope.copyOfRange(0, 12)
         val ciphertext = envelope.copyOfRange(12, envelope.size)
+        val key = getOrCreateKey()
+        requireHardwareBackedKey(key)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
         cipher.updateAAD(ENTITLEMENT_CACHE_AAD.toByteArray(StandardCharsets.UTF_8))
         val plaintext = cipher.doFinal(ciphertext)
         val json = JSONObject(String(plaintext, StandardCharsets.UTF_8))
@@ -233,8 +235,10 @@ class AndroidKeystoreEntitlementStore(context: Context) : ProtectedEntitlementSt
             .put("verifiedAtMillis", snapshot.verifiedAtMillis)
             .put("purchaseTimeMillis", snapshot.purchaseTimeMillis)
         val plaintext = json.toString().toByteArray(StandardCharsets.UTF_8)
+        val key = getOrCreateKey()
+        requireHardwareBackedKey(key)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        cipher.init(Cipher.ENCRYPT_MODE, key)
         cipher.updateAAD(ENTITLEMENT_CACHE_AAD.toByteArray(StandardCharsets.UTF_8))
         val ciphertext = cipher.doFinal(plaintext)
         val envelope = cipher.iv + ciphertext
@@ -274,6 +278,14 @@ class AndroidKeystoreEntitlementStore(context: Context) : ProtectedEntitlementSt
                 .build()
         )
         return generator.generateKey()
+    }
+
+    private fun requireHardwareBackedKey(key: SecretKey) {
+        val factory = SecretKeyFactory.getInstance(key.algorithm, "AndroidKeyStore")
+        val info = factory.getKeySpec(key, KeyInfo::class.java) as KeyInfo
+        check(info.isInsideSecureHardware) {
+            "VibeSync Premium requires a hardware-backed Android Keystore for offline entitlement storage."
+        }
     }
 }
 
@@ -340,12 +352,18 @@ class SubscriptionRepository(
                             verifiedAtMillis = now,
                             purchaseTimeMillis = verified.purchaseTimeMillis
                         )
-                        cache.save(snapshot)
-                        _status.value = snapshot.toStatus("Google Play purchase signature")
+                        val cacheSaved = cache.save(snapshot)
                         if (!verified.acknowledged) {
                             runCatching { billing.acknowledgePurchase(verified.purchaseToken) }
                         }
-                        _message.value = "VibeSync Premium is active."
+                        if (cacheSaved) {
+                            _status.value = snapshot.toStatus("Google Play purchase signature")
+                            _message.value = "VibeSync Premium is active."
+                        } else {
+                            // Do not grant an offline Premium state unless it is sealed by hardware.
+                            _status.value = EntitlementStatus.Unknown
+                            _message.value = "Google Play confirmed Premium, but this device cannot store the entitlement in hardware-backed Android Keystore. Premium remains locked on this device."
+                        }
                     } else {
                         _status.value = saveFree(now, matching.any { it.pending })
                         _message.value = "The annual Premium entitlement has expired. Renew through Google Play to restore Premium."

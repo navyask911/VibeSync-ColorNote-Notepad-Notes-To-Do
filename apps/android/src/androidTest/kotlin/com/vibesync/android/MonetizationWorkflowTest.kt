@@ -38,6 +38,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -141,6 +142,10 @@ class MonetizationWorkflowTest {
             purchaseTimeMillis = System.currentTimeMillis()
         )
         try {
+            assumeTrue(
+                "Hardware-backed Android Keystore is required for this device test.",
+                store.protectionLevel() == "hardware-backed Keystore"
+            )
             assertTrue(store.save(snapshot))
             val reloaded = AndroidKeystoreEntitlementStore(context).load()
             assertNotNull(reloaded)
@@ -149,10 +154,7 @@ class MonetizationWorkflowTest {
                 .getString("encrypted_entitlement_v1", null)
             assertNotNull(encoded)
             assertFalse(requireNotNull(encoded).contains("PREMIUM"))
-            assertTrue(
-                store.protectionLevel() == "hardware-backed Keystore" ||
-                    store.protectionLevel() == "software-backed Android Keystore"
-            )
+            assertEquals("hardware-backed Keystore", store.protectionLevel())
         } finally {
             store.clear()
         }
