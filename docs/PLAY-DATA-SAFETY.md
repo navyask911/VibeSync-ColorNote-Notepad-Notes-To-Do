@@ -19,7 +19,7 @@ Google's current GMA Next-Gen disclosure page lists the latest SDK version 25.6.
 
 ## Candidate GMA data types to review in the form
 
-The currently published GMA Next-Gen disclosure identifies these automatically collected/shared data types for advertising, analytics and fraud-prevention purposes:
+The currently published GMA Next-Gen disclosure identifies these automatically collected/shared data types for advertising, analytics and fraud-prevention purposes. VibeSync opts out of GMA's default uncaught-exception handler using `InitializationConfig.Builder.disableSdkCrashReporting()`; an instrumentation test checks the option is enabled. Do not infer from this setting that all diagnostic or measurement collection is disabled:
 
 | Google Play data type candidate | Provider disclosure | VibeSync handling notes |
 |---|---|---|
