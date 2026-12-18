@@ -170,3 +170,7 @@ The Free-tier AdMob SDK has its own data-processing behavior for ad delivery, me
 
 
 Android refreshes its protected offline Premium cache from the latest successful Google Play active-ownership check; the original subscription signup timestamp does not change on renewal. The no-backend design cannot learn about later refunds, revocations or cancellation changes while the device is offline.
+
+
+
+The Android manifest removes the legacy Mobile Ads startup provider so no ad SDK initializer runs before the app resolves Premium and completes UMP consent. Android instrumentation checks this merged-manifest condition.
