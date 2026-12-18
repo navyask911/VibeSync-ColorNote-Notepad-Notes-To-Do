@@ -227,7 +227,6 @@ class NavigationShellRenderTest {
                     .fetchSemanticsNodes().size == 1
             }
 
-            composeRule.onNodeWithTag("feed-overflow").performClick()
             composeRule.onNodeWithTag("toggle-feed-search").performClick()
             composeRule.onNodeWithTag("feed-search").performTextInput("local-only-search")
             assertEquals(
