@@ -31,7 +31,7 @@ VibeSync does not require an account to create or use local notes.
 
 ### Android voice-to-note
 
-Voice input is an optional, user-initiated editor feature. Android asks for `RECORD_AUDIO` permission only when the user starts voice capture. VibeSync requests Android's on-device speech recognizer and supplies the offline-preference flag; it does not send microphone audio to a publisher server or a cloud speech API. The app does not add the Android `INTERNET` permission for wiki links or voice input. Availability depends on the OS on-device recognition service and its installed offline language pack. When that service or pack is unavailable, the app explains the requirement and can open the system voice-input settings; it does not switch to an online recognizer. Once returned, the transcript is handled as note text and saved through the existing encrypted local repository.
+Voice input is an optional, user-initiated editor feature. Android asks for `RECORD_AUDIO` permission only when the user starts voice capture. VibeSync requests Android's on-device speech recognizer and supplies the offline-preference flag; it does not send microphone audio to a publisher server or a cloud speech API. Phase 4 Step 2 adds `INTERNET` only for Google Play Billing and the Free-tier AdMob/UMP consent path; wiki links and voice-to-note do not use that permission to upload content. Availability depends on the OS on-device speech recognizer and its installed offline language pack. When that service or pack is unavailable, the app explains the requirement and can open system voice-input settings; it does not switch to an online recognizer. Once returned, the transcript is handled as note text and saved through the existing encrypted local repository.
 
 ## 2. Information stored on your device
 
@@ -83,7 +83,8 @@ Keep backup files secure. Anyone who obtains an unencrypted export may be able t
 
 - Notes remain on the device until the user deletes them or removes the app and its data.
 - Deleted notes are intended to remain in Trash for **30 days**, after which the app may permanently purge them.
-- Premium local version history is intended to retain revisions for **90 days**.
+- Free retains at most one previous local revision per note; Premium retains revisions for **90 days** in the SQLCipher database.
+- New individual-note Vault lock creation is Premium; existing locked notes remain unlockable by Free users.
 - The user can delete notes, revisions, and local backups through the app's supported controls. A backup previously exported to another location must be deleted from that location separately.
 
 Operating-system backups may have their own retention and restore behavior outside VibeSync's control.
