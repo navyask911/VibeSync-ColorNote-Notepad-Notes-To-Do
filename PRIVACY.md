@@ -142,3 +142,7 @@ VibeSync does not add a separate Firebase Analytics, product-analytics, telemetr
 ### Renewal and offline entitlement boundary
 
 Google Play Billing returns the original subscription signup time in `Purchase.purchaseTime`; it does not advance that value on renewals. The app refreshes the locally encrypted annual offline-continuity window only after a successful Play ownership query returns the active subscription. In the no-backend design, any subscription cancellation, refund or revocation that occurs after that check cannot reach the offline device until it reconnects to Play. The local cache can therefore remain valid until the next successful ownership check.
+
+
+
+To preserve Premium-first ad suppression, the Android manifest explicitly removes the Google Mobile Ads legacy `MobileAdsInitProvider` contributed by the SDK. Without that automatic process-start provider, the app can first resolve local entitlement and UMP consent, and only then explicitly initialize Mobile Ads for Free users. This does not change the SDK's own disclosed data processing when Free ads are enabled.
