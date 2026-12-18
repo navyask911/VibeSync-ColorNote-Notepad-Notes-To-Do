@@ -11,7 +11,8 @@ enum class ShellDestination(
     ARCHIVE("archive", "navigation.archive", "A"),
     TRASH_BIN("trash", "navigation.trash", "T"),
     BACKUP_VAULT("backup-vault", "navigation.backupVault", "V"),
-    SETTINGS("settings", "navigation.settings", "S");
+    SETTINGS("settings", "navigation.settings", "S"),
+    ABOUT_US("about", "about_us_title", "I");
 
     companion object {
         fun fromRouteSegment(value: String): ShellDestination? =
