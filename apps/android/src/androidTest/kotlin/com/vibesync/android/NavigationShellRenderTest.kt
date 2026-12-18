@@ -104,8 +104,9 @@ class NavigationShellRenderTest {
                 onLanguageSelected = { language.value = it },
                 adsReady = true,
                 feedBannerContent = {
+                    val currentDirection = LocalLayoutDirection.current
                     SideEffect {
-                        observedLayoutDirection = LocalLayoutDirection.current
+                        observedLayoutDirection = currentDirection
                     }
                 }
             )
