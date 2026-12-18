@@ -16,17 +16,19 @@ Yes. Free users see only one adaptive banner at the bottom of the main feed. The
 
 ## What does Premium unlock?
 
-Premium costs ₹299 per year in the India storefront and is designed to provide:
+Android Premium uses Google Play subscription SKU `vibesync_premium_annual`. ₹299/year is the India reference price; the region-neutral upgrade sheet displays the localized annual price returned by Google Play. It unlocks:
 
-- An ad-free experience, with no advertising SDK initialization or ad-network requests.
-- Premium Pro utilities.
+- Ad-Free Premium-first operation, with no UMP/AdMob initialization or app-created ad requests.
+- Unlimited custom hex accent themes and expanded typography controls.
+- Individual note AES Vault lock creation; existing locked notes remain unlockable for Free users.
 - 90-day local version history.
+- Formatted PDF export and scheduled local backups.
 
-The exact complete Pro utility list must be confirmed against the source product comparison before the public store listing is finalized. Storefronts may show localized prices outside India.
+The Play Console base plan must be an annual auto-renewing offer. Scheduled local backup still requires the user to re-enter the archive password to write the encrypted archive.
 
 ## Can I import from ColorNote?
 
-Yes. A one-click offline ColorNote importer is planned for Phase 4. It will work with a user-selected local export, preview import results, and report conflicts without uploading the file.
+Yes. Android Phase 4 Step 1 implements an offline importer for the supported ColorNote 7.1, 7.2, 8.1 and 9.1 backup formats, compatible local JSON interchange, UTF-8 TXT and Markdown folders. Real device backup samples still require physical-device QA.
 
 ## Does VibeSync need an account?
 
