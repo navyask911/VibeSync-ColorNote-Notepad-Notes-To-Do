@@ -77,7 +77,8 @@ class MonetizationWorkflowTest {
             productIds = listOf(PREMIUM_PRODUCT_ID),
             purchased = true,
             pending = false,
-            purchaseTimeMillis = now - 5L * 24L * 60L * 60L * 1000L,
+            // Subscription purchaseTime remains the initial signup time after renewals.
+            purchaseTimeMillis = now - 400L * 24L * 60L * 60L * 1000L,
             originalJson = "{\"productId\":\"vibesync_premium_annual\"}",
             signature = "test-signature",
             purchaseToken = "test-purchase-token",
@@ -96,6 +97,7 @@ class MonetizationWorkflowTest {
         }
         val onlineRepository = SubscriptionRepository(onlineBilling, cache, verifier) { now }
         assertTrue(onlineRepository.refresh().isPremium)
+        assertTrue(cache.snapshot!!.expiresAtMillis > now + 364L * 24L * 60L * 60L * 1000L)
         assertEquals(listOf("test-purchase-token"), onlineBilling.acknowledgedTokens)
 
         val offlineBilling = FakeBillingGateway(PurchasesQuery.Unavailable("Play Store is offline.")).apply {
