@@ -79,8 +79,16 @@ class AboutUsWorkflowTest {
         )
         expectedLinks.forEach { (tag, _) ->
             composeRule.onNodeWithTag(tag).performScrollTo().assertExists()
-            composeRule.onNodeWithTag(tag).performClick()
         }
+        expectedLinks.take(4).forEach { (tag, _) ->
+            composeRule.onNodeWithTag(tag).performScrollTo().performClick()
+        }
+        composeRule.onNodeWithText("More apps on Google Play")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText("Visit our Website")
+            .performScrollTo()
+            .performClick()
 
         assertEquals(expectedLinks.map { it.second }, launchedIntents.map { it.dataString })
         assertTrue(launchedIntents.all { it.action == Intent.ACTION_VIEW })
