@@ -1,5 +1,11 @@
 import org.gradle.api.tasks.Copy
 
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.compose.multiplatform)
+    alias(libs.plugins.kotlin.compose.compiler)
+}
+
 val googleTestAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
 val googleTestAdmobBannerUnitId = "ca-app-pub-3940256099942544/6300978111"
 val allowTestAdsForRelease = providers.gradleProperty("allowTestAds")
@@ -9,12 +15,6 @@ val allowTestAdsForRelease = providers.gradleProperty("allowTestAds")
     }
     .orElse(false)
     .get()
-
-plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.compose.multiplatform)
-    alias(libs.plugins.kotlin.compose.compiler)
-}
 
 val admobAppId = providers.gradleProperty("vibesyncAdmobAppId")
     .orElse(providers.environmentVariable("VIBESYNC_ADMOB_APP_ID"))
