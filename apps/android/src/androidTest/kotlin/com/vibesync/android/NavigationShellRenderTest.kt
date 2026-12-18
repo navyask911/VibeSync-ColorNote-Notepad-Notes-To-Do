@@ -17,9 +17,12 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vibesync.android.navigation.VibeSyncNavigationShell
+import com.vibesync.android.navigation.FirstLaunchWelcomeScreen
 import com.vibesync.shared.LanguageCatalog
 import com.vibesync.shared.StringCatalog
 import com.vibesync.shared.ThemeCatalog
@@ -67,6 +70,62 @@ class NavigationShellRenderTest {
 
 
     @Test
+    fun firstLaunchWelcomeOffersOneTapLocalColorNoteImport() {
+        var importTapped = false
+        var continueTapped = false
+        composeRule.setContent {
+            FirstLaunchWelcomeScreen(
+                onContinue = { continueTapped = true },
+                onImportFromColorNote = { importTapped = true }
+            )
+        }
+
+        composeRule.onNodeWithTag("welcome-privacy-tagline").fetchSemanticsNode()
+        composeRule.onNodeWithText("100% On-Device · Zero Cloud · Your Notes Stay Yours").fetchSemanticsNode()
+        composeRule.onNodeWithTag("welcome-import-colornote").performClick()
+        assertTrue("Welcome import action must invoke the importer hand-off.", importTapped)
+        assertTrue("Importing from welcome also completes the one-time welcome.", !continueTapped)
+    }
+
+    @Test
+    fun rtlLayoutDirectionIsAppliedForRtlLocalesAcrossAllThemesAndLtrRestores() {
+        val theme = mutableStateOf(VibeTheme.PRIVACY_CLARITY)
+        val language = mutableStateOf("ur")
+        composeRule.setContent {
+            VibeSyncNavigationShell(
+                repository = null,
+                selectedTheme = theme.value,
+                onThemeSelected = { theme.value = it },
+                selectedLanguage = language.value,
+                onLanguageSelected = { language.value = it },
+                adsReady = true,
+                feedBannerContent = {
+                    androidx.compose.material3.Text(
+                        if (LocalLayoutDirection.current == LayoutDirection.Rtl) "RTL" else "LTR",
+                        modifier = Modifier.testTag("layout-direction-probe")
+                    )
+                }
+            )
+        }
+
+        listOf("ur", "ar", "fa", "he").forEach { tag ->
+            composeRule.runOnIdle { language.value = tag }
+            VibeTheme.entries.forEach { selected ->
+                composeRule.runOnIdle { theme.value = selected }
+                composeRule.onNodeWithText("RTL").fetchSemanticsNode()
+                composeRule.onNodeWithText(ThemeCatalog.tokensFor(selected).displayName).fetchSemanticsNode()
+            }
+        }
+        composeRule.runOnIdle { language.value = "en" }
+        composeRule.onNodeWithText("LTR").fetchSemanticsNode()
+
+        assertEquals(52, LanguageCatalog.supported.size)
+        LanguageCatalog.supported.forEach { locale ->
+            assertEquals("Title", StringCatalog.text("editor.title", locale.tag))
+        }
+    }
+
+    @Test
     fun freeBannerIsSingleAndOnlyOnHomeFeedNotSearchEditorOrCalendar() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "monetization-shell-" + UUID.randomUUID() + ".db"
@@ -106,7 +165,10 @@ class NavigationShellRenderTest {
                 .fetchSemanticsNode().boundsInRoot
             val bannerBounds = composeRule.onNodeWithTag("test-free-home-feed-banner")
                 .fetchSemanticsNode().boundsInRoot
+            val navigationBounds = composeRule.onNodeWithTag("navigation-bar")
+                .fetchSemanticsNode().boundsInRoot
             assertTrue("The anchored banner must be laid out below the Home Feed content.", bannerBounds.top >= feedBounds.bottom)
+            assertTrue("The banner must remain above the bottom navigation in a compact CI viewport.", bannerBounds.bottom <= navigationBounds.top)
 
             composeRule.onNodeWithText("Monetization route note").performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
