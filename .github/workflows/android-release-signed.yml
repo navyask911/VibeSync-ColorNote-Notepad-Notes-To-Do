@@ -214,10 +214,23 @@ jobs:
             echo "Transient repository HTTP 429/5xx detected; retrying in ${delay_seconds}s (attempt ${attempt}/3)."
             sleep "$delay_seconds"
           done
+      - name: Resolve artifact release label
+        id: artifact-label
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            label="$GITHUB_REF_NAME"
+          else
+            label="run"
+          fi
+          label="${label//[^A-Za-z0-9._-]/-}"
+          echo "value=$label" >> "$GITHUB_OUTPUT"
+
       - name: Upload signed release outputs
         uses: actions/upload-artifact@v4
         with:
-          name: vibesync-android-${{ needs.check-release-configuration.outputs.test_release == 'true' && 'TEST-ADS-DEVICE-SMOKE' || 'signed-release' }}-${{ github.run_number }}
+          name: vibesync-android-${{ needs.check-release-configuration.outputs.test_release == 'true' && 'TEST-ADS-DEVICE-SMOKE' || 'production' }}-${{ steps.artifact-label.outputs.value }}-${{ github.run_number }}
           path: |
             apps/android/build/outputs/apk/release/*.apk
             apps/android/build/outputs/bundle/release/*.aab

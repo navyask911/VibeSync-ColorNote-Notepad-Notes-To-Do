@@ -117,10 +117,55 @@ signing configuration remain unchanged.
 
 - [ ] Confirm the four Actions secrets are configured: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
 - [ ] For `build_mode=production` (the safe default and all push/tag runs), configure all three production Actions variables: `VIBESYNC_ADMOB_APP_ID`, `VIBESYNC_ADMOB_BANNER_UNIT_ID`, and `VIBESYNC_PLAY_BILLING_PUBLIC_KEY`. They must be production values, not Google test IDs.
-- [ ] Confirm `versionName` is `1.0.0` and `versionCode` is `1`; verify version code `1` has not already been used in Play Console before dispatch. Do not increase it without checking Play Console history.
+- [ ] Confirm `versionName` is `1.0.0` and `versionCode` is `1`; verify version code `1` has not already been used in Play Console before creating the release tag. Do not increase it without checking Play Console history.
 - [ ] The current release build does not enable R8 minification or resource shrinking. Treat initial signed outputs as release-validation candidates until minification is separately configured and tested against SQLCipher, Billing and Compose.
 
+### Automated production release from a version tag
+
+A push of a version tag matching `v*` starts **Android Signed Release**
+automatically in production mode. A tag push has no `workflow_dispatch`
+inputs; preflight resolves it to `build_mode=production`. Do not expect
+or set a mode input for a tag. The production run requires all four signing
+secrets and all three production Actions variables; a missing item makes
+preflight fail with a non-zero workflow result before keystore decode/build.
+
+From a local checkout positioned on the release commit on `main`, after
+checking the release version/code and confirming the tag is unused, run:
+
+```sh
+git switch main
+git pull --ff-only origin main
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+- [ ] Confirm the tag-push run uses ref `refs/tags/v1.0.0`, reports
+      `build_mode=production`, and has a READY preflight.
+- [ ] Confirm the signed APK and AAB build steps succeed and the artifact
+      is named `vibesync-android-production-v1.0.0-<run-number>`.
+- [ ] Download the artifact and verify the APK with
+      `apksigner verify --verbose --print-certs path/to/app-release.apk`.
+- [ ] Verify the AAB signature with
+      `jarsigner -verify -verbose -certs path/to/app-release.aab`; compare
+      the signer fingerprint with the approved upload certificate.
+- [ ] Confirm package/application ID, `versionName`, and `versionCode`
+      match the intended release and that the version code is accepted by
+      Play Console; upload the verified AAB to the intended Play track.
+- [ ] Confirm the run uploaded only the APK/AAB outputs and the
+      `if: always()` cleanup step removed the temporary keystore.
+
+The tag is a trigger and artifact label, not a version-code generator:
+this workflow does not change the app's Gradle `versionName` or
+`versionCode`. The existing push-to-`main` trigger remains a production
+trigger too. Tag builds use the same Gradle dependency cache in read-only
+mode and the same bounded retry for repository HTTP 429/5xx failures.
+
 ### Test-only signed device-smoke build (not a store release)
+
+Test-smoke remains manual-only by design. It is accepted only from
+`workflow_dispatch` on `main`; tag pushes cannot select it and always
+resolve to production. Never upload its `TEST-ADS-DEVICE-SMOKE` artifact
+to Play Console.
+
 
 To request a signed device-smoke APK/AAB without production AdMob IDs or the
 Play Console RSA public key, make exactly one input selection:

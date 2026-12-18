@@ -27,6 +27,73 @@ The following production identifiers and public key are configuration values, no
 
 The workflow preflight checks all four signing secrets by presence only in both modes. In `build_mode=production`, it also requires all three production Actions variables. In `build_mode=test-smoke`, those production variables are not required. Missing required settings cause the preflight step and workflow run to **fail with a non-zero exit**; the signed-build job is not silently skipped on a green run. The job summary reports the selected mode, the non-secret input value, missing setting names (never values), and the exact reason the build did not start. No secret or variable value is printed.
 
+## Automated production release from a version tag
+
+The workflow listens for pushes to version tags matching `v*`. A tag push
+is a `push` event, not a `workflow_dispatch`, so it has no `build_mode`
+input. Preflight intentionally selects `production` for every event other
+than `workflow_dispatch`; a tag push therefore always uses production
+AdMob/Billing configuration and the unchanged Gradle production guard.
+
+A production tag run requires all four signing secrets and all three
+production Actions variables. If any required setting is missing, preflight
+exits non-zero and the workflow fails before keystore decoding or release
+packaging. The run summary reports `build_mode=production` and the
+preflight result without displaying any secret or variable values.
+
+The `test-smoke` mode remains manual-only by design. It is accepted only
+for `workflow_dispatch` from `refs/heads/main`; the preflight rejects
+test-smoke on tag pushes and on every other event/ref. Do not create
+test-mode tags. Production pushes to `main` remain enabled as an existing
+trigger; no new trigger is added by this release-tag path.
+
+### Tag and publish a production build
+
+Start from the local `main` branch at the exact commit intended for
+release. Confirm the release version and version code are ready under the
+checklist, then choose a new, unused version tag. For the example release
+tag `v1.0.0`, run:
+
+```sh
+git switch main
+git pull --ff-only origin main
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+Pushing the tag starts **Android Signed Release** automatically in
+production mode; no workflow UI action or `build_mode` input is needed.
+Confirm the run summary says `build_mode=production` and
+`Preflight result: READY`. A tag such as `v1.0.0` is a Git release
+selector only: this automation does not edit or derive Gradle
+`versionName` or `versionCode` from the tag, so verify those app values
+separately before publishing.
+
+For a tag named `v1.0.0`, the uploaded artifact is named
+`vibesync-android-production-v1.0.0-<run-number>`. It contains the signed
+release APK and AAB from the same Gradle build. Download the artifact from
+that successful Actions run and verify both signatures before distribution:
+
+```sh
+apksigner verify --verbose --print-certs path/to/app-release.apk
+jarsigner -verify -verbose -certs path/to/app-release.aab
+```
+
+`apksigner` verifies the APK; `jarsigner` verifies the signed AAB.
+Compare the reported signer certificate fingerprint with the publisher's
+approved upload certificate. After validating the expected package and
+version metadata, upload the verified **AAB** to the correct Play Console
+release track. The APK is for local installation/device verification.
+Never upload a `TEST-ADS-DEVICE-SMOKE` artifact to Play Console.
+
+### Tag-build cache and retry behavior
+
+Tag builds execute the same signed job as manual and main-push builds.
+They restore the existing Gradle dependency cache in read-only mode (only
+`main` can write the cache) and use the same bounded retry: at most three
+Gradle attempts, with 20-second and 40-second backoffs, only after a failed
+repository GET/HEAD request followed by HTTP 429 or 5xx. Compilation,
+configuration, signing, and other non-transient failures are not retried.
+
 ## Test-only signed device-smoke build (never for Play Console)
 
 Use one unambiguous workflow selection; there is no second boolean to coordinate:
@@ -118,8 +185,11 @@ summary names the missing settings without exposing their values.
 
 The signed job decodes the keystore into the runner's temporary directory with
 restricted file permissions, builds the release APK and AAB, and uploads only
-those build outputs. An `always()` cleanup step removes the temporary
-keystore after success or failure. The keystore itself is never uploaded.
+those build outputs. On a version-tag build, the artifact name includes the
+sanitized tag and run number (for example,
+`vibesync-android-production-v1.0.0-<run-number>`). An `always()` cleanup
+step removes the temporary keystore after success or failure. The keystore
+itself is never uploaded.
 
 
 ### Signed-release dependency resilience
@@ -127,7 +197,7 @@ keystore after success or failure. The keystore itself is never uploaded.
 The signed-release workflow uses `gradle/actions/setup-gradle@v4` with Gradle
 User Home dependency caching enabled. Downloaded Gradle dependencies are
 restored between runs and the cache can be updated by runs on `main`; runs
-from other refs are cache-read-only. No signing secrets or keystore files
+from other refs, including version tags, are cache-read-only. No signing secrets or keystore files
 are included in the Gradle cache. The project does not currently enable
 Gradle's configuration cache, so this change does not turn it on.
 
