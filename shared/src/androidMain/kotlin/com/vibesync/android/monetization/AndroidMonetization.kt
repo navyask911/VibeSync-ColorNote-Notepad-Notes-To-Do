@@ -27,6 +27,7 @@ import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.PendingPurchasesParams
 import com.android.billingclient.api.Purchase
+import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import kotlinx.coroutines.CoroutineScope
@@ -483,11 +484,15 @@ class GooglePlayBillingGateway(context: Context) : BillingGateway {
                     } else {
                         val details = response.productDetailsList.firstOrNull()
                         val offer = details?.subscriptionOfferDetails?.firstOrNull { candidate ->
-                            candidate.pricingPhases.pricingPhaseList.lastOrNull()?.billingPeriod == "P1Y"
+                            candidate.pricingPhases.pricingPhaseList.lastOrNull()?.let { phase ->
+                                phase.billingPeriod == "P1Y" &&
+                                    phase.recurrenceMode == ProductDetails.RecurrenceMode.INFINITE_RECURRING
+                            } == true
                         }
                         val phase = offer?.pricingPhases?.pricingPhaseList?.lastOrNull()
                         continuation.resume(
-                            if (details == null || offer == null || phase?.billingPeriod != "P1Y") null
+                            if (details == null || offer == null || (phase?.billingPeriod != "P1Y" ||
+                                phase.recurrenceMode != ProductDetails.RecurrenceMode.INFINITE_RECURRING)) null
                             else ProductListing(
                                 formattedPrice = phase.formattedPrice,
                                 billingPeriod = phase.billingPeriod,
