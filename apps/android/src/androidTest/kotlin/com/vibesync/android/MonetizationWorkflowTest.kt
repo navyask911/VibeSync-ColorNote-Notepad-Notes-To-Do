@@ -362,10 +362,13 @@ class MonetizationWorkflowTest {
         assertTrue(permissions.contains("android.permission.INTERNET"))
         assertTrue(permissions.contains("com.google.android.gms.permission.AD_ID"))
         assertTrue(permissions.contains("com.android.vending.BILLING"))
+        val adStartupProviders = setOf(
+            "com.google.android.gms.ads.MobileAdsInitProvider",
+            "com.google.android.libraries.ads.mobile.sdk.MobileAdsInitProvider"
+        )
         assertFalse(
-            packageInfo.providers.orEmpty().any {
-                it.name == "com.google.android.gms.ads.MobileAdsInitProvider"
-            }
+            "No legacy or GMA Next-Gen ContentProvider may initialize ads before entitlement resolution",
+            packageInfo.providers.orEmpty().any { it.name in adStartupProviders }
         )
         assertFalse(permissions.contains("android.permission.ACCESS_COARSE_LOCATION"))
         assertFalse(permissions.contains("android.permission.ACCESS_FINE_LOCATION"))
