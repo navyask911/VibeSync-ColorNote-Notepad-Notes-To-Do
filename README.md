@@ -116,7 +116,7 @@ These are release requirements, not claims of already-verified runtime behavior.
     └── workflows/
 ~~~
 
-The Android and iOS application shells and shared module contain the current local-first product foundations. Android Phase 3 Steps 1–2 are merged; Phase 3 Step 3 Vault authentication is being implemented on its dedicated Android-only branch. Desktop is retained as a future option but is not an active build or test target. Feature workflows are implemented only as specified by the active roadmap step.
+The Android and iOS application shells and shared module contain the current local-first product foundations. Android Phase 3 Vault authentication and Phase 4 Step 1 encrypted backup/import are complete; Phase 4 Step 2 Android monetization is developed on its dedicated branch and remains subject to PR review. Desktop is retained as a future option but is not an active build or test target.
 
 ## Roadmap
 
@@ -165,7 +165,7 @@ The only app-manifest permission added explicitly for monetization is INTERNET. 
 
 
 
-The Free-tier AdMob SDK has its own data-processing behavior for ad delivery, measurement and fraud prevention; Non-Personalized Ads does not disable all SDK data collection. VibeSync does not add a separate Firebase Analytics, app-analytics, telemetry or crash-reporting SDK. Review the current Google Mobile Ads disclosure before release.
+The Free-tier GMA Next-Gen SDK has its own data-processing behavior for ad delivery and measurement; Non-Personalized Ads does not disable all SDK data processing. VibeSync does not add a separate Firebase Analytics, app-analytics, telemetry or crash-reporting SDK. Review the current GMA Next-Gen SDK disclosure before release. The protected Premium cache provides a 7-day offline grace period refreshed by successful Play ownership checks.
 
 
 
