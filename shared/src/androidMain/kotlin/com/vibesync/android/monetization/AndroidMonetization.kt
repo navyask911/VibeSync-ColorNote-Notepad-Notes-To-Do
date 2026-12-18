@@ -489,13 +489,12 @@ class GooglePlayBillingGateway(context: Context) : BillingGateway {
                                     phase.recurrenceMode == ProductDetails.RecurrenceMode.INFINITE_RECURRING
                             } == true
                         }
-                        val phase = offer?.pricingPhases?.pricingPhaseList?.lastOrNull()
+                        val annualPhase = offer?.pricingPhases?.pricingPhaseList?.lastOrNull()
                         continuation.resume(
-                            if (details == null || offer == null || (phase?.billingPeriod != "P1Y" ||
-                                phase.recurrenceMode != ProductDetails.RecurrenceMode.INFINITE_RECURRING)) null
+                            if (details == null || annualPhase == null) null
                             else ProductListing(
-                                formattedPrice = phase.formattedPrice,
-                                billingPeriod = phase.billingPeriod,
+                                formattedPrice = annualPhase.formattedPrice,
+                                billingPeriod = annualPhase.billingPeriod,
                                 title = details.title
                             )
                         )
@@ -519,7 +518,10 @@ class GooglePlayBillingGateway(context: Context) : BillingGateway {
                         if (!continuation.isActive) return@queryProductDetailsAsync
                         val details = response.productDetailsList.firstOrNull()
                         val offer = details?.subscriptionOfferDetails?.firstOrNull { candidate ->
-                            candidate.pricingPhases.pricingPhaseList.lastOrNull()?.billingPeriod == "P1Y"
+                            candidate.pricingPhases.pricingPhaseList.lastOrNull()?.let { phase ->
+                                phase.billingPeriod == "P1Y" &&
+                                    phase.recurrenceMode == ProductDetails.RecurrenceMode.INFINITE_RECURRING
+                            } == true
                         }
                         if (result.responseCode != BillingClient.BillingResponseCode.OK ||
                             details == null || offer == null) {
