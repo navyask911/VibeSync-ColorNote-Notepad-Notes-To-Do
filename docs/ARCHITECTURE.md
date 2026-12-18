@@ -198,8 +198,8 @@ Use interfaces for SecureKeyStore, LocalDatabase, ReminderScheduler, WidgetBridg
 | Module / path | Ownership |
 |---|---|
 | shared/ | Common domain/presentation foundation, shared Compose UI, typed theme/palette tokens, language catalog, repository interfaces, and multiplatform tests. Platform implementations are added through source sets only when their capability is verified. |
-| apps/android/ | Android application entry point, Android lifecycle/permission adapters, generated mipmap resources from branding/android/mipmap-*/, and Android SQLCipher dependency/smoke test. |
-| apps/ios/ | SwiftUI/Xcode host, Compose Multiplatform UIViewController bridge, and reference to branding/ios/Assets.xcassets. SQLCipher.swift is configured as a Swift Package dependency. |
+| apps/android/ | Android application entry point, Android lifecycle/permission adapters, generated launcher mipmap resources copied from `branding/android/mipmap-*/*.png`, and Android SQLCipher dependency/smoke test. |
+| apps/ios/ | SwiftUI/Xcode host, Compose Multiplatform UIViewController bridge, and iOS-specific capability adapters. Re-intake of the iOS AppIcon asset catalog is deferred and is not part of this Android icon restoration. SQLCipher.swift is configured as a Swift Package dependency. |
 | apps/desktop/ | Compose Desktop JVM entry point for Windows, macOS, and Linux. No desktop icon configuration exists because the required desktop exports are not supplied. |
 | docs/adr/ | Architecture decisions and compatibility evidence. |
 
@@ -256,9 +256,9 @@ LanguageCatalog contains 52 unique BCP-47 tags. The selector switches language s
 
 ## Branding references
 
-- Android's build task copies only the supplied mipmap density PNGs from branding/android into generated resource directories. The adaptive foreground is not used because its matching background is still needed from design.
-- The iOS Xcode project references branding/ios/Assets.xcassets and selects AppIcon as the app icon asset.
-- Desktop icon settings are intentionally absent until Windows .ico, macOS .icns/iconset, and Linux PNG exports are provided.
+- Android's `copyBrandingLauncherIcons` task copies only `branding/android/mipmap-*/*.png` into `build/generated/branding/res`. `AndroidManifest.xml` references `@mipmap/ic_launcher`; no `ic_launcher_round`, adaptive XML, or adaptive-background resource is expected by this task. The supplied `branding/android/adaptive-foreground.png` is retained as an intake asset for a future adaptive-icon wiring change, not consumed by the current copy task.
+- The canonical 1024×1024 master is staged for `branding/icon-master/vibesync-icon-master-1024.png`; binary intake remains pending maintainer upload. Store images are listed in `branding/INTAKE-MANIFEST.md`.
+- Re-intake of the iOS AppIcon asset catalog is deferred. Desktop icon settings are intentionally absent until Windows .ico, macOS .icns/iconset, and Linux PNG exports are provided.
 
 
 ## Phase 1 Step 2 implementation boundary

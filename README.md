@@ -100,6 +100,15 @@ The Phase 5 source review is recorded in [PRIVACY-AUDIT.md](docs/PRIVACY-AUDIT.m
 │   └── desktop/
 ├── shared/
 ├── branding/
+│   ├── icon-master/
+│   ├── android/
+│   │   ├── adaptive-foreground.png
+│   │   └── mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/
+│   ├── store-assets/
+│   ├── tools/
+│   │   └── generate-icons.py
+│   ├── README.md
+│   └── INTAKE-MANIFEST.md
 ├── docs/
 │   ├── adr/
 │   │   └── 0001-multiplatform-framework.md
@@ -154,7 +163,7 @@ The Android application includes the merged navigation, editor, reminder, widget
 
 ## Branding & Icon Assets
 
-The official supplied icon artwork is verified under [`branding/`](branding/). Android launcher density PNGs are copied into generated build resources, and the iOS Xcode project references the supplied `AppIcon.appiconset`. Desktop icon configuration remains deferred because no desktop icon exports were supplied. See [branding/README.md](branding/README.md).
+The maintainer supplied a new VibeSync Notes icon pack in `AppIcons(1).zip`. Its 1024×1024 `appstore.png` is designated as the canonical master and is intended for `branding/icon-master/vibesync-icon-master-1024.png`; the binary upload is pending. Android Gradle copies the five density PNGs under `branding/android/mipmap-*/*.png` into generated launcher resources. The separately supplied adaptive foreground and store images are tracked in the intake manifest but are not consumed by the current launcher-resource copy task. iOS icon import and Desktop icon exports remain deferred; no deleted artwork is restored. See [branding/README.md](branding/README.md) and [branding/INTAKE-MANIFEST.md](branding/INTAKE-MANIFEST.md).
 
 ## Licensing
 
