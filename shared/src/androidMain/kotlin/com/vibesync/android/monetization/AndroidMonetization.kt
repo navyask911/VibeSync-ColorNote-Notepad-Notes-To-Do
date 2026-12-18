@@ -60,6 +60,10 @@ import javax.crypto.SecretKeyFactory
 import kotlin.coroutines.resume
 
 const val PREMIUM_PRODUCT_ID = "vibesync_premium_annual"
+
+fun isAnnualAutoRenewingBillingPhase(billingPeriod: String, recurrenceMode: Int): Boolean =
+    billingPeriod == "P1Y" &&
+        recurrenceMode == ProductDetails.RecurrenceMode.INFINITE_RECURRING
 private const val ENTITLEMENT_ALIAS = "vibesync.premium.entitlement.v1"
 private const val ENTITLEMENT_PREFS = "vibesync.premium.entitlement"
 private const val ENTITLEMENT_CACHE_KEY = "encrypted_entitlement_v1"
@@ -485,8 +489,7 @@ class GooglePlayBillingGateway(context: Context) : BillingGateway {
                         val details = response.productDetailsList.firstOrNull()
                         val offer = details?.subscriptionOfferDetails?.firstOrNull { candidate ->
                             candidate.pricingPhases.pricingPhaseList.lastOrNull()?.let { phase ->
-                                phase.billingPeriod == "P1Y" &&
-                                    phase.recurrenceMode == ProductDetails.RecurrenceMode.INFINITE_RECURRING
+                                isAnnualAutoRenewingBillingPhase(phase.billingPeriod, phase.recurrenceMode)
                             } == true
                         }
                         val annualPhase = offer?.pricingPhases?.pricingPhaseList?.lastOrNull()
@@ -519,8 +522,7 @@ class GooglePlayBillingGateway(context: Context) : BillingGateway {
                         val details = response.productDetailsList.firstOrNull()
                         val offer = details?.subscriptionOfferDetails?.firstOrNull { candidate ->
                             candidate.pricingPhases.pricingPhaseList.lastOrNull()?.let { phase ->
-                                phase.billingPeriod == "P1Y" &&
-                                    phase.recurrenceMode == ProductDetails.RecurrenceMode.INFINITE_RECURRING
+                                isAnnualAutoRenewingBillingPhase(phase.billingPeriod, phase.recurrenceMode)
                             } == true
                         }
                         if (result.responseCode != BillingClient.BillingResponseCode.OK ||
