@@ -24,7 +24,7 @@ VibeSync is designed not to collect, upload, or maintain publisher-side records 
 - Note titles, note text, checklist content, tags, colors, or attachments.
 - Reminder titles, reminder schedules, or widget content.
 - A personal profile, account credentials, or contact list.
-- Location, contacts, microphone/audio, camera, or photo-library data for advertising or analytics.
+- GPS or device location obtained through Android location permissions. The app does not declare coarse/fine location permission and GMA coarse-location collection is explicitly disabled. GMA may still derive approximate location from the IP address as described in Section 3; this SDK-level signal must not be described as absent.
 - A publisher-operated product-analytics dataset, behavioral profile or crash-reporting service. The Free GMA SDK may independently collect interaction and diagnostic signals for its provider purposes; these are described in Section 3 and must be included in the Play Data Safety review.
 - A remotely stored copy of your notes or backups.
 
