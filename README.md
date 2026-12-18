@@ -46,7 +46,7 @@ VibeSync is a planned local-first notes and checklist workspace for Android and 
 
 ### Monetization
 - **Free:** core note-taking and checklist experience, with a single adaptive banner at the bottom of the main feed.
-- **Premium:** ₹299 per year in the India storefront, ad-free, with Pro utilities.
+- **Premium:** ₹299/year India reference price, ad-free, with PDF export, scheduled local backups, custom hex themes/typography, individual-note Vault lock creation and 90-day local version history.
 - No interstitial ads during editing, while a reminder/alarm is active, or as a blocking step in a user workflow.
 
 ## Platforms
