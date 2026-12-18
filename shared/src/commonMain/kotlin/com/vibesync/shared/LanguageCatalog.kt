@@ -66,10 +66,6 @@ object LanguageCatalog {
     fun find(tag: String): AppLanguage =
         supported.firstOrNull { it.tag.equals(tag, ignoreCase = true) }
             ?: supported.first { it.tag == DEFAULT_LANGUAGE_TAG }
-
-    /** Android layout direction follows the primary BCP-47 language subtag. */
-    fun isRightToLeft(languageTag: String): Boolean =
-        languageTag.substringBefore('-').lowercase() in setOf("ar", "fa", "he", "ur")
 }
 
 object StringCatalog {
