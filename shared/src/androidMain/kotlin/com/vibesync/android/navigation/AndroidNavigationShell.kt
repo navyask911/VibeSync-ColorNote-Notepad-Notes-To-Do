@@ -36,10 +36,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -351,6 +353,8 @@ fun VibeSyncNavigationShell(
     }
 
     val stateHolder = rememberSaveableStateHolder()
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val drawerScope = rememberCoroutineScope()
     val currentDestination = navigation.current.destination
 
     val customPrimary = remember(customHexColor, isPremium) {
@@ -405,125 +409,112 @@ fun VibeSyncNavigationShell(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
         ) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val useNavigationRail = maxWidth >= 600.dp
-                Box(Modifier.fillMaxSize()) {
-                    if (appLocked) {
-                        VaultLockScreen(
-                            manager = activeVaultManager,
-                            database = null,
-                            onAuthenticated = onAppUnlocked,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
+            Box(Modifier.fillMaxSize()) {
+                if (appLocked) {
+                    VaultLockScreen(
+                        manager = activeVaultManager,
+                        database = null,
+                        onAuthenticated = onAppUnlocked,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    ModalNavigationDrawer(
+                        drawerState = drawerState,
+                        drawerContent = {
+                            ModalDrawerSheet {
+                                Column(Modifier.fillMaxWidth().padding(vertical = 20.dp)) {
+                                    Text("VibeSync Notes", style = MaterialTheme.typography.titleLarge,
+                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp))
+                                    ShellDestination.entries.forEach { destination ->
+                                        NavigationDrawerItem(
+                                            label = { Text(StringCatalog.text(destination.titleKey, selectedLanguage)) },
+                                            selected = currentDestination == destination,
+                                            icon = { Text(destination.glyph) },
+                                            onClick = {
+                                                navigation = navigation.selectTab(destination)
+                                                drawerScope.launch { drawerState.close() }
+                                            },
+                                            modifier = Modifier.padding(horizontal = 12.dp)
+                                                .testTag("drawer-destination-${destination.routeSegment}")
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    ) {
                         Scaffold(
-                    modifier = Modifier.fillMaxSize().testTag("navigation-shell"),
-                    containerColor = MaterialTheme.colorScheme.background,
-                    bottomBar = {
-                        if (!useNavigationRail) {
-                            NavigationBar(modifier = Modifier.testTag("navigation-bar")) {
-                                ShellDestination.entries.forEach { destination ->
-                                    NavigationBarItem(
-                                        selected = currentDestination == destination,
-                                        onClick = { navigation = navigation.selectTab(destination) },
-                                        modifier = Modifier.testTag("nav-tab-${destination.routeSegment}"),
-                                        icon = { Text(destination.glyph) },
-                                        label = {
+                            modifier = Modifier.fillMaxSize().testTag("navigation-shell"),
+                            containerColor = MaterialTheme.colorScheme.background
+                        ) { contentPadding ->
+                            Column(Modifier.fillMaxSize().padding(contentPadding)) {
+                                val homeFeed = currentDestination == ShellDestination.NOTES_FEED &&
+                                    navigation.current.noteId == null
+                                val editorRoute = navigation.current.noteId != null
+                                if (!homeFeed && !editorRoute) {
+                                    TopAppBar(
+                                        navigationIcon = {
+                                            IconButton(onClick = {
+                                                navigation = if (navigation.canGoBack) navigation.back()
+                                                    else navigation.selectTab(ShellDestination.NOTES_FEED)
+                                            }, modifier = Modifier.testTag("secondary-screen-back")) { Text("‹") }
+                                        },
+                                        title = {
                                             Text(
-                                                StringCatalog.text(destination.titleKey, selectedLanguage),
+                                                if (currentDestination == ShellDestination.ARCHIVE) "Archive"
+                                                else if (currentDestination == ShellDestination.TRASH_BIN) "Trash Bin"
+                                                else StringCatalog.text(currentDestination.titleKey, selectedLanguage),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     )
                                 }
-                            }
-                        }
-                    }
-                ) { contentPadding ->
-                    Row(Modifier.fillMaxSize().padding(contentPadding)) {
-                        if (useNavigationRail) {
-                            NavigationRail {
-                                ShellDestination.entries.forEach { destination ->
-                                    NavigationRailItem(
-                                        selected = currentDestination == destination,
-                                        onClick = { navigation = navigation.selectTab(destination) },
-                                        modifier = Modifier.testTag("nav-tab-${destination.routeSegment}"),
-                                        icon = { Text(destination.glyph) },
-                                        label = {
-                                            Text(
-                                            StringCatalog.text(destination.titleKey, selectedLanguage),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        },
-                                        alwaysShowLabel = true
-                                    )
-                                }
-                            }
-                        }
-                        Column(Modifier.fillMaxSize().weight(1f)) {
-                            TopAppBar(
-                                title = {
-                                    Column {
-                                        Text(
-                                            StringCatalog.text(currentDestination.titleKey, selectedLanguage),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            ThemeCatalog.tokensFor(selectedTheme).displayName,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.secondary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                Box(Modifier.fillMaxWidth().weight(1f)) {
+                                    val stateKey = navigation.current.noteId?.let { "note:" + it }
+                                        ?: currentDestination.routeSegment
+                                    stateHolder.SaveableStateProvider(stateKey) {
+                                        ShellDestinationContent(
+                                            route = navigation.current,
+                                            repository = repository,
+                                            vaultDatabase = vaultDatabase,
+                                            vaultManager = activeVaultManager,
+                                            selectedTheme = selectedTheme,
+                                            onThemeSelected = onThemeSelected,
+                                            selectedLanguage = selectedLanguage,
+                                            onLanguageSelected = onLanguageSelected,
+                                            databaseLoading = databaseLoading,
+                                            databaseFailed = databaseFailed,
+                                            onOpenNote = { id -> navigation = navigation.openNote(id) },
+                                            onBackFromNote = {
+                                                navigation = if (navigation.canGoBack) navigation.back()
+                                                    else navigation.selectTab(ShellDestination.NOTES_FEED)
+                                            },
+                                            onOpenDrawer = { drawerScope.launch { drawerState.open() } },
+                                            isPremium = isPremium,
+                                            entitlementResolved = entitlementResolved,
+                                            adsReady = adsReady,
+                                            feedBannerContent = feedBannerContent,
+                                            subscriptionRepository = subscriptionRepository,
+                                            onPremiumUpgrade = onPremiumUpgrade,
+                                            onRestorePurchases = onRestorePurchases,
+                                            customHexColor = customHexColor,
+                                            onCustomHexColorChange = onCustomHexColorChange,
+                                            savedCustomHexThemes = savedCustomHexThemes,
+                                            onSaveCustomHexTheme = onSaveCustomHexTheme,
+                                            onSelectCustomHexTheme = onSelectCustomHexTheme,
+                                            fontScale = fontScale,
+                                            onFontScaleChange = onFontScaleChange,
+                                            fontFamilyChoice = fontFamilyChoice,
+                                            onFontFamilyChoice = onFontFamilyChoice,
+                                            privacyOptionsRequired = privacyOptionsRequired,
+                                            onPrivacyOptions = onPrivacyOptions,
+                                            startColorNoteImport = startColorNoteImport,
+                                            onWelcomeImportStarted = onWelcomeImportStarted
                                         )
                                     }
                                 }
-                            )
-                            Box(Modifier.fillMaxWidth().weight(1f)) {
-                                val stateKey = navigation.current.noteId?.let { "note:$it" }
-                                    ?: currentDestination.routeSegment
-                                stateHolder.SaveableStateProvider(stateKey) {
-                                    ShellDestinationContent(
-                                        route = navigation.current,
-                                        repository = repository,
-                                        vaultDatabase = vaultDatabase,
-                                        vaultManager = activeVaultManager,
-                                        selectedTheme = selectedTheme,
-                                        onThemeSelected = onThemeSelected,
-                                        selectedLanguage = selectedLanguage,
-                                        onLanguageSelected = onLanguageSelected,
-                                        databaseLoading = databaseLoading,
-                                        databaseFailed = databaseFailed,
-                                        onOpenNote = { id -> navigation = navigation.openNote(id) },
-                                        onBackFromNote = { navigation = navigation.back() },
-                                        isPremium = isPremium,
-                                        entitlementResolved = entitlementResolved,
-                                        adsReady = adsReady,
-                                        feedBannerContent = feedBannerContent,
-                                        subscriptionRepository = subscriptionRepository,
-                                        onPremiumUpgrade = onPremiumUpgrade,
-                                        onRestorePurchases = onRestorePurchases,
-                                        customHexColor = customHexColor,
-                                        onCustomHexColorChange = onCustomHexColorChange,
-                                        savedCustomHexThemes = savedCustomHexThemes,
-                                        onSaveCustomHexTheme = onSaveCustomHexTheme,
-                                        onSelectCustomHexTheme = onSelectCustomHexTheme,
-                                        fontScale = fontScale,
-                                        onFontScaleChange = onFontScaleChange,
-                                        fontFamilyChoice = fontFamilyChoice,
-                                        onFontFamilyChoice = onFontFamilyChoice,
-                                        privacyOptionsRequired = privacyOptionsRequired,
-                                        onPrivacyOptions = onPrivacyOptions,
-                                        startColorNoteImport = startColorNoteImport,
-                                        onWelcomeImportStarted = onWelcomeImportStarted
-                                    )
-                                }
                             }
                         }
-                    }
-                    }
                     }
                 }
             }
@@ -546,6 +537,7 @@ private fun ShellDestinationContent(
     databaseFailed: Boolean,
     onOpenNote: (String) -> Unit,
     onBackFromNote: () -> Unit,
+    onOpenDrawer: () -> Unit,
     isPremium: Boolean,
     entitlementResolved: Boolean,
     adsReady: Boolean,
@@ -601,6 +593,8 @@ private fun ShellDestinationContent(
             databaseFailed = databaseFailed,
             selectedLanguage = selectedLanguage,
             onOpenNote = onOpenNote,
+            onOpenDrawer = onOpenDrawer,
+            isPremium = isPremium,
             adsReady = adsReady && !isPremium && route.destination == ShellDestination.NOTES_FEED,
             feedBannerContent = feedBannerContent
         )
@@ -654,6 +648,8 @@ private fun NotesFeedScreen(
     databaseFailed: Boolean,
     selectedLanguage: String,
     onOpenNote: (String) -> Unit,
+    onOpenDrawer: () -> Unit = {},
+    isPremium: Boolean = false,
     adsReady: Boolean = false,
     feedBannerContent: @Composable () -> Unit
 ) {
@@ -665,6 +661,8 @@ private fun NotesFeedScreen(
         databaseFailed = databaseFailed,
         selectedLanguage = selectedLanguage,
         onOpenNote = onOpenNote,
+        onOpenDrawer = onOpenDrawer,
+        isPremium = isPremium,
         adsReady = adsReady,
         feedBannerContent = feedBannerContent
     )
@@ -753,9 +751,9 @@ private fun SettingsScreen(
         }
         androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("VibeSync Premium", style = MaterialTheme.typography.titleMedium)
+                Text("VibeSync Notes Premium", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (isPremium) "Premium is active — this device is Ad-Free."
+                    if (isPremium) "Premium is active — this device is ad-free."
                     else "₹299/year in India. Google Play displays the localized price for your region."
                 )
                 if (!isPremium) {
@@ -856,6 +854,12 @@ private fun SettingsScreen(
             "Individual note AES Vault lock is a Premium creation feature. Existing locked notes can still be unlocked on Free.",
             style = MaterialTheme.typography.bodySmall
         )
+        androidx.compose.material3.Card(Modifier.fillMaxWidth().testTag("settings-about-vibesync-notes")) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("About VibeSync Notes", style = MaterialTheme.typography.titleMedium)
+                Text("A simple notepad and checklist app. Notes are stored locally on this device.")
+            }
+        }
         VaultSettingsSection(vaultManager, onEnableBiometrics = { showBiometricSetup = true })
     }
     if (showBiometricSetup) {

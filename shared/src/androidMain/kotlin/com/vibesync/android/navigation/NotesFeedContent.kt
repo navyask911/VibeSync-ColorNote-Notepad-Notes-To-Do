@@ -1,19 +1,14 @@
 package com.vibesync.android.navigation
 
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -23,35 +18,16 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import com.vibesync.android.monetization.AdMobFeedBanner
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -59,22 +35,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vibesync.android.monetization.AdMobFeedBanner
+import com.vibesync.android.monetization.PremiumFeatureAccess
 import com.vibesync.shared.StickyNotePalette
 import com.vibesync.shared.StringCatalog
-import com.vibesync.shared.data.FeedNote
-import com.vibesync.shared.data.FeedQuery
-import com.vibesync.shared.data.FeedSnapshot
-import com.vibesync.shared.data.FeedColorCount
-import com.vibesync.shared.data.FeedTagCount
-import com.vibesync.shared.data.FeedViewMode
-import com.vibesync.shared.data.NoteSortOrder
-import com.vibesync.shared.data.NoteStatus
-import com.vibesync.shared.data.NoteType
-import com.vibesync.shared.data.NotesRepository
+import com.vibesync.shared.data.*
+import com.vibesync.shared.security.AndroidVaultManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
+
+private enum class FeedPresentationMode(val label: String) {
+    LIST("List"), DETAILS("Details"), GRID("Grid"), LARGE_GRID("Large grid")
+}
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -86,26 +62,39 @@ fun NotesFeedContent(
     databaseFailed: Boolean,
     selectedLanguage: String,
     onOpenNote: (String) -> Unit,
+    onOpenDrawer: () -> Unit = {},
+    isPremium: Boolean = false,
     adsReady: Boolean = false,
     feedBannerContent: @Composable () -> Unit = {
-        AdMobFeedBanner(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
-                .testTag("feed-ad-banner")
-        )
+        AdMobFeedBanner(Modifier.fillMaxWidth().height(50.dp).testTag("feed-ad-banner"))
     }
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val vaultManager = remember(context) { AndroidVaultManager(context.applicationContext) }
+    var searchExpanded by rememberSaveable(status) { mutableStateOf(false) }
     var searchText by rememberSaveable(status) { mutableStateOf("") }
     var selectedColor by rememberSaveable(status) { mutableStateOf<String?>(null) }
     var selectedTagId by rememberSaveable(status) { mutableStateOf<String?>(null) }
-    var viewMode by rememberSaveable { mutableStateOf(FeedViewMode.COMPACT_LIST) }
+    var presentation by rememberSaveable { mutableStateOf(FeedPresentationMode.LIST) }
     var sortOrder by rememberSaveable { mutableStateOf(NoteSortOrder.MODIFIED_DATE) }
     var selectedIds by rememberSaveable(status) { mutableStateOf(emptyList<String>()) }
     var tagMenuExpanded by remember { mutableStateOf(false) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
-    var colorMenuExpanded by remember { mutableStateOf(false) }
+    var overflowExpanded by remember { mutableStateOf(false) }
+    var createPickerVisible by rememberSaveable { mutableStateOf(false) }
+    var viewDialogVisible by rememberSaveable { mutableStateOf(false) }
+    var colorSheetVisible by rememberSaveable { mutableStateOf(false) }
+    var moreActionsExpanded by remember { mutableStateOf(false) }
     var emptyTrashConfirmation by rememberSaveable(status) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    var reminderPickerVisible by rememberSaveable { mutableStateOf(false) }
+    var existingReminder by remember { mutableStateOf<LocalReminder?>(null) }
 
+    val viewMode = when (presentation) {
+        FeedPresentationMode.LIST -> FeedViewMode.COMPACT_LIST
+        FeedPresentationMode.DETAILS -> FeedViewMode.DETAILED_LIST
+        FeedPresentationMode.GRID, FeedPresentationMode.LARGE_GRID -> FeedViewMode.STICKY_GRID
+    }
     val query = remember(status, searchText, selectedColor, selectedTagId, sortOrder) {
         FeedQuery(status, searchText, selectedColor, selectedTagId, sortOrder)
     }
@@ -121,14 +110,9 @@ fun NotesFeedContent(
         val target = repository ?: return@produceState
         target.observeTagCounts(status).flowOn(Dispatchers.IO).collect { value = it }
     }
-
     LaunchedEffect(repository, status) {
-        if (repository != null && status == NoteStatus.TRASH) {
-            withContext(Dispatchers.IO) { repository.purgeExpiredTrash() }
-        }
+        if (repository != null && status == NoteStatus.TRASH) withContext(Dispatchers.IO) { repository.purgeExpiredTrash() }
     }
-
-    val colorCountById = remember(colorCounts) { colorCounts.associate { it.colorId to it.count } }
     val allCount = remember(colorCounts) { colorCounts.sumOf { it.count } }
     val selectedTag = remember(tagCounts, selectedTagId) {
         tagCounts.firstOrNull { it.tag.tagId == selectedTagId }?.tag?.name
@@ -136,355 +120,448 @@ fun NotesFeedContent(
 
     fun runBulk(action: (NotesRepository, Collection<String>) -> Unit) {
         val target = repository ?: return
-        val ids = selectedIds
+        val ids = selectedIds.toList()
         if (ids.isEmpty()) return
         scope.launch {
             withContext(Dispatchers.IO) { action(target, ids) }
             selectedIds = emptyList()
         }
     }
-
-    Column(modifier.fillMaxSize()) {
-        if (status == NoteStatus.ACTIVE) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    enabled = repository != null,
-                    onClick = {
-                        val target = repository ?: return@Button
-                        scope.launch {
-                            val created = withContext(Dispatchers.IO) { target.createNote(type = NoteType.TEXT) }
-                            onOpenNote(created.id)
-                        }
-                    },
-                    modifier = Modifier.weight(1f).testTag("create-text-note")
-                ) { Text(StringCatalog.text("editor.newText", selectedLanguage)) }
-                OutlinedButton(
-                    enabled = repository != null,
-                    onClick = {
-                        val target = repository ?: return@OutlinedButton
-                        scope.launch {
-                            val created = withContext(Dispatchers.IO) { target.createNote(type = NoteType.CHECKLIST) }
-                            onOpenNote(created.id)
-                        }
-                    },
-                    modifier = Modifier.weight(1f).testTag("create-checklist-note")
-                ) { Text(StringCatalog.text("editor.newChecklist", selectedLanguage)) }
+    fun createNote(type: NoteType, voice: Boolean = false) {
+        val target = repository ?: return
+        scope.launch {
+            val created = withContext(Dispatchers.IO) {
+                target.createNote(type = type, title = if (voice) "Voice note" else "", colorId = selectedColor ?: "yellow")
             }
-            OutlinedButton(
-                enabled = repository != null,
-                onClick = {
-                    val target = repository ?: return@OutlinedButton
-                    scope.launch {
-                        val created = withContext(Dispatchers.IO) {
-                            target.createNote(type = NoteType.TEXT, title = "Voice note")
-                        }
-                        onOpenNote(created.id)
+            createPickerVisible = false
+            onOpenNote(created.id)
+        }
+    }
+    fun duplicateSelected() {
+        val target = repository ?: return
+        val ids = selectedIds.toList()
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                ids.mapNotNull(target::getNote).filterNot { it.isLocked }.forEach { original ->
+                    val copy = target.createNote(
+                        type = original.type,
+                        title = if (original.title.isBlank()) "Copy" else "Copy of " + original.title,
+                        body = original.body,
+                        colorId = original.colorId
+                    )
+                    target.updateNote(copy.id) { it.copy(bodyFormat = original.bodyFormat, isComplete = original.isComplete) }
+                    target.listChecklistItems(original.id).forEachIndexed { index, item ->
+                        target.upsertChecklistItem(item.copy(
+                            id = UUID.randomUUID().toString(), noteId = copy.id, sortOrder = index.toLong()
+                        ))
                     }
+                }
+            }
+            selectedIds = emptyList()
+            Toast.makeText(context, "Notes duplicated.", Toast.LENGTH_SHORT).show()
+        }
+    }
+    fun checkSelected() {
+        val target = repository ?: return
+        val ids = selectedIds.toList()
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                ids.mapNotNull(target::getNote).filter { !it.isLocked && it.type == NoteType.CHECKLIST }.forEach { note ->
+                    val checked = target.listChecklistItems(note.id).map { it.copy(isChecked = true) }
+                    target.saveEditorSnapshot(EditorSnapshot(
+                        noteId = note.id, type = note.type, title = note.title, body = note.body,
+                        colorId = note.colorId, isPinned = note.isPinned, isLocked = note.isLocked,
+                        items = checked, isComplete = checked.isNotEmpty(), bodyFormat = note.bodyFormat
+                    ))
+                }
+            }
+            selectedIds = emptyList()
+            Toast.makeText(context, "Selected checklists marked complete.", Toast.LENGTH_SHORT).show()
+        }
+    }
+    fun sendSelected() {
+        val target = repository ?: return
+        scope.launch {
+            val text = withContext(Dispatchers.IO) {
+                selectedIds.mapNotNull(target::getNote).filterNot { it.isLocked }.joinToString("\n\n") { note ->
+                    buildString {
+                        append(note.title.ifBlank { "Untitled note" })
+                        if (note.body.isNotBlank()) append("\n").append(note.body)
+                        if (note.type == NoteType.CHECKLIST) target.listChecklistItems(note.id).forEach { item ->
+                            append("\n").append(if (item.isChecked) "[x] " else "[ ] ").append(item.content)
+                        }
+                    }
+                }
+            }
+            if (text.isBlank()) Toast.makeText(context, "Unlock a note before sharing it.", Toast.LENGTH_SHORT).show()
+            else runCatching {
+                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }, "Share notes"))
+            }.onFailure { Toast.makeText(context, "No app is available to share these notes.", Toast.LENGTH_SHORT).show() }
+            selectedIds = emptyList()
+        }
+    }
+    fun lockSelected() {
+        if (!PremiumFeatureAccess.canCreateVaultLocks(isPremium)) {
+            Toast.makeText(context, "Creating a new Vault lock requires Premium.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!vaultManager.hasMasterPin()) {
+            Toast.makeText(context, "Set a master PIN in Settings before locking notes.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val target = repository ?: return
+        val ids = selectedIds.toList()
+        scope.launch {
+            val locked = withContext(Dispatchers.IO) {
+                runCatching {
+                    val store = AndroidNotesContainer.get(context.applicationContext)
+                    ids.mapNotNull(target::getNote).filterNot { it.isLocked }.forEach { note ->
+                        vaultManager.ensureNoteKey(store.database, note.id)
+                        target.updateNote(note.id) { it.copy(isLocked = true) }
+                    }
+                }.isSuccess
+            }
+            selectedIds = emptyList()
+            Toast.makeText(context, if (locked) "Selected notes locked." else "One or more notes could not be locked.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize().testTag("feed-scaffold"),
+        topBar = {
+            if (status == NoteStatus.ACTIVE) {
+              if (selectedIds.isNotEmpty()) {
+                TopAppBar(
+                    navigationIcon = {
+                        IconButton(onClick = { selectedIds = emptyList() }, modifier = Modifier.testTag("multiselect-close")) { Text("×") }
+                    },
+                    title = { Text(selectedIds.size.toString() + " selected", modifier = Modifier.testTag("multiselect-count")) },
+                    actions = {
+                        IconButton(onClick = { selectedIds = snapshot.all.map { it.note.id } }, modifier = Modifier.testTag("multiselect-select-all")) {
+                            Text("☑")
+                        }
+                    }
+                )
+            } else TopAppBar(
+                navigationIcon = {
+                    IconButton(onClick = onOpenDrawer, modifier = Modifier.testTag("open-navigation-drawer")) { Text("☰") }
                 },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("quick-voice-note")
-            ) { Text("🎙 Voice note") }
-        } else {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    if (status == NoteStatus.ARCHIVED) "Archived notes" else "Trash · retained for 30 days",
-                    style = MaterialTheme.typography.titleSmall
-                )
-                if (status == NoteStatus.TRASH) {
-                    TextButton(
-                        enabled = repository != null && snapshot.all.isNotEmpty(),
-                        onClick = { emptyTrashConfirmation = true },
-                        modifier = Modifier.testTag("empty-trash")
-                    ) { Text("Empty Trash") }
-                }
-            }
-        }
-
-        OutlinedTextField(
-            value = searchText,
-            onValueChange = { searchText = it },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                .testTag("feed-search"),
-            singleLine = true,
-            label = { Text("Search notes") },
-            placeholder = { Text("Search titles, text and checklist items") }
-        )
-
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 4.dp).testTag("color-filter-bar"),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            FilterChip(
-                selected = selectedColor == null,
-                onClick = { selectedColor = null },
-                label = { Text("All (" + allCount + ")") },
-                modifier = Modifier.testTag("color-filter-all")
-            )
-            StickyNotePalette.colors.forEach { token ->
-                val colorId = token.name.lowercase()
-                Row(
-                    modifier = Modifier
-                        .background(
-                            if (selectedColor == colorId) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                            CircleShape
-                        )
-                        .combinedClickable(onClick = {
-                            selectedColor = if (selectedColor == colorId) null else colorId
-                        })
-                        .padding(horizontal = 9.dp, vertical = 8.dp)
-                        .testTag("color-filter-" + colorId),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        modifier = Modifier.size(16.dp),
-                        shape = CircleShape,
-                        color = token.background,
-                        border = BorderStroke(1.dp, token.foreground.copy(alpha = 0.45f))
-                    ) {}
-                    Text((colorCountById[colorId] ?: 0).toString())
-                }
-            }
-        }
-
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box {
-                FilterChip(
-                    selected = selectedTagId != null,
-                    onClick = { tagMenuExpanded = true },
-                    label = { Text(selectedTag?.let { "#" + it } ?: "#tag") },
-                    modifier = Modifier.testTag("tag-filter")
-                )
-                DropdownMenu(tagMenuExpanded, onDismissRequest = { tagMenuExpanded = false }) {
-                    DropdownMenuItem(text = { Text("All tags") }, onClick = {
-                        selectedTagId = null
-                        tagMenuExpanded = false
-                    })
-                    tagCounts.forEach { item ->
-                        DropdownMenuItem(
-                            text = { Text("#" + item.tag.name + " (" + item.count + ")") },
-                            onClick = {
-                                selectedTagId = item.tag.tagId
-                                tagMenuExpanded = false
-                            }
-                        )
-                    }
-                }
-            }
-            TextButton(
-                onClick = { viewMode = viewMode.next() },
-                modifier = Modifier.testTag("view-switcher")
-            ) { Text(viewMode.label) }
-            Box {
-                TextButton(onClick = { sortMenuExpanded = true }, modifier = Modifier.testTag("sort-menu")) {
-                    Text("Sort")
-                }
-                DropdownMenu(sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
-                    NoteSortOrder.entries.forEach { item ->
-                        DropdownMenuItem(
-                            text = { Text(item.label()) },
-                            onClick = { sortOrder = item; sortMenuExpanded = false }
-                        )
-                    }
-                }
-            }
-        }
-
-        if (selectedIds.isNotEmpty()) {
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(selectedIds.size.toString() + " selected", style = MaterialTheme.typography.labelMedium)
-                Box {
-                    TextButton(onClick = { colorMenuExpanded = true }) { Text("Bulk Change Color") }
-                    DropdownMenu(colorMenuExpanded, onDismissRequest = { colorMenuExpanded = false }) {
-                        StickyNotePalette.colors.forEach { token ->
-                            DropdownMenuItem(text = { Text(token.displayName) }, onClick = {
-                                runBulk { repo, ids -> repo.bulkSetColor(ids, token.name.lowercase()) }
-                                colorMenuExpanded = false
-                            })
+                title = {
+                    Text(
+                        when (status) {
+                            NoteStatus.ACTIVE -> "VibeSync Notes"
+                            NoteStatus.ARCHIVED -> "Archive"
+                            NoteStatus.TRASH -> "Trash Bin"
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                actions = {
+                    IconButton(onClick = { viewDialogVisible = true }, modifier = Modifier.testTag("view-color-options")
+                        .semantics { contentDescription = "View and color options" }) { Text("▦") }
+                    Box {
+                        IconButton(onClick = { overflowExpanded = true }, modifier = Modifier.testTag("feed-overflow")
+                            .semantics { contentDescription = "More options" }) { Text("⋮") }
+                        DropdownMenu(overflowExpanded, onDismissRequest = { overflowExpanded = false }) {
+                            DropdownMenuItem(text = { Text(if (searchExpanded) "Close search" else "Search") },
+                                onClick = {
+                                    searchExpanded = !searchExpanded
+                                    if (!searchExpanded) searchText = ""
+                                    overflowExpanded = false
+                                }, modifier = Modifier.testTag("toggle-feed-search"))
+                            if (status == NoteStatus.TRASH) DropdownMenuItem(
+                                text = { Text("Empty Trash") },
+                                onClick = { emptyTrashConfirmation = true; overflowExpanded = false }
+                            )
                         }
                     }
                 }
-                TextButton(onClick = { runBulk { repo, ids -> repo.bulkPin(ids) } }, modifier = Modifier.testTag("bulk-pin")) {
-                    Text("Bulk Pin")
+            )
+            }
+        },
+        bottomBar = {
+            Column(Modifier.fillMaxWidth()) {
+                if (selectedIds.isNotEmpty() && status == NoteStatus.ACTIVE) {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 6.dp, vertical = 2.dp).testTag("multiselect-bottom-actions"),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = { runBulk { repo, ids -> repo.bulkArchive(ids) } }, modifier = Modifier.testTag("bulk-archive")) { Text("Archive") }
+                        TextButton(onClick = { runBulk { repo, ids -> repo.bulkMoveToTrash(ids) } }, modifier = Modifier.testTag("bulk-trash")) { Text("Delete") }
+                        TextButton(onClick = { colorSheetVisible = true }, modifier = Modifier.testTag("bulk-color")) { Text("Color") }
+                        TextButton(onClick = {
+                            val target = repository ?: return@TextButton
+                            val first = selectedIds.firstOrNull() ?: return@TextButton
+                            scope.launch {
+                                existingReminder = withContext(Dispatchers.IO) { target.listReminders(first).firstOrNull { it.isActive } }
+                                reminderPickerVisible = true
+                            }
+                        }, modifier = Modifier.testTag("bulk-reminder")) { Text("Reminder") }
+                        Box {
+                            TextButton(onClick = { moreActionsExpanded = true }, modifier = Modifier.testTag("bulk-more")) { Text("More") }
+                            DropdownMenu(moreActionsExpanded, onDismissRequest = { moreActionsExpanded = false }) {
+                                DropdownMenuItem(text = { Text("Check") }, onClick = { moreActionsExpanded = false; checkSelected() }, modifier = Modifier.testTag("bulk-check"))
+                                DropdownMenuItem(text = { Text("Duplicate") }, onClick = { moreActionsExpanded = false; duplicateSelected() }, modifier = Modifier.testTag("bulk-duplicate"))
+                                DropdownMenuItem(text = { Text("Pin to the top") }, onClick = { moreActionsExpanded = false; runBulk { repo, ids -> repo.bulkPin(ids) } }, modifier = Modifier.testTag("bulk-pin"))
+                                DropdownMenuItem(text = { Text("Send") }, onClick = { moreActionsExpanded = false; sendSelected() }, modifier = Modifier.testTag("bulk-send"))
+                                DropdownMenuItem(text = { Text("Lock") }, onClick = { moreActionsExpanded = false; lockSelected() }, modifier = Modifier.testTag("bulk-lock"))
+                            }
+                        }
+                    }
+                } else if (adsReady && status == NoteStatus.ACTIVE && searchText.isBlank()) {
+                    Box(Modifier.fillMaxWidth().height(50.dp).testTag("feed-ad-compact-slot"), contentAlignment = Alignment.Center) {
+                        feedBannerContent()
+                    }
                 }
-                if (status == NoteStatus.ACTIVE) {
-                    TextButton(
-                        onClick = { runBulk { repo, ids -> repo.bulkArchive(ids) } },
-                        modifier = Modifier.testTag("bulk-archive")
-                    ) { Text("Bulk Archive") }
-                    TextButton(
-                        onClick = { runBulk { repo, ids -> repo.bulkMoveToTrash(ids) } },
-                        modifier = Modifier.testTag("bulk-trash")
-                    ) { Text("Bulk Delete to Trash") }
-                }
-                TextButton(onClick = { selectedIds = emptyList() }) { Text("Cancel") }
+            }
+        },
+        floatingActionButton = {
+            if (status == NoteStatus.ACTIVE && selectedIds.isEmpty()) {
+                FloatingActionButton(onClick = { createPickerVisible = true }, modifier = Modifier.testTag("feed-create-fab")) { Text("+") }
             }
         }
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box {
+                    TextButton(onClick = { sortMenuExpanded = true }, modifier = Modifier.testTag("sort-menu").height(32.dp)) {
+                        Text("Sort by " + sortOrder.sortLabel() + "  ▾", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    DropdownMenu(sortMenuExpanded, onDismissRequest = { sortMenuExpanded = false }) {
+                        NoteSortOrder.entries.forEach { item ->
+                            DropdownMenuItem(text = { Text(item.menuLabel()) }, onClick = { sortOrder = item; sortMenuExpanded = false },
+                                modifier = Modifier.testTag("sort-option-" + item.name.lowercase()))
+                        }
+                    }
+                }
+            }
+            if (searchExpanded) OutlinedTextField(
+                value = searchText, onValueChange = { searchText = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).testTag("feed-search"),
+                singleLine = true, label = { Text("Search notes") }, placeholder = { Text("Search titles, text and checklists") },
+                trailingIcon = {
+                    IconButton(onClick = { searchText = ""; searchExpanded = false }, modifier = Modifier.testTag("dismiss-feed-search")) { Text("×") }
+                }
+            )
+            if (status == NoteStatus.ACTIVE) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box {
+                        FilterChip(selected = selectedTagId != null, onClick = { tagMenuExpanded = true },
+                            label = { Text(selectedTag?.let { "#$it" } ?: "#tag") }, modifier = Modifier.testTag("tag-filter"))
+                        DropdownMenu(tagMenuExpanded, onDismissRequest = { tagMenuExpanded = false }) {
+                            DropdownMenuItem(text = { Text("All tags") }, onClick = { selectedTagId = null; tagMenuExpanded = false })
+                            tagCounts.forEach { item -> DropdownMenuItem(
+                                text = { Text("#" + item.tag.name + " (" + item.count + ")") },
+                                onClick = { selectedTagId = item.tag.tagId; tagMenuExpanded = false }
+                            ) }
+                        }
+                    }
+                    if (selectedColor != null) {
+                        val color = StickyNotePalette.colors.first { it.name.equals(selectedColor, true) }
+                        TextButton(onClick = { selectedColor = null }, modifier = Modifier.testTag("clear-color-filter")) { Text(color.displayName + " ×") }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text(presentation.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(if (status == NoteStatus.ARCHIVED) "Archived notes" else "Trash · retained for 30 days", style = MaterialTheme.typography.titleSmall)
+                if (status == NoteStatus.TRASH) TextButton(enabled = repository != null && snapshot.all.isNotEmpty(),
+                    onClick = { emptyTrashConfirmation = true }, modifier = Modifier.testTag("empty-trash")) { Text("Empty Trash") }
+            }
 
-        Column(Modifier.fillMaxWidth().weight(1f)) {
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 when {
-            databaseLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(StringCatalog.text("navigation.databaseLoading", selectedLanguage))
-            }
-            databaseFailed -> Text(
-                StringCatalog.text("navigation.databaseFailure", selectedLanguage),
-                modifier = Modifier.padding(24.dp),
-                color = MaterialTheme.colorScheme.error
-            )
-            repository == null -> Text("Notes are unavailable.", modifier = Modifier.padding(24.dp))
-            snapshot.all.isEmpty() -> Box(
-                Modifier.fillMaxSize().testTag("feed-empty"),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    if (searchText.isNotBlank()) "No matching notes" else when (status) {
-                        NoteStatus.ACTIVE -> StringCatalog.text("navigation.emptyNotes", selectedLanguage)
-                        NoteStatus.ARCHIVED -> "No archived notes."
-                        NoteStatus.TRASH -> "Trash is empty."
+                    databaseLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(StringCatalog.text("navigation.databaseLoading", selectedLanguage))
                     }
-                )
-            }
-            else -> FeedResults(
-                snapshot = snapshot,
-                viewMode = viewMode,
-                selectedIds = selectedIds.toSet(),
-                status = status,
-                onCardClick = { item ->
-                    if (selectedIds.isNotEmpty()) {
-                        selectedIds = if (item.note.id in selectedIds) selectedIds - item.note.id
-                        else selectedIds + item.note.id
-                    } else {
-                        onOpenNote(item.note.id)
+                    databaseFailed -> Text(StringCatalog.text("navigation.databaseFailure", selectedLanguage),
+                        modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
+                    repository == null -> Text("Notes are unavailable.", modifier = Modifier.padding(24.dp))
+                    snapshot.all.isEmpty() -> Box(Modifier.fillMaxSize().testTag("feed-empty"), contentAlignment = Alignment.Center) {
+                        Text(if (searchText.isNotBlank()) "No matching notes" else when (status) {
+                            NoteStatus.ACTIVE -> StringCatalog.text("navigation.emptyNotes", selectedLanguage)
+                            NoteStatus.ARCHIVED -> "No archived notes."
+                            NoteStatus.TRASH -> "Trash is empty."
+                        })
                     }
-                },
-                onLongPress = { item ->
-                    selectedIds = if (item.note.id in selectedIds) selectedIds - item.note.id
-                    else selectedIds + item.note.id
-                },
-                onRestore = { id ->
-                    scope.launch { withContext(Dispatchers.IO) { repository.restoreFromTrash(id) } }
-                },
-                onUnarchive = { id ->
-                    scope.launch { withContext(Dispatchers.IO) { repository.setStatus(id, NoteStatus.ACTIVE) } }
+                    else -> FeedResults(
+                        snapshot = snapshot, viewMode = viewMode, largeGrid = presentation == FeedPresentationMode.LARGE_GRID,
+                        selectedIds = selectedIds.toSet(), status = status,
+                        onCardClick = { item ->
+                            if (selectedIds.isNotEmpty()) selectedIds = if (item.note.id in selectedIds) selectedIds - item.note.id else selectedIds + item.note.id
+                            else onOpenNote(item.note.id)
+                        },
+                        onLongPress = { item ->
+                            if (status == NoteStatus.ACTIVE) selectedIds = if (item.note.id in selectedIds) selectedIds - item.note.id else selectedIds + item.note.id
+                        },
+                        onRestore = { id -> scope.launch { withContext(Dispatchers.IO) { repository.restoreFromTrash(id) } } },
+                        onUnarchive = { id -> scope.launch { withContext(Dispatchers.IO) { repository.setStatus(id, NoteStatus.ACTIVE) } } }
+                    )
                 }
-            )
-                }
-            }
-            if (adsReady && status == NoteStatus.ACTIVE && searchText.isBlank()) {
-                feedBannerContent()
             }
         }
     }
 
-    if (emptyTrashConfirmation) {
-        AlertDialog(
-            onDismissRequest = { emptyTrashConfirmation = false },
-            title = { Text("Empty Trash?") },
-            text = { Text("This permanently deletes every note currently in Trash. This action cannot be undone.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    emptyTrashConfirmation = false
-                    val target = repository
-                    if (target != null) scope.launch {
-                        withContext(Dispatchers.IO) { target.emptyTrash() }
+    if (createPickerVisible) AlertDialog(
+        onDismissRequest = { createPickerVisible = false }, title = { Text("Create a note") },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = { createNote(NoteType.TEXT) }, modifier = Modifier.fillMaxWidth().testTag("create-text-note")) { Text("Text note") }
+            TextButton(onClick = { createNote(NoteType.CHECKLIST) }, modifier = Modifier.fillMaxWidth().testTag("create-checklist-note")) { Text("Checklist") }
+            TextButton(onClick = { createNote(NoteType.TEXT, true) }, modifier = Modifier.fillMaxWidth().testTag("quick-voice-note")) { Text("Voice note") }
+        } },
+        confirmButton = { TextButton(onClick = { createPickerVisible = false }) { Text("Cancel") } }
+    )
+
+    if (viewDialogVisible) AlertDialog(
+        onDismissRequest = { viewDialogVisible = false }, title = { Text("View and color") },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("View mode", style = MaterialTheme.typography.titleSmall)
+            FeedPresentationMode.entries.forEach { mode ->
+                TextButton(onClick = { presentation = mode; viewDialogVisible = false },
+                    modifier = Modifier.fillMaxWidth().testTag("feed-view-" + mode.name.lowercase().replace('_','-'))) {
+                    Text(if (presentation == mode) "✓  " + mode.label else mode.label)
+                }
+            }
+            Text("Filter by color", style = MaterialTheme.typography.titleSmall)
+            StickyNotePalette.colors.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    row.forEach { token ->
+                        val id = token.name.lowercase()
+                        Column(Modifier.testTag("color-filter-" + id).clickable {
+                            selectedColor = if (selectedColor == id) null else id
+                            viewDialogVisible = false
+                        }.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Surface(Modifier.size(28.dp), shape = CircleShape, color = token.background,
+                                border = BorderStroke(if (selectedColor == id) 3.dp else 1.dp, token.foreground)) {}
+                            Text(token.displayName, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        }
                     }
-                }, modifier = Modifier.testTag("confirm-empty-trash")) { Text("Delete permanently") }
+                }
+            }
+            TextButton(onClick = { selectedColor = null; viewDialogVisible = false }) { Text("All colors (" + allCount + ")") }
+        } },
+        confirmButton = { TextButton(onClick = { viewDialogVisible = false }) { Text("Done") } }
+    )
+
+    if (colorSheetVisible) ModalBottomSheet(onDismissRequest = { colorSheetVisible = false }) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Change selected note color", style = MaterialTheme.typography.titleMedium)
+            StickyNotePalette.colors.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    row.forEach { token ->
+                        Column(Modifier.testTag("bulk-color-" + token.name.lowercase()).clickable {
+                            runBulk { repo, ids -> repo.bulkSetColor(ids, token.name.lowercase()) }
+                            colorSheetVisible = false
+                        }.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Surface(Modifier.size(34.dp), shape = CircleShape, color = token.background,
+                                border = BorderStroke(1.dp, token.foreground)) {}
+                            Text(token.displayName, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (reminderPickerVisible) {
+        val firstId = selectedIds.firstOrNull()
+        if (firstId != null) ReminderPickerSheet(
+            noteId = firstId, existing = existingReminder,
+            onSave = { reminder ->
+                val target = repository
+                if (target != null) scope.launch {
+                    val ids = selectedIds.toList()
+                    withContext(Dispatchers.IO) {
+                        ids.forEach { id -> target.upsertReminder(reminder.copy(
+                            id = if (id == firstId) reminder.id else UUID.randomUUID().toString(), noteId = id
+                        )) }
+                    }
+                    ids.forEach { id -> target.listReminders(id).firstOrNull { it.isActive && it.triggerAt == reminder.triggerAt }
+                        ?.let { ReminderAlarmScheduler.forContext(context).schedule(it) } }
+                    reminderPickerVisible = false
+                    selectedIds = emptyList()
+                }
             },
-            dismissButton = { TextButton(onClick = { emptyTrashConfirmation = false }) { Text("Cancel") } }
+            onDelete = { reminderId ->
+                scope.launch {
+                    val target = repository ?: return@launch
+                    val ids = selectedIds.toList()
+                    withContext(Dispatchers.IO) {
+                        ids.forEach { id -> target.listReminders(id).firstOrNull {
+                            it.id == reminderId || it.triggerAt == existingReminder?.triggerAt
+                        }?.let { target.deleteReminder(it.id) } }
+                    }
+                    reminderPickerVisible = false
+                    selectedIds = emptyList()
+                }
+            },
+            onDismiss = { reminderPickerVisible = false }
         )
     }
+
+    if (emptyTrashConfirmation) AlertDialog(
+        onDismissRequest = { emptyTrashConfirmation = false }, title = { Text("Empty Trash?") },
+        text = { Text("This permanently deletes every note currently in Trash. This action cannot be undone.") },
+        confirmButton = { TextButton(onClick = {
+            emptyTrashConfirmation = false
+            repository?.let { target -> scope.launch { withContext(Dispatchers.IO) { target.emptyTrash() } } }
+        }, modifier = Modifier.testTag("confirm-empty-trash")) { Text("Delete permanently") } },
+        dismissButton = { TextButton(onClick = { emptyTrashConfirmation = false }) { Text("Cancel") } }
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FeedResults(
-    snapshot: FeedSnapshot,
-    viewMode: FeedViewMode,
-    selectedIds: Set<String>,
-    status: NoteStatus,
-    onCardClick: (FeedNote) -> Unit,
-    onLongPress: (FeedNote) -> Unit,
-    onRestore: (String) -> Unit,
-    onUnarchive: (String) -> Unit
+    snapshot: FeedSnapshot, viewMode: FeedViewMode, largeGrid: Boolean, selectedIds: Set<String>,
+    status: NoteStatus, onCardClick: (FeedNote) -> Unit, onLongPress: (FeedNote) -> Unit,
+    onRestore: (String) -> Unit, onUnarchive: (String) -> Unit
 ) {
     if (viewMode == FeedViewMode.STICKY_GRID) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val gridColumns = if (maxWidth >= 600.dp) {
-                StaggeredGridCells.Adaptive(200.dp)
-            } else {
-                StaggeredGridCells.Fixed(2)
-            }
+            val cells = if (maxWidth >= 600.dp) StaggeredGridCells.Adaptive(200.dp)
+            else StaggeredGridCells.Fixed(if (largeGrid && maxWidth >= 360.dp) 3 else 2)
             LazyVerticalStaggeredGrid(
-                columns = gridColumns,
-                modifier = Modifier.fillMaxSize().testTag("feed-sticky-grid"),
-                verticalItemSpacing = 10.dp,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp
-                )
+                columns = cells, modifier = Modifier.fillMaxSize().testTag(if (largeGrid) "feed-large-grid" else "feed-sticky-grid"),
+                verticalItemSpacing = 10.dp, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)
             ) {
                 if (snapshot.pinned.isNotEmpty()) {
-                    item(span = StaggeredGridItemSpan.FullLine) {
-                        Text("Pinned", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("pinned-header"))
-                    }
+                    item(span = StaggeredGridItemSpan.FullLine) { Text("Pinned", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("pinned-header")) }
                     items(snapshot.pinned, key = { it.note.id }) { item ->
-                        FeedNoteCard(item, viewMode, item.note.id in selectedIds, status,
-                            { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
+                        FeedNoteCard(item, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
                     }
                 }
                 if (snapshot.standard.isNotEmpty()) {
-                    if (snapshot.pinned.isNotEmpty()) item(span = StaggeredGridItemSpan.FullLine) {
-                        Text("Notes", style = MaterialTheme.typography.titleMedium)
-                    }
+                    if (snapshot.pinned.isNotEmpty()) item(span = StaggeredGridItemSpan.FullLine) { Text("Notes", style = MaterialTheme.typography.titleMedium) }
                     items(snapshot.standard, key = { it.note.id }) { item ->
-                        FeedNoteCard(item, viewMode, item.note.id in selectedIds, status,
-                            { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
+                        FeedNoteCard(item, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
                     }
                 }
             }
         }
-    } else {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().testTag(
-                if (viewMode == FeedViewMode.COMPACT_LIST) "notes-feed-list" else "feed-detailed-list"
-            ),
-            state = rememberLazyListState(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp)
-        ) {
-            if (snapshot.pinned.isNotEmpty()) {
-                item { Text("Pinned", style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp).testTag("pinned-header")) }
-                items(snapshot.pinned, key = { it.note.id }) { item ->
-                    FeedNoteCard(item, viewMode, item.note.id in selectedIds, status,
-                        { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
-                }
+    } else LazyColumn(
+        modifier = Modifier.fillMaxSize().testTag(if (viewMode == FeedViewMode.COMPACT_LIST) "notes-feed-list" else "feed-detailed-list"),
+        state = rememberLazyListState(), verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(vertical = 8.dp)
+    ) {
+        if (snapshot.pinned.isNotEmpty()) {
+            item { Text("Pinned", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp).testTag("pinned-header")) }
+            items(snapshot.pinned, key = { it.note.id }) { item ->
+                FeedNoteCard(item, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
             }
-            if (snapshot.standard.isNotEmpty()) {
-                if (snapshot.pinned.isNotEmpty()) item {
-                    Text("Notes", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp))
-                }
-                items(snapshot.standard, key = { it.note.id }) { item ->
-                    FeedNoteCard(item, viewMode, item.note.id in selectedIds, status,
-                        { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
-                }
+        }
+        if (snapshot.standard.isNotEmpty()) {
+            if (snapshot.pinned.isNotEmpty()) item { Text("Notes", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp)) }
+            items(snapshot.standard, key = { it.note.id }) { item ->
+                FeedNoteCard(item, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
             }
         }
     }
@@ -493,127 +570,78 @@ private fun FeedResults(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FeedNoteCard(
-    item: FeedNote,
-    viewMode: FeedViewMode,
-    selected: Boolean,
-    status: NoteStatus,
-    onClick: () -> Unit,
-    onLongPress: () -> Unit,
-    onRestore: (String) -> Unit,
-    onUnarchive: (String) -> Unit
+    item: FeedNote, viewMode: FeedViewMode, selected: Boolean, status: NoteStatus,
+    onClick: () -> Unit, onLongPress: () -> Unit, onRestore: (String) -> Unit, onUnarchive: (String) -> Unit
 ) {
     val note = item.note
-    val token = StickyNotePalette.colors.firstOrNull { it.name.equals(note.colorId, ignoreCase = true) }
+    val token = StickyNotePalette.colors.firstOrNull { it.name.equals(note.colorId, true) }
     val locked = note.isLocked
     val title = if (locked) "Locked Note" else note.title.ifBlank { "Untitled note" }
     val preview = if (locked) "" else item.snippet ?: note.body
-    val headlineDecoration = if (!locked && note.isComplete) TextDecoration.LineThrough else TextDecoration.None
-
-    Card(
-        modifier = Modifier.fillMaxWidth()
-            .testTag("feed-note-" + note.id)
-            .combinedClickable(onClick = onClick, onLongClick = onLongPress),
-        colors = CardDefaults.cardColors(containerColor = token?.background ?: MaterialTheme.colorScheme.surface),
-        border = BorderStroke(
-            if (selected) 2.dp else 1.dp,
-            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-        )
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag("feed-note-" + note.id).combinedClickable(onClick = onClick, onLongClick = onLongPress),
+        color = token?.background ?: MaterialTheme.colorScheme.surface, shape = MaterialTheme.shapes.large,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    modifier = Modifier.weight(1f).then(
-                        if (!locked && note.isComplete) {
-                            Modifier.testTag("feed-title-strikethrough-" + note.id)
-                        } else {
-                            Modifier
-                        }
+                    Modifier.weight(1f).testTag(
+                        if (!locked && note.isComplete) "feed-title-strikethrough-" + note.id
+                        else "feed-title-" + note.id
                     )
                 ) {
-                    Text(
-                        title,
-                        modifier = Modifier.testTag("feed-title-" + note.id),
+                    Text(title, modifier = Modifier.testTag("feed-title-" + note.id),
                         color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleMedium.copy(textDecoration = headlineDecoration),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                        style = MaterialTheme.typography.titleMedium.copy(textDecoration = if (!locked && note.isComplete) TextDecoration.LineThrough else TextDecoration.None),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 if (selected) Text("✓", color = MaterialTheme.colorScheme.primary)
                 else if (note.isPinned) Text("Pinned", color = token?.foreground ?: MaterialTheme.colorScheme.onSurface)
             }
-            if (locked) {
-                Text(
-                    "Locked Note • Tap to Unlock",
+            if (locked) Text("Locked note · Tap to unlock", modifier = Modifier.testTag("feed-locked-shield-" + note.id),
+                color = token?.foreground ?: MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium)
+            else {
+                Text(if (note.type == NoteType.CHECKLIST) "Checklist" else "Text note",
+                    color = token?.foreground ?: MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelSmall)
+                if ((viewMode != FeedViewMode.COMPACT_LIST || item.snippet != null) && preview.isNotBlank()) Text(
+                    highlightSnippet(preview, token?.foreground ?: MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.testTag("feed-preview-" + note.id),
                     color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.testTag("feed-locked-shield-" + note.id)
-                )
-            } else {
-                Text(
-                    if (note.type == NoteType.CHECKLIST) "Checklist" else "Text note",
-                    color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.labelSmall
-                )
-                if ((viewMode != FeedViewMode.COMPACT_LIST || item.snippet != null) && preview.isNotBlank()) {
-                    Text(
-                        highlightSnippet(preview, token?.foreground ?: MaterialTheme.colorScheme.primary),
-                        modifier = Modifier.testTag("feed-preview-" + note.id),
-                        color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
-                        maxLines = when (viewMode) {
-                            FeedViewMode.COMPACT_LIST -> 2
-                            FeedViewMode.DETAILED_LIST -> 3
-                            FeedViewMode.STICKY_GRID -> 5
-                        },
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                    maxLines = if (viewMode == FeedViewMode.COMPACT_LIST) 2 else 4, overflow = TextOverflow.Ellipsis)
                 if (note.type == NoteType.CHECKLIST && item.checklistTotal > 0) {
-                    val progress = item.checklistChecked.toFloat() / item.checklistTotal.toFloat()
-                    LinearProgressIndicator(
-                        progress = { progress.coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth().testTag("feed-progress-" + note.id)
-                    )
-                    Text(
-                        item.checklistChecked.toString() + "/" + item.checklistTotal + " completed",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = token?.foreground ?: MaterialTheme.colorScheme.onSurface
-                    )
+                    LinearProgressIndicator(progress = { (item.checklistChecked.toFloat() / item.checklistTotal).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth().testTag("feed-progress-" + note.id))
+                    Text(item.checklistChecked.toString() + "/" + item.checklistTotal + " completed",
+                        style = MaterialTheme.typography.labelSmall, color = token?.foreground ?: MaterialTheme.colorScheme.onSurface)
                 }
-                if (item.tagNames.isNotEmpty()) {
-                    Text(
-                        item.tagNames.joinToString(" ") { "#" + it },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = token?.foreground ?: MaterialTheme.colorScheme.onSurface
-                    )
-                }
+                if (item.tagNames.isNotEmpty()) Text(item.tagNames.joinToString(" ") { "#$it" },
+                    style = MaterialTheme.typography.labelSmall, color = token?.foreground ?: MaterialTheme.colorScheme.onSurface)
             }
-            if (status == NoteStatus.TRASH) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text((item.trashDaysRemaining ?: 0).toString() + " days left",
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.testTag("trash-countdown-" + note.id))
-                    TextButton(onClick = { onRestore(note.id) },
-                        modifier = Modifier.testTag("restore-" + note.id)) { Text("Restore") }
-                }
-            } else if (status == NoteStatus.ARCHIVED) {
-                TextButton(onClick = { onUnarchive(note.id) },
-                    modifier = Modifier.testTag("unarchive-" + note.id)) { Text("Unarchive") }
-            }
+            if (status == NoteStatus.TRASH) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                Text((item.trashDaysRemaining ?: 0).toString() + " days left", style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.testTag("trash-countdown-" + note.id))
+                TextButton(onClick = { onRestore(note.id) }, modifier = Modifier.testTag("restore-" + note.id)) { Text("Restore") }
+            } else if (status == NoteStatus.ARCHIVED) TextButton(onClick = { onUnarchive(note.id) },
+                modifier = Modifier.testTag("unarchive-" + note.id)) { Text("Unarchive") }
         }
     }
 }
 
-private fun NoteSortOrder.label(): String = when (this) {
-    NoteSortOrder.COLOR -> "Sort by Color"
+private fun NoteSortOrder.sortLabel(): String = when (this) {
+    NoteSortOrder.COLOR -> "color"
+    NoteSortOrder.MODIFIED_DATE -> "modified time"
+    NoteSortOrder.CREATED_DATE -> "created time"
+    NoteSortOrder.ALPHABETICAL -> "alphabetical"
+    NoteSortOrder.NEXT_REMINDER -> "next reminder time"
+}
+
+private fun NoteSortOrder.menuLabel(): String = when (this) {
+    NoteSortOrder.COLOR -> "Color"
     NoteSortOrder.MODIFIED_DATE -> "Modified Date"
     NoteSortOrder.CREATED_DATE -> "Created Date"
-    NoteSortOrder.ALPHABETICAL -> "Alphabetical (A–Z)"
+    NoteSortOrder.ALPHABETICAL -> "Alphabetical"
     NoteSortOrder.NEXT_REMINDER -> "Next Reminder Time"
 }
 
@@ -621,16 +649,10 @@ private fun highlightSnippet(raw: String, highlightColor: Color): AnnotatedStrin
     var cursor = 0
     while (cursor < raw.length) {
         val start = raw.indexOf("<mark>", cursor)
-        if (start < 0) {
-            append(raw.substring(cursor))
-            break
-        }
+        if (start < 0) { append(raw.substring(cursor)); break }
         append(raw.substring(cursor, start))
         val end = raw.indexOf("</mark>", start + 6)
-        if (end < 0) {
-            append(raw.substring(start))
-            break
-        }
+        if (end < 0) { append(raw.substring(start)); break }
         pushStyle(SpanStyle(fontWeight = FontWeight.Bold, background = highlightColor.copy(alpha = 0.22f)))
         append(raw.substring(start + 6, end))
         pop()

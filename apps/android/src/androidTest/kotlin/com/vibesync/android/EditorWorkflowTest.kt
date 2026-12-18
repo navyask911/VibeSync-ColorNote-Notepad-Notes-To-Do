@@ -71,8 +71,13 @@ class EditorWorkflowTest {
             }
             assertTagExists("editor-title")
             assertTagExists("editor-body")
-            assertTextExists("Ruled lines")
-            composeRule.onNodeWithText("Find in note").performScrollTo().performClick()
+            composeRule.onNodeWithTag("editor-top-bar").assertExists()
+            composeRule.onNodeWithTag("editor-color-swatch").assertExists()
+            composeRule.onNodeWithTag("editor-status-row").assertExists()
+            composeRule.onNodeWithTag("editor-bottom-actions").assertExists()
+            composeRule.onNodeWithTag("editor-overflow").performClick()
+            composeRule.onNodeWithText("Hide ruled lines").assertExists()
+            composeRule.onNodeWithText("Find in note").performClick()
             assertTagExists("editor-find-bar")
 
             val originalBody = note.body
@@ -89,7 +94,7 @@ class EditorWorkflowTest {
                 repository.getNote(note.id)?.body?.contains("updated") == true
             }
 
-            composeRule.onNodeWithText("Color").performScrollTo().performClick()
+            composeRule.onNodeWithTag("editor-color-swatch").performClick()
             composeRule.onNodeWithTag("editor-color-blue").performClick()
             composeRule.waitUntil(10_000) { repository.getNote(note.id)?.colorId == "blue" }
 
@@ -98,7 +103,8 @@ class EditorWorkflowTest {
                 assertTextExists(ThemeCatalog.tokensFor(theme).displayName)
             }
 
-            composeRule.onNodeWithText("View").performClick()
+            composeRule.onNodeWithTag("editor-overflow").performClick()
+            composeRule.onNodeWithText("Preview").performClick()
             composeRule.onNodeWithText("https://vibesyncro.com/help", substring = true).fetchSemanticsNode()
         } finally {
             leaveEditorAndWait()
@@ -142,7 +148,8 @@ class EditorWorkflowTest {
             assertTagExists("checklist-item-1")
             composeRule.onNodeWithTag("checklist-item-1").performTextInput("Tea")
 
-            composeRule.onNodeWithText("View").performClick()
+            composeRule.onNodeWithTag("editor-overflow").performClick()
+            composeRule.onNodeWithText("Preview").performClick()
             composeRule.onNodeWithText("Milk").performClick()
             composeRule.waitUntil(10_000) {
                 repository.listChecklistItems(note.id).firstOrNull { it.content == "Milk" }?.isChecked == true
@@ -152,7 +159,9 @@ class EditorWorkflowTest {
                 repository.getNote(note.id)?.isComplete == true
             }
 
+            composeRule.onNodeWithTag("editor-overflow").performClick()
             composeRule.onNodeWithText("Edit").performClick()
+            composeRule.onNodeWithTag("editor-overflow").performClick()
             composeRule.onNodeWithTag("checklist-uncheck-all").performClick()
             composeRule.waitUntil(10_000) {
                 repository.getNote(note.id)?.isComplete == false &&
@@ -182,12 +191,14 @@ class EditorWorkflowTest {
                     onLanguageSelected = {}
                 )
             }
+            composeRule.onNodeWithTag("feed-create-fab").performClick()
             composeRule.onNodeWithTag("create-text-note").performClick()
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty()
             }
             assertTagExists("editor-title")
-            composeRule.onNodeWithText("‹  Back").performClick()
+            composeRule.onNodeWithTag("editor-save").performClick()
+            composeRule.onNodeWithTag("feed-create-fab").performClick()
             composeRule.onNodeWithTag("create-checklist-note").performClick()
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("checklist-items").fetchSemanticsNodes().isNotEmpty()
@@ -315,7 +326,7 @@ class EditorWorkflowTest {
 
     private fun leaveEditorAndWait() {
         runCatching {
-            composeRule.onNodeWithText("‹  Back").performClick()
+            composeRule.onNodeWithTag("editor-save").performClick()
             composeRule.waitForIdle()
         }
     }

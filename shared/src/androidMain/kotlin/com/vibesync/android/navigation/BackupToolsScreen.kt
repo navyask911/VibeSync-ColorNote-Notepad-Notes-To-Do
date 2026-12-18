@@ -504,7 +504,7 @@ fun BackupToolsScreen(
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Scheduled local backups", style = MaterialTheme.typography.titleMedium)
-                Text("Automated Daily / Weekly local backups are a Premium feature. The worker only records a due marker; the user must re-enter the archive password in the app. No password or key is stored.")
+                Text("Automatic daily and weekly backups are a Premium feature. The background worker only marks a backup as due; open the app and enter the archive password to complete it. No password or key is stored.")
                 if (!isPremium) {
                     Button(onClick = onPremiumUpgrade, modifier = Modifier.testTag("premium-scheduled-backup-upgrade")) {
                         Text("Unlock scheduled backups")
@@ -543,8 +543,8 @@ fun BackupToolsScreen(
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Offline ColorNote import", style = MaterialTheme.typography.titleMedium)
-                Text("Supports ColorNote encrypted .backup/.doc formats 7.1, 7.2, 8.1 and 9.1, compatible local JSON record files, plain UTF-8 TXT, and folders of Markdown/TXT files. Unsupported versions, damaged files, locked entries and unrepresentable metadata are disclosed; source files are never changed.")
+                Text("Import notes", style = MaterialTheme.typography.titleMedium)
+                Text("Supports compatible encrypted backup files, local JSON records, UTF-8 text files, and folders of Markdown or TXT files. Unsupported versions, damaged files, locked entries and unrepresentable metadata are disclosed; source files are never changed.")
                 Button(onClick = { importOpenLauncher.launch(arrayOf("*/*")) }, enabled = database != null) {
                     Text("Import one file…")
                 }
@@ -606,7 +606,7 @@ fun BackupToolsScreen(
                     when (action) {
                         BackupPasswordAction.EXPORT_FILE, BackupPasswordAction.EXPORT_SCHEDULED -> "Set backup password"
                         BackupPasswordAction.RESTORE_ARCHIVE -> "Enter backup password"
-                        BackupPasswordAction.IMPORT_COLORNOTE -> "ColorNote master password"
+                        BackupPasswordAction.IMPORT_COLORNOTE -> "Import password"
                     }
                 )
             },
@@ -617,7 +617,7 @@ fun BackupToolsScreen(
                             BackupPasswordAction.EXPORT_FILE, BackupPasswordAction.EXPORT_SCHEDULED ->
                                 "Use at least 8 characters. VibeSync will not store this password; keep it somewhere safe."
                             BackupPasswordAction.RESTORE_ARCHIVE -> "The archive is not changed unless its authentication tag validates and all records pass schema checks."
-                            BackupPasswordAction.IMPORT_COLORNOTE -> "Used only to decrypt this local ColorNote backup. Leave blank when no master password was configured (ColorNote's default is used). It is not stored."
+                            BackupPasswordAction.IMPORT_COLORNOTE -> "Used only to decrypt this local backup. Leave blank when no master password was configured. It is not stored."
                         }
                     )
                     OutlinedTextField(
@@ -661,7 +661,7 @@ fun BackupToolsScreen(
                                     }
                                 } catch (failure: Exception) {
                                     chars.fill('\u0000')
-                                    status = "ColorNote import rejected: ${failure.message ?: "wrong password or unsupported file"}"
+                                    status = "Import rejected: ${failure.message ?: "wrong password or unsupported file"}"
                                     importBytes?.fill(0)
                                     importBytes = null
                                 }

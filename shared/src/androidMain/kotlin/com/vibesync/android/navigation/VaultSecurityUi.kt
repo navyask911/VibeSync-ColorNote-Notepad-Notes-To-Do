@@ -101,8 +101,8 @@ fun VaultLockScreen(
 ) {
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxWidth().padding(32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("VibeSync is locked", style = MaterialTheme.typography.headlineSmall)
-            Text("Authenticate with biometrics or your 4/6-digit master PIN to continue.")
+            Text("VibeSync Notes is locked", style = MaterialTheme.typography.headlineSmall)
+            Text("Use fingerprint or face unlock, or enter your 4- or 6-digit master PIN.")
             VaultCredentialFields(manager, database, null, onAuthenticated)
         }
     }
@@ -195,10 +195,10 @@ private fun VaultCredentialFields(
                     }
                 ) { Text("Use fingerprint or face") }
             } else {
-                Text("No enrolled strong biometric is available. PIN-only unlock is ready.")
+                Text("No compatible biometric is enrolled. PIN unlock is ready.")
             }
         } else if (!manager.canUseBiometric()) {
-            Text("This device has no available strong biometric enrollment. PIN-only unlock is supported.")
+            Text("This device has no compatible biometric enrollment. You can still unlock with your PIN.")
         }
         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }

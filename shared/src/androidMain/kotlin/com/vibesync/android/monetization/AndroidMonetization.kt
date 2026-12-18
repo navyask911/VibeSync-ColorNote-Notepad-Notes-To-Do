@@ -7,11 +7,13 @@ import android.os.Bundle
 import android.util.Base64
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.viewinterop.AndroidView
@@ -753,10 +755,10 @@ fun AdMobFeedBanner(modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val widthDp = maxWidth.value.toInt().coerceAtLeast(1)
         val adView = remember(context, bannerUnitId, widthDp) { AdView(context) }
-        AndroidView(factory = { adView }, modifier = Modifier.fillMaxWidth())
+        AndroidView(factory = { adView }, modifier = Modifier.fillMaxWidth().height(50.dp))
         LaunchedEffect(adView, bannerUnitId, widthDp, isPreviewMode) {
             if (!isPreviewMode) {
-                val adSize = AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, widthDp)
+                val adSize = AdSize.BANNER
                 val request = BannerAdRequest.Builder(bannerUnitId, adSize)
                     .setGoogleExtrasBundle(nonPersonalizedAdRequestExtras())
                     .build()

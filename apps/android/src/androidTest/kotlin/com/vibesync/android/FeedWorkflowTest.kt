@@ -208,6 +208,8 @@ class FeedWorkflowTest {
             composeRule.onNodeWithTag("feed-progress-" + complete.id, useUnmergedTree = true).assertExists()
 
             // Search previews remain visible and highlighted even in Compact List.
+            composeRule.onNodeWithTag("feed-overflow").performClick()
+            composeRule.onNodeWithTag("toggle-feed-search").performClick()
             composeRule.onNodeWithTag("feed-search").performTextInput("needlehighlight")
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithText("needlehighlight", substring = true).fetchSemanticsNodes().isNotEmpty()
@@ -215,7 +217,8 @@ class FeedWorkflowTest {
             composeRule.onNodeWithTag("feed-preview-" + visible.id, useUnmergedTree = true).assertExists()
             composeRule.onNodeWithTag("feed-search").performTextClearance()
 
-            composeRule.onNodeWithTag("view-switcher").performClick()
+            composeRule.onNodeWithTag("view-color-options").performClick()
+            composeRule.onNodeWithTag("feed-view-details").performClick()
             composeRule.onNodeWithTag("feed-title-" + locked.id, useUnmergedTree = true).assertExists()
             composeRule.onNodeWithText("Private title must not appear").assertDoesNotExist()
             assertTrue(
@@ -226,7 +229,8 @@ class FeedWorkflowTest {
                 ).fetchSemanticsNodes().isEmpty()
             )
 
-            composeRule.onNodeWithTag("view-switcher").performClick()
+            composeRule.onNodeWithTag("view-color-options").performClick()
+            composeRule.onNodeWithTag("feed-view-grid").performClick()
             composeRule.onNodeWithTag("feed-sticky-grid").assertExists()
             composeRule.onNodeWithTag("feed-note-" + locked.id).assertExists()
             composeRule.onNodeWithText("Locked Note").assertExists()
@@ -409,11 +413,13 @@ class FeedWorkflowTest {
                 composeRule.onAllNodesWithTag("feed-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithTag("feed-note-" + note.id).performTouchInput { longClick() }
-            composeRule.onNodeWithText("Bulk Change Color").performScrollTo().performClick()
-            composeRule.onNodeWithText("Pink").performClick()
+            composeRule.onNodeWithTag("multiselect-count").assertExists()
+            composeRule.onNodeWithTag("bulk-color").performClick()
+            composeRule.onNodeWithTag("bulk-color-pink").performClick()
             composeRule.waitUntil(5_000) { repository.getNote(note.id)?.colorId == "pink" }
             composeRule.onNodeWithTag("feed-note-" + note.id).performTouchInput { longClick() }
-            composeRule.onNodeWithTag("bulk-pin").performScrollTo().performClick()
+            composeRule.onNodeWithTag("bulk-more").performClick()
+            composeRule.onNodeWithTag("bulk-pin").performClick()
             composeRule.waitUntil(5_000) { repository.getNote(note.id)?.isPinned == true }
             assertTrue(repository.getNote(note.id)?.isPinned == true)
             composeRule.waitUntil(5_000) {
@@ -442,7 +448,7 @@ class FeedWorkflowTest {
                 )
             }
 
-            composeRule.onNodeWithTag("nav-tab-archive").performClick()
+            openDrawerDestination("archive")
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("unarchive-" + archived.id).fetchSemanticsNodes().isNotEmpty()
             }
@@ -451,7 +457,8 @@ class FeedWorkflowTest {
             composeRule.waitUntil(5_000) { repository.getNote(archived.id)?.status == NoteStatus.ACTIVE }
             assertEquals(NoteStatus.ACTIVE, repository.getNote(archived.id)?.status)
 
-            composeRule.onNodeWithTag("nav-tab-trash").performClick()
+            composeRule.onNodeWithTag("secondary-screen-back").performClick()
+            openDrawerDestination("trash")
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("restore-" + restoreNote.id).fetchSemanticsNodes().isNotEmpty()
             }
@@ -471,6 +478,121 @@ class FeedWorkflowTest {
             composeRule.waitUntil(5_000) { repository.getNote(permanentlyDelete.id) == null }
             assertNull(repository.getNote(permanentlyDelete.id))
         }
+    }
+
+
+    @Test
+    fun minimalistFeedHasToggleableSearchFourViewsSortAndFabPicker() {
+        withRepository { repository, _ ->
+            repository.createNote(title = "Design search marker", body = "local-first search")
+            composeRule.setContent {
+                ApplyVibeSyncTheme(VibeTheme.PRIVACY_CLARITY) {
+                    NotesFeedContent(
+                        modifier = Modifier,
+                        repository = repository,
+                        status = NoteStatus.ACTIVE,
+                        databaseLoading = false,
+                        databaseFailed = false,
+                        selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                        onOpenNote = {}
+                    )
+                }
+            }
+            composeRule.onNodeWithText("VibeSync Notes").assertExists()
+            composeRule.onNodeWithTag("sort-menu").assertExists()
+            composeRule.onNodeWithTag("feed-search").assertDoesNotExist()
+            composeRule.onNodeWithTag("feed-overflow").performClick()
+            composeRule.onNodeWithTag("toggle-feed-search").performClick()
+            composeRule.onNodeWithTag("feed-search").assertExists()
+            composeRule.onNodeWithTag("feed-search").performTextInput("search marker")
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithText("Design search marker", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("dismiss-feed-search").performClick()
+            composeRule.onNodeWithTag("feed-search").assertDoesNotExist()
+
+            composeRule.onNodeWithTag("view-color-options").performClick()
+            composeRule.onNodeWithTag("feed-view-list").performClick()
+            composeRule.onNodeWithTag("notes-feed-list").assertExists()
+            composeRule.onNodeWithTag("view-color-options").performClick()
+            composeRule.onNodeWithTag("feed-view-details").performClick()
+            composeRule.onNodeWithTag("feed-detailed-list").assertExists()
+            composeRule.onNodeWithTag("view-color-options").performClick()
+            composeRule.onNodeWithTag("feed-view-grid").performClick()
+            composeRule.onNodeWithTag("feed-sticky-grid").assertExists()
+            composeRule.onNodeWithTag("view-color-options").performClick()
+            composeRule.onNodeWithTag("feed-view-large-grid").performClick()
+            composeRule.onNodeWithTag("feed-large-grid").assertExists()
+
+            composeRule.onNodeWithTag("sort-menu").performClick()
+            composeRule.onNodeWithTag("sort-option-next_reminder").performClick()
+            composeRule.onNodeWithTag("sort-menu").assertExists()
+
+            composeRule.onNodeWithTag("feed-create-fab").performClick()
+            composeRule.onNodeWithTag("create-text-note").assertExists()
+            composeRule.onNodeWithTag("create-checklist-note").assertExists()
+            composeRule.onNodeWithTag("quick-voice-note").assertExists()
+            composeRule.onNodeWithText("Cancel").performClick()
+        }
+    }
+
+
+
+    @Test
+    fun multiSelectMoreMenuDuplicatesChecksAndProtectsLockEntitlement() {
+        withRepository { repository, _ ->
+            val checklist = repository.createNote(type = NoteType.CHECKLIST, title = "Actions checklist")
+            repository.upsertChecklistItem(
+                ChecklistItem("action-item", checklist.id, "Finish draft", false, 0L, 1_000L)
+            )
+            composeRule.setContent {
+                ApplyVibeSyncTheme(VibeTheme.PRIVACY_CLARITY) {
+                    NotesFeedContent(
+                        modifier = Modifier,
+                        repository = repository,
+                        status = NoteStatus.ACTIVE,
+                        databaseLoading = false,
+                        databaseFailed = false,
+                        selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                        onOpenNote = {},
+                        isPremium = false
+                    )
+                }
+            }
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("feed-note-" + checklist.id).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("feed-note-" + checklist.id).performTouchInput { longClick() }
+            composeRule.onNodeWithTag("bulk-more").performClick()
+            composeRule.onNodeWithTag("bulk-duplicate").assertExists()
+            composeRule.onNodeWithTag("bulk-send").assertExists()
+            composeRule.onNodeWithTag("bulk-check").performClick()
+            composeRule.waitUntil(5_000) {
+                repository.getNote(checklist.id)?.isComplete == true
+            }
+            assertTrue(repository.listChecklistItems(checklist.id).all { it.isChecked })
+
+            composeRule.onNodeWithTag("feed-note-" + checklist.id).performTouchInput { longClick() }
+            composeRule.onNodeWithTag("bulk-more").performClick()
+            composeRule.onNodeWithTag("bulk-duplicate").performClick()
+            composeRule.waitUntil(5_000) {
+                repository.listFeed(FeedQuery()).all.size == 2
+            }
+            val duplicate = repository.listFeed(FeedQuery()).all.single { it.note.id != checklist.id }.note
+            assertEquals(NoteType.CHECKLIST, duplicate.type)
+            assertEquals("Copy of Actions checklist", duplicate.title)
+            assertEquals(listOf("Finish draft"), repository.listChecklistItems(duplicate.id).map { it.content })
+
+            composeRule.onNodeWithTag("feed-note-" + checklist.id).performTouchInput { longClick() }
+            composeRule.onNodeWithTag("bulk-more").performClick()
+            composeRule.onNodeWithTag("bulk-lock").performClick()
+            assertEquals("Free users must not gain a Vault lock through multi-select.", false, repository.getNote(checklist.id)?.isLocked)
+        }
+    }
+
+    private fun openDrawerDestination(route: String) {
+        composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+        composeRule.onNodeWithTag("drawer-destination-" + route).performClick()
     }
 
     private data class MutableClock(var value: Long)

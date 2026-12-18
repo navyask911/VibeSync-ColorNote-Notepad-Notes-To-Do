@@ -46,7 +46,7 @@ fun FirstLaunchWelcomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "VibeSync",
+                "VibeSync Notes",
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
@@ -76,20 +76,20 @@ fun FirstLaunchWelcomeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "Already using ColorNote?",
+                        "Import existing notes",
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        "Bring supported notes and checklists into VibeSync with the on-device importer.",
+                        "Bring supported notes and checklists into VibeSync using the on-device importer.",
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center
                     )
                     Button(
                         onClick = onImportFromColorNote,
-                        modifier = Modifier.fillMaxWidth().testTag("welcome-import-colornote")
+                        modifier = Modifier.fillMaxWidth().testTag("welcome-import-notes")
                     ) {
-                        Text("Import from ColorNote")
+                        Text("Import notes")
                     }
                 }
             }
@@ -98,7 +98,7 @@ fun FirstLaunchWelcomeScreen(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth().testTag("welcome-continue")
             ) {
-                Text("Continue to VibeSync")
+                Text("Continue to VibeSync Notes")
             }
         }
     }

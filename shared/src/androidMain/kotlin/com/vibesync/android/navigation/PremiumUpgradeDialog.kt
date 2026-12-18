@@ -46,7 +46,7 @@ fun PremiumUpgradeDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("VibeSync Premium") },
+        title = { Text("VibeSync Notes Premium") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -62,7 +62,7 @@ fun PremiumUpgradeDialog(
                     Text("✓ Individual note AES Vault lock and 90-day local version history")
                     Text("✓ Formatted PDF export and automated scheduled local backups")
                 }
-                Text("Free keeps notes, checklists, layouts, links, offline voice input, reminders, widgets and Trash.")
+                Text("The Free plan includes notes, checklists, layouts, links, offline voice input, reminders, widgets and Trash.")
                 Text("The annual subscription renews automatically unless cancelled through Google Play before the next billing period. Manage or cancel it in Google Play subscriptions. No cloud note account is created.")
                 Text("Subscription product: vibesync_premium_annual", style = MaterialTheme.typography.labelSmall)
                 message?.let { Text(it, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodySmall) }
