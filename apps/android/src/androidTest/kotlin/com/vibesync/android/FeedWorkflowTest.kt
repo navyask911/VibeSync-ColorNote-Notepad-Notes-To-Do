@@ -581,12 +581,16 @@ class FeedWorkflowTest {
             composeRule.onNodeWithTag("bulk-more").performClick()
             composeRule.onNodeWithTag("bulk-duplicate").performClick()
             composeRule.waitUntil(5_000) {
-                repository.listFeed(FeedQuery()).all.size == 2
+                val currentNotes = repository.listFeed(FeedQuery()).all
+                val copy = currentNotes.firstOrNull { it.note.id != checklist.id }?.note
+                currentNotes.size == 2 && copy != null && repository.listChecklistItems(copy.id).size == 1
             }
             val duplicate = repository.listFeed(FeedQuery()).all.single { it.note.id != checklist.id }.note
+            val duplicatedItems = repository.listChecklistItems(duplicate.id)
             assertEquals(NoteType.CHECKLIST, duplicate.type)
             assertEquals("Copy of Actions checklist", duplicate.title)
-            assertEquals(listOf("Finish draft"), repository.listChecklistItems(duplicate.id).map { it.content })
+            assertEquals(listOf("Finish draft"), duplicatedItems.map { it.content })
+            assertTrue("Duplicating a checklist must preserve the source's checked state.", duplicatedItems.single().isChecked)
 
             composeRule.onNodeWithTag("feed-note-" + checklist.id).performTouchInput { longClick() }
             composeRule.onNodeWithTag("bulk-more").performClick()

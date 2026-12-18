@@ -307,6 +307,7 @@ class NavigationShellRenderTest {
             assertEquals(FontWeight.Medium, VibeSyncTypography.labelLarge.fontWeight)
             val widthDpState = mutableIntStateOf(320)
             composeRule.setContent {
+                    val viewportWidthDp = widthDpState.intValue
                     Layout(
                         content = {
                             VibeSyncNavigationShell(
@@ -322,7 +323,7 @@ class NavigationShellRenderTest {
                             )
                         }
                     ) { measurables, _ ->
-                        val width = widthDpState.intValue.dp.roundToPx()
+                        val width = viewportWidthDp.dp.roundToPx()
                         val height = 720.dp.roundToPx()
                         val fixed = Constraints.fixed(width, height)
                         val placeables = measurables.map { it.measure(fixed) }
