@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import android.content.Context
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -304,8 +305,8 @@ class NavigationShellRenderTest {
             assertEquals(12.sp, VibeSyncTypography.bodySmall.fontSize)
             assertEquals(14.sp, VibeSyncTypography.labelLarge.fontSize)
             assertEquals(FontWeight.Medium, VibeSyncTypography.labelLarge.fontWeight)
-            listOf(320, 400).forEach { widthDp ->
-                composeRule.setContent {
+            val widthDpState = mutableIntStateOf(320)
+            composeRule.setContent {
                     Layout(
                         content = {
                             VibeSyncNavigationShell(
@@ -321,13 +322,16 @@ class NavigationShellRenderTest {
                             )
                         }
                     ) { measurables, _ ->
-                        val width = widthDp.dp.roundToPx()
+                        val width = widthDpState.intValue.dp.roundToPx()
                         val height = 720.dp.roundToPx()
                         val fixed = Constraints.fixed(width, height)
                         val placeables = measurables.map { it.measure(fixed) }
                         layout(width, height) { placeables.forEach { it.place(0, 0) } }
                     }
-                }
+            }
+            listOf(320, 400).forEach { widthDp ->
+                composeRule.runOnIdle { widthDpState.intValue = widthDp }
+                composeRule.waitForIdle()
                 composeRule.waitUntil(10_000) {
                     composeRule.onAllNodesWithTag("feed-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
                 }

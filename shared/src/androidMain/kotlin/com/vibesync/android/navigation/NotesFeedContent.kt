@@ -141,6 +141,12 @@ fun NotesFeedContent(
             onOpenNote(created.id)
         }
     }
+    suspend fun showFeedToast(message: String, duration: Int = Toast.LENGTH_SHORT) {
+        withContext(Dispatchers.Main.immediate) {
+            Toast.makeText(context, message, duration).show()
+        }
+    }
+
     fun duplicateSelected() {
         val target = repository ?: return
         val ids = selectedIds.toList()
@@ -161,8 +167,10 @@ fun NotesFeedContent(
                     }
                 }
             }
-            selectedIds = emptyList()
-            Toast.makeText(context, "Notes duplicated.", Toast.LENGTH_SHORT).show()
+            withContext(Dispatchers.Main.immediate) {
+                selectedIds = emptyList()
+                showFeedToast("Notes duplicated.")
+            }
         }
     }
     fun checkSelected() {
@@ -179,8 +187,10 @@ fun NotesFeedContent(
                     ))
                 }
             }
-            selectedIds = emptyList()
-            Toast.makeText(context, "Selected checklists marked complete.", Toast.LENGTH_SHORT).show()
+            withContext(Dispatchers.Main.immediate) {
+                selectedIds = emptyList()
+                showFeedToast("Selected checklists marked complete.")
+            }
         }
     }
     fun sendSelected() {
@@ -197,14 +207,16 @@ fun NotesFeedContent(
                     }
                 }
             }
-            if (text.isBlank()) Toast.makeText(context, "Unlock a note before sharing it.", Toast.LENGTH_SHORT).show()
-            else runCatching {
-                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, text)
-                }, "Share notes"))
-            }.onFailure { Toast.makeText(context, "No app is available to share these notes.", Toast.LENGTH_SHORT).show() }
-            selectedIds = emptyList()
+            withContext(Dispatchers.Main.immediate) {
+                if (text.isBlank()) showFeedToast("Unlock a note before sharing it.")
+                else runCatching {
+                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    }, "Share notes"))
+                }.onFailure { showFeedToast("No app is available to share these notes.") }
+                selectedIds = emptyList()
+            }
         }
     }
     fun lockSelected() {
@@ -228,8 +240,13 @@ fun NotesFeedContent(
                     }
                 }.isSuccess
             }
-            selectedIds = emptyList()
-            Toast.makeText(context, if (locked) "Selected notes locked." else "One or more notes could not be locked.", Toast.LENGTH_LONG).show()
+            withContext(Dispatchers.Main.immediate) {
+                selectedIds = emptyList()
+                showFeedToast(
+                    if (locked) "Selected notes locked." else "One or more notes could not be locked.",
+                    Toast.LENGTH_LONG
+                )
+            }
         }
     }
 
