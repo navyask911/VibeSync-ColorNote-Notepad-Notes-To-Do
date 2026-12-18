@@ -51,25 +51,27 @@ trigger; no new trigger is added by this release-tag path.
 
 Start from the local `main` branch at the exact commit intended for
 release. Confirm the release version and version code are ready under the
+For the current Android release, verify the Gradle identity before tagging: `applicationId` is `com.vibesyncNotepad.android`, the Android namespace remains `com.vibesync.android`, `versionName` is `1.1.0`, and `versionCode` is `2`. A tag is only a release selector; it does not change these Gradle values.
+
 checklist, then choose a new, unused version tag. For the example release
-tag `v1.0.0`, run:
+tag `v1.1.0`, run:
 
 ```sh
 git switch main
 git pull --ff-only origin main
-git tag v1.0.0 && git push origin v1.0.0
+git tag v1.1.0 && git push origin v1.1.0
 ```
 
 Pushing the tag starts **Android Signed Release** automatically in
 production mode; no workflow UI action or `build_mode` input is needed.
 Confirm the run summary says `build_mode=production` and
-`Preflight result: READY`. A tag such as `v1.0.0` is a Git release
+`Preflight result: READY`. A tag such as `v1.1.0` is a Git release
 selector only: this automation does not edit or derive Gradle
 `versionName` or `versionCode` from the tag, so verify those app values
 separately before publishing.
 
-For a tag named `v1.0.0`, the uploaded artifact is named
-`vibesync-android-production-v1.0.0-<run-number>`. It contains the signed
+For a tag named `v1.1.0`, the uploaded artifact is named
+`vibesync-android-production-v1.1.0-<run-number>`. It contains the signed
 release APK and AAB from the same Gradle build. Download the artifact from
 that successful Actions run and verify both signatures before distribution:
 
@@ -187,7 +189,7 @@ The signed job decodes the keystore into the runner's temporary directory with
 restricted file permissions, builds the release APK and AAB, and uploads only
 those build outputs. On a version-tag build, the artifact name includes the
 sanitized tag and run number (for example,
-`vibesync-android-production-v1.0.0-<run-number>`). An `always()` cleanup
+`vibesync-android-production-v1.1.0-<run-number>`). An `always()` cleanup
 step removes the temporary keystore after success or failure. The keystore
 itself is never uploaded.
 
