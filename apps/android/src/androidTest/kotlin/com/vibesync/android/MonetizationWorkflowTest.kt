@@ -51,6 +51,13 @@ class MonetizationWorkflowTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
+    fun unknownEntitlementIsNotTreatedAsConfirmedFreeForRetention() {
+        assertFalse(EntitlementStatus.Unknown.isResolved)
+        assertTrue(EntitlementStatus(EntitlementTier.FREE).isResolved)
+        assertTrue(EntitlementStatus(EntitlementTier.PREMIUM).isResolved)
+    }
+
+    @Test
     fun freeTierIsCachedAndRestorePurchasesQueriesPlayAgain() = runBlocking {
         val clock = 1_800_000_000_000L
         val cache = MemoryEntitlementStore()
