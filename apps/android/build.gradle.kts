@@ -144,7 +144,7 @@ android {
         minSdk = 24
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
         // Debug variants always use Google's official test AdMob identifiers.
         manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
         manifestPlaceholders["admobBannerUnitId"] = "ca-app-pub-3940256099942544/9214589741"

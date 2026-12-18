@@ -16,13 +16,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  check-signing-secrets:
-    name: Check release signing configuration
+  check-release-configuration:
+    name: Check signing secrets and production release variables
     runs-on: ubuntu-latest
     outputs:
-      signing_ready: ${{ steps.check.outputs.signing_ready }}
+      release_ready: ${{ steps.check.outputs.release_ready }}
     steps:
-      - name: Check that all signing secrets are configured
+      - name: Check signing secrets and production release variables
         id: check
         shell: bash
         env:
@@ -30,23 +30,32 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VIBESYNC_ADMOB_APP_ID: ${{ vars.VIBESYNC_ADMOB_APP_ID }}
+          VIBESYNC_ADMOB_BANNER_UNIT_ID: ${{ vars.VIBESYNC_ADMOB_BANNER_UNIT_ID }}
+          VIBESYNC_PLAY_BILLING_PUBLIC_KEY: ${{ vars.VIBESYNC_PLAY_BILLING_PUBLIC_KEY }}
         run: |
           set +x
-          if [[ -n "${KEYSTORE_BASE64:-}" &&
-                -n "${KEYSTORE_PASSWORD:-}" &&
-                -n "${KEY_ALIAS:-}" &&
-                -n "${KEY_PASSWORD:-}" ]]; then
-            printf 'signing_ready=true\n' >> "$GITHUB_OUTPUT"
-            echo "Release signing secrets are configured."
+          missing=()
+          [[ -n "${KEYSTORE_BASE64:-}" ]] || missing+=("KEYSTORE_BASE64 (Actions secret)")
+          [[ -n "${KEYSTORE_PASSWORD:-}" ]] || missing+=("KEYSTORE_PASSWORD (Actions secret)")
+          [[ -n "${KEY_ALIAS:-}" ]] || missing+=("KEY_ALIAS (Actions secret)")
+          [[ -n "${KEY_PASSWORD:-}" ]] || missing+=("KEY_PASSWORD (Actions secret)")
+          [[ -n "${VIBESYNC_ADMOB_APP_ID:-}" ]] || missing+=("VIBESYNC_ADMOB_APP_ID (Actions variable)")
+          [[ -n "${VIBESYNC_ADMOB_BANNER_UNIT_ID:-}" ]] || missing+=("VIBESYNC_ADMOB_BANNER_UNIT_ID (Actions variable)")
+          [[ -n "${VIBESYNC_PLAY_BILLING_PUBLIC_KEY:-}" ]] || missing+=("VIBESYNC_PLAY_BILLING_PUBLIC_KEY (Actions variable)")
+
+          if (( ${#missing[@]} == 0 )); then
+            printf 'release_ready=true\n' >> "$GITHUB_OUTPUT"
+            echo "Required signing secrets and production release variables are configured."
           else
-            printf 'signing_ready=false\n' >> "$GITHUB_OUTPUT"
-            echo "Signed release build skipped because one or more required secrets are not configured."
+            printf 'release_ready=false\n' >> "$GITHUB_OUTPUT"
+            printf 'Signed release not started. Configure: %s\n' "${missing[*]}"
           fi
 
   signed-release:
     name: Build signed Android APK and AAB
-    needs: check-signing-secrets
-    if: needs.check-signing-secrets.outputs.signing_ready == 'true'
+    needs: check-release-configuration
+    if: needs.check-release-configuration.outputs.release_ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -86,6 +95,9 @@ jobs:
           VIBESYNC_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           VIBESYNC_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           VIBESYNC_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          VIBESYNC_ADMOB_APP_ID: ${{ vars.VIBESYNC_ADMOB_APP_ID }}
+          VIBESYNC_ADMOB_BANNER_UNIT_ID: ${{ vars.VIBESYNC_ADMOB_BANNER_UNIT_ID }}
+          VIBESYNC_PLAY_BILLING_PUBLIC_KEY: ${{ vars.VIBESYNC_PLAY_BILLING_PUBLIC_KEY }}
         run: |
           set +x
           gradle :apps:android:assembleRelease :apps:android:bundleRelease

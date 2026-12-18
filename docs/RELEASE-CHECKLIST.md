@@ -114,7 +114,9 @@ OEM reminders:
 The existing **Android Signed Release** workflow supports manual `workflow_dispatch`; do not change its triggers, secrets, signing block or cleanup logic as part of this checklist.
 
 - [ ] Confirm the four Actions secrets are configured: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
-- [ ] Confirm externally supplied production AdMob IDs and Play Console RSA key are available to the release build.
+- [ ] Configure the Actions variables `VIBESYNC_ADMOB_APP_ID`, `VIBESYNC_ADMOB_BANNER_UNIT_ID` and `VIBESYNC_PLAY_BILLING_PUBLIC_KEY`; these must be production values, not Google test IDs. The workflow checks their presence before decoding the signing keystore.
+- [ ] Confirm `versionName` is `1.0.0` and `versionCode` is `1`; verify version code `1` has not already been used in Play Console before dispatch. Do not increase it without checking Play Console history.
+- [ ] The current release build does not enable R8 minification or resource shrinking. Treat initial signed outputs as release-validation candidates until minification is separately configured and tested against SQLCipher, Billing and Compose.
 - [ ] Trigger `Android Signed Release` manually with `workflow_dispatch` only after all above gates are accepted.
 - [ ] Confirm the workflow reports a successful signed APK and AAB build and the temporary keystore cleanup step completes.
 - [ ] Download the APK and verify signing:

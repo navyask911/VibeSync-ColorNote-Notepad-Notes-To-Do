@@ -6,6 +6,27 @@ never stored in this repository.
 
 ## Required GitHub repository secrets
 
+Configure these four secrets under **Settings → Secrets and variables → Actions → Secrets**:
+
+| Secret | Purpose |
+|---|---|
+| `KEYSTORE_BASE64` | Base64-encoded upload keystore |
+| `KEYSTORE_PASSWORD` | Keystore password |
+| `KEY_ALIAS` | Upload-key alias |
+| `KEY_PASSWORD` | Upload-key password |
+
+## Required GitHub repository variables
+
+The following production identifiers and public key are configuration values, not signing secrets. Configure them under **Settings → Secrets and variables → Actions → Variables**:
+
+| Variable | Purpose |
+|---|---|
+| `VIBESYNC_ADMOB_APP_ID` | Production AdMob application ID (not a Google test ID) |
+| `VIBESYNC_ADMOB_BANNER_UNIT_ID` | Production Home Feed banner unit ID (not a Google test ID) |
+| `VIBESYNC_PLAY_BILLING_PUBLIC_KEY` | Play Console license public key |
+
+The workflow checks all seven required inputs by presence only before decoding the keystore. It maps the four secrets to the signing environment and the three variables to the Gradle production-monetization validation. No input values are printed.
+
 Configure all four secrets under **Settings → Secrets and variables → Actions**:
 
 | Secret | Purpose |
