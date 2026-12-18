@@ -314,7 +314,11 @@ class SubscriptionRepository(
                     .mapNotNull(verifier::verify)
                     .maxByOrNull { it.purchaseTimeMillis }
                 if (verified != null) {
-                    val expiry = verified.purchaseTimeMillis + ANNUAL_PERIOD_MILLIS
+                    // Purchase.purchaseTime is the original subscription signup time and does not
+                    // advance on renewal. queryPurchasesAsync returns only currently owned active
+                    // subscriptions, so anchor the offline continuity window to this successful
+                    // ownership check instead of the stale signup timestamp.
+                    val expiry = now + ANNUAL_PERIOD_MILLIS
                     if (expiry > now) {
                         val snapshot = EntitlementSnapshot(
                             tier = EntitlementTier.PREMIUM,
