@@ -230,10 +230,10 @@ The India reference subscription is ₹299/year for `vibesync_premium_annual`. T
 
 ### Android monetization privacy boundary
 
-The Android app resolves protected entitlement state before UMP/AdMob startup. Premium bypasses the consent and advertising SDK path. Free users receive UMP consent handling, and banner requests default to Non-Personalized Ads (`npa=1`). Only the main Home Feed has an adaptive banner. No note content, search terms, checklist values, tags, reminder details, filenames, or backup payloads are supplied to purchase or ad SDK APIs.
+The Android app resolves protected entitlement state before UMP/GMA Next-Gen startup. Premium bypasses the consent and advertising SDK path. Free users receive UMP consent handling, and GMA Next-Gen anchored adaptive banner requests default to Non-Personalized Ads (`npa=1`). Only the main Home Feed has an adaptive banner. SDK coarse-location collection is disabled. No note content, search terms, checklist values, tags, reminder details, filenames, or backup payloads are supplied to purchase or ad SDK APIs.
 
 The Android manifest now requests INTERNET for Billing and Free-tier ads/consent. No location permission is added. Billing and advertising-ID declarations are included for the corresponding SDKs. Note-content operations remain local-only.
 
 
 
-The Android subscription offer is accepted only when Play Billing returns an annual `P1Y` pricing phase with `INFINITE_RECURRING` recurrence. A prepaid one-year purchase or finite billing cycle is not treated as the advertised annual subscription.
+The Android subscription offer is accepted only when Play Billing returns an annual `P1Y` pricing phase with `INFINITE_RECURRING` recurrence. A prepaid one-year purchase or finite billing cycle is not treated as the advertised annual subscription. The encrypted local entitlement cache has a seven-day offline grace period refreshed after a successful Play active-ownership query; after expiry, UNKNOWN fails closed until Play ownership can be checked.

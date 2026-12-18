@@ -128,7 +128,7 @@ Note creation/editing, search, checklist changes, local reminders/alarms, widget
 
 Android resolves Premium before UMP or AdMob initialization. A Premium-first startup initializes neither advertising SDK and creates no ad request. If a user upgrades while a Free process is already running, the banner is removed and subsequent app-created requests stop; Google Mobile Ads cannot be unloaded from the process, so a cold Premium-first launch is the zero-initialization guarantee.
 
-The no-backend design stores verified entitlement metadata locally in an AES-GCM envelope protected by Android Keystore. Hardware backing varies by device. Annual expiry is estimated from the purchase timestamp for offline continuity; refunds or revocations cannot be learned until Play Billing can be queried again.
+The no-backend design stores verified entitlement metadata locally in an AES-GCM envelope protected by Android Keystore. Hardware backing varies by device and is reported by the app. A successful Play active-ownership query refreshes a 7-day offline-continuity period; refunds or revocations after that query cannot be learned until Play Billing can be queried again.
 
 Manual encrypted backups, restore, ColorNote import and TXT/Markdown export remain Free. Formatted PDF export and scheduled local backup are Premium. A scheduled worker records a due marker only; users re-enter the backup password to write the archive. VibeSync never stores that password or its derived key. New per-note Vault lock creation is Premium; existing locked notes remain unlockable by Free users. Free retains at most one previous revision per note; Premium retains revisions for 90 days.
 
@@ -136,7 +136,7 @@ Manual encrypted backups, restore, ColorNote import and TXT/Markdown export rema
 
 ### AdMob SDK collection clarification
 
-VibeSync does not add a separate Firebase Analytics, product-analytics, telemetry or crash-reporting SDK. However, the Free-tier Google Mobile Ads SDK may itself process IP address, product interactions, diagnostics and device/account identifiers for advertising, measurement and fraud prevention, as described by Google's current Mobile Ads data disclosure. Setting `npa=1` requests non-personalized ads but does not mean that the SDK processes no data. The publisher must keep the Google Play Data Safety disclosure and this policy aligned with the exact SDK version and production binary.
+VibeSync does not add a separate Firebase Analytics, product-analytics, telemetry or crash-reporting SDK. The Free-tier GMA Next-Gen SDK may itself process device, network, ad-delivery and measurement signals described by Google's current SDK disclosure. Setting `npa=1` requests non-personalized ads but does not mean that the SDK processes no data. The publisher must keep the Google Play Data Safety disclosure and this policy aligned with the exact SDK version and production binary.
 
 
 
@@ -146,7 +146,7 @@ Google Play Billing returns the original subscription signup time in `Purchase.p
 
 
 
-To preserve Premium-first ad suppression, the Android manifest explicitly removes the Google Mobile Ads legacy `MobileAdsInitProvider` contributed by the SDK. Without that automatic process-start provider, the app can first resolve local entitlement and UMP consent, and only then explicitly initialize Mobile Ads for Free users. This does not change the SDK's own disclosed data processing when Free ads are enabled.
+To preserve Premium-first ad suppression, the Android manifest removes any legacy `MobileAdsInitProvider` and the app initializes GMA Next-Gen explicitly only after Free entitlement and UMP consent are confirmed. UMP retains the required AdMob app ID manifest metadata. GMA Next-Gen coarse-location collection is explicitly disabled; this does not remove the SDK's disclosed ad delivery and measurement processing when Free ads are enabled.
 
 
 

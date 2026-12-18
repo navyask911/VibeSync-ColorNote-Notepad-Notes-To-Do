@@ -154,7 +154,7 @@ The Android manifest explicitly adds INTERNET for Google Play Billing and Free-t
 
 Purchase signatures are checked with the configured Play Console RSA public key and cross-checked against the signed product ID, package name, purchase state and timestamp. Entitlement metadata is encrypted using AES-256-GCM under a non-exportable Android Keystore key. The actual security level is queried; hardware-backed protection depends on device capability.
 
-No publisher billing backend is part of the product. Android derives an annual offline cache expiry estimate from the signed purchase timestamp. Play ownership is checked on launch and Restore Purchases where available. An offline device cannot detect an immediate refund, revocation, cancellation change or authoritative subscription expiry. The protected cache therefore provides offline continuity, not server-side receipt validation.
+No publisher billing backend is part of the product. Each successful Play active-ownership query refreshes a 7-day offline-continuity cache; the immutable signed purchase timestamp is not used as a renewal timestamp. Play ownership is checked on launch and Restore Purchases where available. An offline device cannot detect an immediate refund, revocation or cancellation after the last successful check. When the grace period expires without a new check, entitlement becomes UNKNOWN and fails closed. The protected cache is not server-side receipt validation.
 
 Note titles/bodies, checklist values, tags, reminder contents, filenames, backup payloads and search terms are not supplied to Billing, UMP or ad request APIs. CI uses fake Billing and an injected ad-startup gate; real Play purchases, regional UMP forms and live ad delivery require manual device/store QA. A Free-to-Premium upgrade removes the banner but cannot unload an SDK that was initialized earlier in the same process; a Premium-first cold start bypasses UMP and AdMob.
 
@@ -162,11 +162,11 @@ Note titles/bodies, checklist values, tags, reminder contents, filenames, backup
 
 ### Subscription renewal cache clarification
 
-The signed `Purchase.purchaseTime` is the initial subscription signup timestamp and remains unchanged on renewal. After a successful online Play ownership query returns the active subscription, the app refreshes its encrypted offline-continuity cache from that verification time. In the no-backend design, an offline device cannot receive later refund/revocation/cancellation/expiry changes; the cached one-year continuity window may therefore remain valid until a subsequent Play ownership check. This limitation is explicit and must not be described as server-side expiry verification.
+The signed `Purchase.purchaseTime` is the initial subscription signup timestamp and remains unchanged on renewal. After a successful online Play ownership query returns the active subscription, the app refreshes a seven-day encrypted offline-continuity cache from that verification time. In the no-backend design, an offline device cannot receive later refund/revocation/cancellation/expiry changes; the cached entitlement becomes UNKNOWN after seven days without another successful ownership check. This limitation is explicit and must not be described as server-side expiry verification.
 
 
 
-The Android manifest merger removes the legacy Google Mobile Ads `MobileAdsInitProvider`. This prevents the library's startup ContentProvider from initializing before the app can resolve Premium and run UMP. Free users reach the app-controlled initializer only after consent; Premium-first startup does not initialize the ads SDK. Instrumentation checks the final package provider list.
+The Android manifest merger removes the legacy Google Mobile Ads `MobileAdsInitProvider` as a defensive guard. GMA Next-Gen is initialized explicitly only after the entitlement is Free and UMP consent permits requests. UMP still receives the required manifest app ID. Instrumentation checks the final package provider list.
 
 
 
