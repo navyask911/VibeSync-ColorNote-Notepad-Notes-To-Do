@@ -28,6 +28,7 @@ import com.vibesync.shared.data.AndroidEncryptedDatabase
 import com.vibesync.shared.data.NotesRepository
 import com.vibesync.shared.navigation.ShellDestination
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -101,6 +102,11 @@ class NavigationShellRenderTest {
                 1,
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().size
             )
+            val feedBounds = composeRule.onNodeWithTag("notes-feed-list")
+                .fetchSemanticsNode().boundsInRoot
+            val bannerBounds = composeRule.onNodeWithTag("test-free-home-feed-banner")
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue("The anchored banner must be laid out below the Home Feed content.", bannerBounds.top >= feedBounds.bottom)
 
             composeRule.onNodeWithText("Monetization route note").performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
