@@ -146,3 +146,7 @@ The Android manifest explicitly removes the legacy Google Mobile Ads `MobileAdsI
 
 
 The app requires the Play Console offer to contain a recurring annual phase: ISO-8601 billing period `P1Y` and recurrence mode `INFINITE_RECURRING`. Prepaid one-time annual offers, finite introductory-only cycles and monthly/weekly offers are not exposed as this SKU's purchase offer. The Play Console base plan must therefore be configured as an auto-renewing annual subscription.
+
+
+
+If Play Billing is unavailable and there is no valid protected cache, entitlement remains `UNKNOWN`. UNKNOWN fails closed for ads and Premium features, but it does not trigger Free-tier destructive actions: it does not prune Premium revision history or cancel an existing scheduled-backup registration. Those retention/schedule changes occur only after a definite Free or Premium result is available.
