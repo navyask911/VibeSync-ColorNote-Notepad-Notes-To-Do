@@ -7,7 +7,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.assertExists
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vibesync.android.monetization.AdsStartupGate
@@ -261,11 +260,11 @@ class MonetizationWorkflowTest {
         composeRule.setContent {
             PremiumUpgradeDialog(repository) {}
         }
-        composeRule.onNodeWithText("VibeSync Premium — ₹299/year").assertExists()
-        composeRule.onNodeWithTag("premium-localized-price").assertExists()
-        composeRule.onNodeWithText("₹299.00 / year").assertExists()
-        composeRule.onNodeWithText("Subscription product: vibesync_premium_annual").assertExists()
-        composeRule.onNodeWithTag("restore-purchases").assertExists()
+        composeRule.onNodeWithText("VibeSync Premium — ₹299/year").fetchSemanticsNode()
+        composeRule.onNodeWithTag("premium-localized-price").fetchSemanticsNode()
+        composeRule.onNodeWithText("₹299.00 / year").fetchSemanticsNode()
+        composeRule.onNodeWithText("Subscription product: vibesync_premium_annual").fetchSemanticsNode()
+        composeRule.onNodeWithTag("restore-purchases").fetchSemanticsNode()
     }
 
     @Test
