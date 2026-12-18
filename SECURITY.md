@@ -167,3 +167,7 @@ The signed `Purchase.purchaseTime` is the initial subscription signup timestamp 
 
 
 The Android manifest merger removes the legacy Google Mobile Ads `MobileAdsInitProvider`. This prevents the library's startup ContentProvider from initializing before the app can resolve Premium and run UMP. Free users reach the app-controlled initializer only after consent; Premium-first startup does not initialize the ads SDK. Instrumentation checks the final package provider list.
+
+
+
+An unresolved offline entitlement is not treated as a confirmed Free downgrade. UNKNOWN suppresses ads and Premium-only actions but preserves existing revision history and scheduled-backup registrations. Free-tier revision pruning and schedule cancellation run only after a definite Free result.
