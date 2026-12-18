@@ -86,20 +86,28 @@ val verifyAndroidPrivacyDependencies = tasks.register("verifyAndroidPrivacyDepen
         val prohibitedArtifacts = listOf(
             "firebase-analytics",
             "firebase-crashlytics",
+            "firebase-perf",
+            "firebase-performance",
             "crashlytics",
             "sentry",
             "bugsnag",
             "amplitude",
             "mixpanel",
-            "segment-analytics",
+            "segment",
             "datadog",
             "newrelic",
-            "adjust-android",
+            "adjust",
             "af-android-sdk",
-            "appsflyer"
+            "appsflyer",
+            "kochava",
+            "flurry",
+            "countly",
+            "posthog",
+            "com.google.android.gms:play-services-measurement"
         )
         val prohibited = resolved.filter { coordinate ->
-            prohibitedArtifacts.any { artifact -> coordinate.substringAfter(':').substringBeforeLast(':').contains(artifact, ignoreCase = true) }
+            val normalizedCoordinate = coordinate.lowercase()
+            prohibitedArtifacts.any { artifact -> normalizedCoordinate.contains(artifact) }
         }
 
         logger.lifecycle("Android privacy dependency audit resolved ${resolved.size} runtime modules across ${runtimeConfigurations.size} classpaths.")
