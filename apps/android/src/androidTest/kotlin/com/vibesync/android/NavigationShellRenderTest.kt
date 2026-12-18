@@ -84,10 +84,12 @@ class NavigationShellRenderTest {
                     isPremium = premiumState.value,
                     adsReady = true,
                     feedBannerContent = {
-                        androidx.compose.material3.Text(
-                            "Test feed ad",
+                        Layout(
+                            content = {},
                             modifier = Modifier.testTag("test-free-home-feed-banner")
-                        )
+                        ) { _, _ ->
+                            layout(1, 1) {}
+                        }
                     }
                 )
             }
