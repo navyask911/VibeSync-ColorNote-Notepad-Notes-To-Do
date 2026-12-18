@@ -1142,7 +1142,7 @@ private fun ChecklistEditorContent(
         }
     }
     if (editMode) {
-        OutlinedButton(onClick = { addRow() }, modifier = Modifier.fillMaxWidth().testTag("checklist-add-item")) {
+        TextButton(onClick = { addRow() }, modifier = Modifier.testTag("checklist-add-item")) {
             Text("+  ${StringCatalog.text("editor.checklistAdd", selectedLanguage)}")
         }
     }
