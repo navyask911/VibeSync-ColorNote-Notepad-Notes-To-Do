@@ -292,7 +292,7 @@ class NavigationShellRenderTest {
                                 onLanguageSelected = {},
                                 adsReady = true,
                                 feedBannerContent = {
-                                    androidx.compose.material3.Text("Test banner", modifier = Modifier.testTag("width-test-banner"))
+                                    androidx.compose.foundation.layout.Box(Modifier.testTag("width-test-banner")) {}
                                 }
                             )
                         }
