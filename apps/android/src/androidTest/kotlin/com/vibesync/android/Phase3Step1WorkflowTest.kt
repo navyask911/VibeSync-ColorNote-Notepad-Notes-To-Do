@@ -640,6 +640,10 @@ class Phase3Step1WorkflowTest {
             "INTERNET is declared for Free-tier ads and Play Billing, not local reminder delivery",
             "android.permission.INTERNET" in permissions
         )
+        assertFalse("Local reminders and advertising do not require coarse location",
+            "android.permission.ACCESS_COARSE_LOCATION" in permissions)
+        assertFalse("Local reminders and advertising do not require fine location",
+            "android.permission.ACCESS_FINE_LOCATION" in permissions)
         val receivers = info.receivers.orEmpty().map { it.name }.toSet()
         assertTrue(receivers.any { it.endsWith("ReminderActionReceiver") })
         assertTrue(receivers.any { it.endsWith("ReminderSystemReceiver") })
