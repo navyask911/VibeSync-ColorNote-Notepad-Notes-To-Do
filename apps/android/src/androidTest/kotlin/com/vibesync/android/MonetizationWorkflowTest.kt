@@ -12,6 +12,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.vibesync.android.monetization.AdsStartupGate
 import com.vibesync.android.monetization.AndroidKeystoreEntitlementStore
 import com.vibesync.android.monetization.nonPersonalizedAdRequestExtras
+import com.vibesync.android.monetization.isAnnualAutoRenewingBillingPhase
 import com.vibesync.android.monetization.BillingGateway
 import com.vibesync.android.monetization.EntitlementSnapshot
 import com.vibesync.android.monetization.EntitlementTier
@@ -196,6 +197,14 @@ class MonetizationWorkflowTest {
         assertFalse(upgradedDuringConsent.prepare())
         assertEquals(2, consentCalls)
         assertEquals(1, initCalls)
+    }
+
+    @Test
+    fun premiumSkuRequiresAnAnnualAutoRenewingPlayBillingPhase() {
+        assertTrue(isAnnualAutoRenewingBillingPhase("P1Y", 1))
+        assertFalse(isAnnualAutoRenewingBillingPhase("P1M", 1))
+        assertFalse(isAnnualAutoRenewingBillingPhase("P1Y", 2))
+        assertFalse(isAnnualAutoRenewingBillingPhase("P1Y", 3))
     }
 
     @Test
