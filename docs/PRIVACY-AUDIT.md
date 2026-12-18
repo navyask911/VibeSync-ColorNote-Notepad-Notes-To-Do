@@ -19,7 +19,7 @@
 |---|---|---|
 | Billing | `AndroidMonetization.kt`, `GooglePlayBillingGateway` | Play product ID, listing metadata and owned-purchase records only; no note-domain values are used to build Billing params. |
 | Consent | `GoogleAdsController.requestConsent` | UMP receives consent request parameters and manages consent state/forms; no note-domain data is supplied. |
-| GMA initialization | `GoogleAdsController.initializeAds` | Uses the externally configured AdMob app ID and request configuration. GMA coarse-location collection is explicitly disabled. |
+| GMA initialization | `GoogleAdsController.initializeAds` | Uses the externally configured AdMob app ID and request configuration. GMA coarse-location collection is explicitly disabled. Calls `disableSdkCrashReporting()` before initialization so GMA does not register its default uncaught-exception handler; covered by `MonetizationWorkflowTest`. |
 | Banner request | `AdMobFeedBanner` | Builder receives banner unit ID, adaptive size and a Google extras Bundle containing only `npa=1`. |
 | Note/checklist/search | `NotesRepository`, feed/editor sources | Local SQLCipher/FTS operations; no request client or advertising SDK call in the reviewed content paths. |
 | Reminders | `LocalReminderEngine.kt` | AlarmManager, explicit PendingIntents and local notification APIs; no remote scheduler or content request. |
