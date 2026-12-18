@@ -68,7 +68,9 @@ For a Premium-first startup, entitlement is restored before the ad path; UMP is 
 
 ## Official references
 
-- [GMA Next-Gen Play data disclosure](https://developers.google.com/admob/android/next-gen/privacy/play-data-disclosure?hl=en) — currently published data list, version caveat and purposes.
+- [GMA Next-Gen Play data disclosure](https://developers.google.com/admob/android/next-gen/privacy/play-data-disclosure?hl=en) — the live disclosure currently lists only SDK 25.6.0, not the pinned 1.7.0 release.
+- [GMA Next-Gen 1.7.0 release notes](https://developers.google.com/admob/android/next-gen/rel-notes) — 1.7.0 (18 November 2026) enables coarse location by default only when the app has ACCESS_COARSE_LOCATION permission.
+- [GMA Next-Gen coarse-location targeting control](https://developers.google.com/admob/android/next-gen/targeting) — VibeSync explicitly disables SDK coarse-location collection.
 - [Google Play Data Safety form guidance](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en) — third-party SDK collection is included; developer is responsible for accuracy.
 - [Google Play SDK requirements](https://support.google.com/googleplay/android-developer/answer/13323374?hl=en) — review permissions, collection and SDK compliance.
 - [UMP privacy](https://developers.google.com/admob/android/privacy) — consent and privacy controls.
