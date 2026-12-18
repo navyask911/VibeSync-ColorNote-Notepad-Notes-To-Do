@@ -130,3 +130,9 @@ A Free-to-Premium upgrade removes the banner view and prevents subsequent app-cr
 ### AdMob SDK data-processing disclosure
 
 The app adds no separate Firebase Analytics, product-analytics, telemetry or crash-reporting SDK. This does not mean the AdMob SDK itself processes no diagnostic or measurement data. Google's current Mobile Ads 25.6.0 Data Safety disclosure identifies IP address, user product interactions, diagnostic information and device/account identifiers as data the SDK may automatically collect/share for advertising, analytics/measurement and fraud prevention. NPA (`npa=1`) is the request's non-personalized setting; it does not disable all AdMob SDK data processing. The publisher must complete the Play Data Safety form against Google's current SDK disclosure and the exact release binary before publishing.
+
+
+
+#### Renewal-cache clarification
+
+Google Play Billing's `Purchase.purchaseTime` for subscriptions is the original signup time and does not advance on recurring renewals. The Android client therefore anchors the encrypted 365-day offline-continuity window to the most recent successful `queryPurchasesAsync` result that returns the active subscription, rather than to the immutable signup timestamp. This prevents a legitimate renewed subscriber from losing Premium solely because the first signup was more than a year ago. With no publisher backend, the client cannot learn a refund, revocation or cancellation that occurs after the last successful ownership query while the device is offline; the local continuity window can outlive such a later event until Play can be queried again.
