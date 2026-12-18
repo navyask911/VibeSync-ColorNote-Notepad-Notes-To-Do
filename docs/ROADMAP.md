@@ -277,3 +277,9 @@ Free advertising is limited to one anchored adaptive Home Feed banner. UMP conse
 Android Premium gates PDF export, automated scheduled local backups, custom hex accent themes, expanded typography, creation of new individual-note Vault locks, and 90-day local version history. Existing locked notes remain unlockable by Free users. Core notes/checklists, views, links, offline voice input, reminders, widgets, Trash, manual encrypted backups, offline ColorNote import and TXT/Markdown export remain Free. Scheduled backup workers never store credentials; a user re-enters the archive password after the due marker.
 
 CI uses fake Billing and ad-startup boundaries. Real Play purchase and restore, store product/base-plan configuration, UMP regional consent, live AdMob delivery and release IDs remain physical-device/publisher setup tasks. This pass is Android-only; iOS source remains untouched and manual/skipped, Desktop is out of scope.
+
+
+
+#### Renewal behavior and remaining subscription limitation
+
+The Android cache validity period is refreshed from the last successful Google Play ownership query that returns the subscription as active, not from `Purchase.purchaseTime` (the original signup time, which does not change on renewals). Without a publisher backend or an online Play query, later cancellations, refunds, revocations or authoritative expiry updates cannot be detected; the last locally cached annual continuity window remains in force until it expires or Play is checked again.
