@@ -1,6 +1,6 @@
 # VibeSync Architecture
 
-**Status:** Phase 3 Step 1 is merged. Phase 3 Step 2 Android home-screen widgets are in implementation on `phase3/step2-widgets`. Kotlin Multiplatform + Compose Multiplatform is selected; compatibility conditions and the SQLCipher desktop blocker are recorded in [ADR 0001](adr/0001-multiplatform-framework.md). This pass gates Android only; iOS source remains preserved but unverified/deferred and Desktop remains out of scope.
+**Status:** Android Phase 1–4 implementation is merged; Phase 5 Android privacy/onboarding/store-readiness changes are under review. Kotlin Multiplatform + Compose Multiplatform is selected; compatibility conditions are recorded in [ADR 0001](adr/0001-multiplatform-framework.md). This pass gates Android only; iOS is present but unverified/manual and Desktop remains deferred.
 
 ## Architectural principles
 
@@ -373,4 +373,10 @@ Master PINs are 4 or 6 digits. The app derives a 256-bit verifier with PBKDF2-HM
 
 App-level lock can be enabled in Settings and offers background timeouts of immediately, 1, 5, or 15 minutes. The activity records background time and checks it on resume; a cold launch with app lock enabled begins behind the authentication screen. A locked note route, including a widget/deep-link launch, is guarded before the editor can read or display its body. The feed, Search, Calendar day drawer, and widgets continue to render only a shield for locked notes. Checklist widget actions reject locked parents.
 
-The repository continues to contain no plaintext SQLite persistence fallback, cloud note storage, account/sync path, INTERNET permission, telemetry, analytics, crash-reporting, advertising, or purchase SDK. iOS source is unchanged and unverified; Desktop remains out of scope. Android instrumentation and real biometric/Keystore hardware QA are reported separately; emulator results do not establish StrongBox/TEE availability or a real sensor prompt's behavior.
+The repository continues to contain no plaintext SQLite persistence fallback, publisher-operated cloud note storage, user account or note-sync path. Android declares INTERNET for Play Billing and the Free UMP/GMA path. No separate app analytics or crash-reporting product is integrated; GMA itself processes ad-related interaction and diagnostic signals under Google's disclosure. Premium-first startup bypasses UMP/GMA but still refreshes Play Billing entitlement/product state. iOS source is unchanged and unverified; Desktop remains out of scope. Android instrumentation and real biometric/Keystore hardware QA are reported separately; emulator results do not establish StrongBox/TEE availability or a real sensor prompt's behavior.
+
+
+
+## Phase 5 Android network and SDK boundary
+
+The Android source audit and request-boundary findings are recorded in [PRIVACY-AUDIT.md](PRIVACY-AUDIT.md). Billing uses store product/purchase information; UMP uses consent request/state; GMA receives app/ad configuration and NPA extras only. The note-content repositories and local file/reminder/widget paths do not hand note text, checklists, search terms, reminders, filenames or backup bytes to those builders. This is a source review, not a packet-capture guarantee. The Android build adds a resolved debug/release runtime dependency deny-list for standalone analytics, telemetry and crash SDKs; review its output for every dependency update.
