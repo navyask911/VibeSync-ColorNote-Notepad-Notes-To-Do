@@ -38,7 +38,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -167,7 +166,7 @@ class MonetizationWorkflowTest {
     }
 
     @Test
-    fun encryptedAndroidKeystoreEntitlementCachePersistsAcrossStoreInstances() {
+    fun encryptedAndroidKeystoreEntitlementCachePersistsOrFailsClosedWithoutHardwareBacking() {
         val store = AndroidKeystoreEntitlementStore(context)
         val snapshot = EntitlementSnapshot(
             tier = EntitlementTier.PREMIUM,
@@ -177,10 +176,15 @@ class MonetizationWorkflowTest {
             purchaseTimeMillis = System.currentTimeMillis()
         )
         try {
-            assumeTrue(
-                "Hardware-backed Android Keystore is required for this device test.",
-                store.protectionLevel() == "hardware-backed Keystore"
-            )
+            store.clear()
+            if (store.protectionLevel() != "hardware-backed Keystore") {
+                // Standard CI emulators may expose software-backed Keystore only.
+                // Premium must fail closed and must not create a protected entitlement cache.
+                assertFalse(store.save(snapshot))
+                assertNull(AndroidKeystoreEntitlementStore(context).load())
+                return
+            }
+
             assertTrue(store.save(snapshot))
             val reloaded = AndroidKeystoreEntitlementStore(context).load()
             assertNotNull(reloaded)
@@ -244,9 +248,14 @@ class MonetizationWorkflowTest {
         assertEquals(1, initCalls)
         assertEquals(1, nonPersonalizedAdRequestExtras().getInt("npa"))
 
+        var premiumActivatedDuringConsent = false
         val upgradedDuringConsent = AdsStartupGate(
-            isPremiumNow = { true },
-            requestConsent = { consentCalls++; true },
+            isPremiumNow = { premiumActivatedDuringConsent },
+            requestConsent = {
+                consentCalls++
+                premiumActivatedDuringConsent = true
+                true
+            },
             initializeAds = { initCalls++ }
         )
         assertFalse(upgradedDuringConsent.prepare())
@@ -348,7 +357,7 @@ class MonetizationWorkflowTest {
         repository.refresh()
         repository.refreshProductListing()
         assertEquals("₹299.00", repository.product.value?.formattedPrice)
-        assertTrue(repository.startPurchase(Activity()))
+        assertTrue(repository.startPurchase(composeRule.activity))
         assertEquals(1, billing.purchaseLaunches)
     }
 
