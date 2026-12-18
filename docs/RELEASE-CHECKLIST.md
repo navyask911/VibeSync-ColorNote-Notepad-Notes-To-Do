@@ -117,8 +117,8 @@ signing configuration remain unchanged.
 
 - [ ] Confirm the four Actions secrets are configured: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
 - [ ] For `build_mode=production` (the safe default and all push/tag runs), configure all three production Actions variables: `VIBESYNC_ADMOB_APP_ID`, `VIBESYNC_ADMOB_BANNER_UNIT_ID`, and `VIBESYNC_PLAY_BILLING_PUBLIC_KEY`. They must be production values, not Google test IDs.
-- [ ] Confirm `versionName` is `1.0.0` and `versionCode` is `1`; verify version code `1` has not already been used in Play Console before creating the release tag. Do not increase it without checking Play Console history.
-- [ ] The current release build does not enable R8 minification or resource shrinking. Treat initial signed outputs as release-validation candidates until minification is separately configured and tested against SQLCipher, Billing and Compose.
+- [ ] Confirm the installed application ID is `com.vibesyncNotepad.android` (Android Gradle namespace remains `com.vibesync.android`), `versionName` is `1.1.0`, and `versionCode` is `2`; verify the version code is accepted by Play Console before release.
+- [ ] R8 minification and resource shrinking are enabled for the release build only. After merge, dispatch **Android Signed Release** from `main` with `build_mode=test-smoke`, inspect the minified APK/AAB, install the test-smoke APK on a physical device, and exercise SQLCipher, Billing, widgets and core Compose flows. The Android PR-validation gate builds the debug APK and does not exercise the minified release variant.
 
 ### Automated production release from a version tag
 
@@ -135,13 +135,13 @@ checking the release version/code and confirming the tag is unused, run:
 ```sh
 git switch main
 git pull --ff-only origin main
-git tag v1.0.0 && git push origin v1.0.0
+git tag v1.1.0 && git push origin v1.1.0
 ```
 
-- [ ] Confirm the tag-push run uses ref `refs/tags/v1.0.0`, reports
+- [ ] Confirm the tag-push run uses ref `refs/tags/v1.1.0`, reports
       `build_mode=production`, and has a READY preflight.
 - [ ] Confirm the signed APK and AAB build steps succeed and the artifact
-      is named `vibesync-android-production-v1.0.0-<run-number>`.
+      is named `vibesync-android-production-v1.1.0-<run-number>`.
 - [ ] Download the artifact and verify the APK with
       `apksigner verify --verbose --print-certs path/to/app-release.apk`.
 - [ ] Verify the AAB signature with
