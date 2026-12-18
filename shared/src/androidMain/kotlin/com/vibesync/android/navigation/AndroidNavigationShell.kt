@@ -113,6 +113,7 @@ private fun ShellDestination.androidDrawerGlyph(): String = when (this) {
     ShellDestination.TRASH_BIN -> "⌫"
     ShellDestination.BACKUP_VAULT -> "☁"
     ShellDestination.SETTINGS -> "⚙"
+    ShellDestination.ABOUT_US -> "ⓘ"
 }
 
 @Composable
@@ -476,7 +477,7 @@ fun VibeSyncNavigationShell(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp).testTag("drawer-header-subtitle")
                                     )
-                                    ShellDestination.entries.forEach { destination ->
+                                    ShellDestination.entries.filter { it != ShellDestination.ABOUT_US }.forEach { destination ->
                                         if (destination == ShellDestination.BACKUP_VAULT) {
                                             HorizontalDivider(
                                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("drawer-backup-divider")
@@ -545,6 +546,7 @@ fun VibeSyncNavigationShell(
                                                 navigation = if (navigation.canGoBack) navigation.back()
                                                     else navigation.selectTab(ShellDestination.NOTES_FEED)
                                             },
+                                            onOpenAbout = { navigation = navigation.navigate(ShellRoute(ShellDestination.ABOUT_US)) },
                                             onOpenDrawer = { drawerScope.launch { drawerState.open() } },
                                             isPremium = isPremium,
                                             entitlementResolved = entitlementResolved,
@@ -593,6 +595,7 @@ private fun ShellDestinationContent(
     databaseFailed: Boolean,
     onOpenNote: (String) -> Unit,
     onBackFromNote: () -> Unit,
+    onOpenAbout: () -> Unit,
     onOpenDrawer: () -> Unit,
     isPremium: Boolean,
     entitlementResolved: Boolean,
@@ -674,7 +677,12 @@ private fun ShellDestinationContent(
             fontFamilyChoice = fontFamilyChoice,
             onFontFamilyChoice = onFontFamilyChoice,
             privacyOptionsRequired = privacyOptionsRequired,
-            onPrivacyOptions = onPrivacyOptions
+            onPrivacyOptions = onPrivacyOptions,
+            onOpenAbout = onOpenAbout
+        )
+        ShellDestination.ABOUT_US -> AboutScreen(
+            modifier = screenModifier,
+            selectedLanguage = selectedLanguage
         )
         ShellDestination.CALENDAR -> ReminderCalendarScreen(
             modifier = screenModifier,
@@ -755,7 +763,8 @@ private fun SettingsScreen(
     fontFamilyChoice: String,
     onFontFamilyChoice: (String) -> Unit,
     privacyOptionsRequired: Boolean,
-    onPrivacyOptions: () -> Unit
+    onPrivacyOptions: () -> Unit,
+    onOpenAbout: () -> Unit
 ) {
     var showBiometricSetup by remember { mutableStateOf(false) }
     var themeMenuExpanded by rememberSaveable { mutableStateOf(false) }
@@ -934,6 +943,13 @@ private fun SettingsScreen(
                 Text("About VibeSync Notes", style = MaterialTheme.typography.titleMedium)
                 Text("A simple notepad and checklist app. Notes are stored locally on this device.")
             }
+        }
+        OutlinedButton(
+            onClick = onOpenAbout,
+            modifier = Modifier.fillMaxWidth().vibeButtonTarget().testTag("settings-about-us"),
+            contentPadding = VibeFilledButtonContentPadding
+        ) {
+            VibeButtonLabel(StringCatalog.text("about_us_title", selectedLanguage))
         }
         VaultSettingsSection(vaultManager, onEnableBiometrics = { showBiometricSetup = true })
     }

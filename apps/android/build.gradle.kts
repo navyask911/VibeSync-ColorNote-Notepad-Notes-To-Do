@@ -153,8 +153,8 @@ android {
         applicationId = "com.vibesync.android"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         // Debug variants always use Google's official test AdMob identifiers.
         manifestPlaceholders["admobAppId"] = googleTestAdmobAppId
         manifestPlaceholders["admobBannerUnitId"] = googleTestAdmobBannerUnitId

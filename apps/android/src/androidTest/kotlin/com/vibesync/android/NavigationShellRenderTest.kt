@@ -80,7 +80,7 @@ class NavigationShellRenderTest {
         }
         composeRule.onNodeWithTag("secondary-screen-back").performClick()
 
-        ShellDestination.entries.forEach { destination ->
+        ShellDestination.entries.filter { it != ShellDestination.ABOUT_US }.forEach { destination ->
             composeRule.onNodeWithTag("open-navigation-drawer").performClick()
             composeRule.onNodeWithTag("drawer-destination-" + destination.routeSegment).performClick()
             composeRule.onNodeWithTag("shell-screen-" + destination.routeSegment).fetchSemanticsNode()
