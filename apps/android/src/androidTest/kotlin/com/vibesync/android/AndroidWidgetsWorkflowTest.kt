@@ -225,6 +225,10 @@ class AndroidWidgetsWorkflowTest {
             )
         )
         assertTrue(permissions.contains("android.permission.SCHEDULE_EXACT_ALARM"))
+        assertFalse("Advertising and widgets do not require coarse location",
+            permissions.contains("android.permission.ACCESS_COARSE_LOCATION"))
+        assertFalse("Advertising and widgets do not require fine location",
+            permissions.contains("android.permission.ACCESS_FINE_LOCATION"))
     }
 
     private fun <T> withRepository(block: (NotesRepository) -> T): T {
