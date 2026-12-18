@@ -607,36 +607,6 @@ class NotesRepository(
             )
         }
 
-    /**
-     * Enforces the local retention policy without leaving the SQLCipher database.
-     * A maxCount of zero means no count limit; time-based retention still applies.
-     */
-    fun pruneRevisions(noteId: String, olderThanMillis: Long, maxCount: Int) {
-        require(maxCount >= 0) { "Revision count limit cannot be negative" }
-        database.transaction {
-            database.execute(
-                "DELETE FROM local_revisions WHERE note_id = ? AND saved_at < ?",
-                listOf(noteId.sql(), olderThanMillis.number())
-            )
-            if (maxCount > 0) {
-                database.execute(
-                    """
-                    DELETE FROM local_revisions
-                    WHERE note_id = ?
-                      AND rev_id NOT IN (
-                        SELECT rev_id FROM local_revisions
-                        WHERE note_id = ?
-                        ORDER BY saved_at DESC
-                        LIMIT ?
-                      )
-                    """.trimIndent(),
-                    listOf(noteId.sql(), noteId.sql(), maxCount.toLong().number())
-                )
-            }
-        }
-        invalidate()
-    }
-
     fun deleteRevision(revisionId: String) {
         database.execute("DELETE FROM local_revisions WHERE rev_id = ?", listOf(revisionId.sql()))
         invalidate()
