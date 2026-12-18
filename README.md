@@ -166,3 +166,7 @@ The only app-manifest permission added explicitly for monetization is INTERNET. 
 
 
 The Free-tier AdMob SDK has its own data-processing behavior for ad delivery, measurement and fraud prevention; Non-Personalized Ads does not disable all SDK data collection. VibeSync does not add a separate Firebase Analytics, app-analytics, telemetry or crash-reporting SDK. Review the current Google Mobile Ads disclosure before release.
+
+
+
+Android refreshes its protected offline Premium cache from the latest successful Google Play active-ownership check; the original subscription signup timestamp does not change on renewal. The no-backend design cannot learn about later refunds, revocations or cancellation changes while the device is offline.
