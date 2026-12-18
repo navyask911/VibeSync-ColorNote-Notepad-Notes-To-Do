@@ -131,6 +131,41 @@ class MonetizationWorkflowTest {
         assertFalse(expiredOfflineRepository.status.value.isPremium)
     }
 
+
+    @Test
+    fun verifiedPurchaseFailsClosedWhenHardwareBackedEntitlementCannotBeSaved() = runBlocking {
+        val now = 1_800_000_000_000L
+        val purchase = StorePurchase(
+            productIds = listOf(PREMIUM_PRODUCT_ID),
+            purchased = true,
+            pending = false,
+            purchaseTimeMillis = now - 100_000L,
+            originalJson = "{\"productId\":\"vibesync_premium_annual\"}",
+            signature = "test-signature",
+            purchaseToken = "hardware-cache-unavailable",
+            acknowledged = false
+        )
+        val billing = FakeBillingGateway(PurchasesQuery.Success(listOf(purchase)))
+        val repository = SubscriptionRepository(
+            billing,
+            MemoryEntitlementStore(acceptWrites = false),
+            PurchaseVerifier {
+                VerifiedPurchase(
+                    PREMIUM_PRODUCT_ID,
+                    it.purchaseTimeMillis,
+                    it.purchaseToken,
+                    it.acknowledged
+                )
+            }
+        ) { now }
+
+        val status = repository.refresh()
+        assertEquals(EntitlementTier.UNKNOWN, status.tier)
+        assertFalse(status.isPremium)
+        assertTrue(repository.message.value.orEmpty().contains("hardware-backed"))
+        assertEquals(listOf("hardware-cache-unavailable"), billing.acknowledgedTokens)
+    }
+
     @Test
     fun encryptedAndroidKeystoreEntitlementCachePersistsAcrossStoreInstances() {
         val store = AndroidKeystoreEntitlementStore(context)
@@ -334,10 +369,13 @@ class MonetizationWorkflowTest {
         assertFalse(permissions.contains("android.permission.ACCESS_FINE_LOCATION"))
     }
 
-    private class MemoryEntitlementStore : ProtectedEntitlementStore {
+    private class MemoryEntitlementStore(
+        private val acceptWrites: Boolean = true
+    ) : ProtectedEntitlementStore {
         var snapshot: EntitlementSnapshot? = null
         override fun load(): EntitlementSnapshot? = snapshot
         override fun save(snapshot: EntitlementSnapshot): Boolean {
+            if (!acceptWrites) return false
             this.snapshot = snapshot
             return true
         }

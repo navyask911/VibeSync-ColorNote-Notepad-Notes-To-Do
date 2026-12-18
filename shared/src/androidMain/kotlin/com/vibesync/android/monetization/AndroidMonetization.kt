@@ -360,7 +360,7 @@ class SubscriptionRepository(
                             _status.value = snapshot.toStatus("Google Play purchase signature")
                             _message.value = "VibeSync Premium is active."
                         } else {
-                            // Do not grant an offline Premium state unless it is sealed by hardware.
+                            // Do not grant a Premium state unless its offline entitlement is sealed by hardware.
                             _status.value = EntitlementStatus.Unknown
                             _message.value = "Google Play confirmed Premium, but this device cannot store the entitlement in hardware-backed Android Keystore. Premium remains locked on this device."
                         }
