@@ -8,7 +8,7 @@ import com.vibesync.shared.data.SqlValue
  * Android-only local revision retention. The SQL operations run directly against the
  * app's SQLCipher-backed database and do not add a shared/iOS repository API.
  */
-internal object AndroidRevisionRetention {
+object AndroidRevisionRetention {
     private const val NINETY_DAYS_MILLIS = 90L * 24L * 60L * 60L * 1000L
 
     fun pruneNote(
