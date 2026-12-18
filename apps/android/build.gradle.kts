@@ -150,7 +150,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.vibesync.android"
+        applicationId = "com.vibesyncNotepad.android"
         minSdk = 24
         targetSdk = 36
         versionCode = 2
