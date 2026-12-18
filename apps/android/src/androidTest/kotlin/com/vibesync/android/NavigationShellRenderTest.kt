@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,10 +15,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -31,6 +26,7 @@ import com.vibesync.shared.VibeTheme
 import com.vibesync.shared.data.AndroidEncryptedDatabase
 import com.vibesync.shared.data.NotesRepository
 import com.vibesync.shared.navigation.ShellDestination
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -87,9 +83,9 @@ class NavigationShellRenderTest {
                     isPremium = premiumState.value,
                     adsReady = true,
                     feedBannerContent = {
-                        Box(
-                            Modifier.fillMaxWidth().height(36.dp)
-                                .testTag("test-free-home-feed-banner")
+                        androidx.compose.material3.Text(
+                            "Test feed ad",
+                            modifier = Modifier.testTag("test-free-home-feed-banner")
                         )
                     }
                 )
@@ -109,7 +105,10 @@ class NavigationShellRenderTest {
                     .fetchSemanticsNodes().isEmpty()
             }
             composeRule.onNodeWithTag("nav-tab-calendar").performClick()
-            composeRule.onNodeWithTag("test-free-home-feed-banner").assertDoesNotExist()
+            assertEquals(
+                0,
+                composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().size
+            )
             composeRule.onNodeWithTag("nav-tab-notes").performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner")
@@ -117,21 +116,30 @@ class NavigationShellRenderTest {
             }
 
             composeRule.onNodeWithTag("feed-search").performTextInput("local-only-search")
-            composeRule.onNodeWithTag("test-free-home-feed-banner").assertDoesNotExist()
+            assertEquals(
+                0,
+                composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().size
+            )
             composeRule.onNodeWithTag("feed-search").performTextClearance()
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner")
                     .fetchSemanticsNodes().size == 1
             }
             composeRule.onNodeWithTag("nav-tab-archive").performClick()
-            composeRule.onNodeWithTag("test-free-home-feed-banner").assertDoesNotExist()
+            assertEquals(
+                0,
+                composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().size
+            )
             composeRule.onNodeWithTag("nav-tab-notes").performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner")
                     .fetchSemanticsNodes().size == 1
             }
             composeRule.onNodeWithTag("nav-tab-trash").performClick()
-            composeRule.onNodeWithTag("test-free-home-feed-banner").assertDoesNotExist()
+            assertEquals(
+                0,
+                composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().size
+            )
             composeRule.onNodeWithTag("nav-tab-notes").performClick()
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner")
