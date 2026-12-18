@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
+import com.vibesync.android.monetization.GoogleAdsController
 import com.vibesync.android.monetization.AdsStartupGate
 import com.vibesync.android.monetization.AndroidKeystoreEntitlementStore
 import com.vibesync.android.monetization.nonPersonalizedAdRequestExtras
@@ -228,10 +228,7 @@ class MonetizationWorkflowTest {
 
     @Test
     fun gmaInitializationConfigDisablesSdkCrashHandler() {
-        val config = InitializationConfig.Builder("ca-app-pub-test")
-            .disableSdkCrashReporting()
-            .build()
-        assertTrue(config.sdkCrashReportingDisabled)
+        assertTrue(GoogleAdsController.isSdkCrashReportingDisabledForTesting())
     }
 
     @Test
