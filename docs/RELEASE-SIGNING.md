@@ -25,38 +25,55 @@ The following production identifiers and public key are configuration values, no
 | `VIBESYNC_ADMOB_BANNER_UNIT_ID` | Production Home Feed banner unit ID (not a Google test ID) |
 | `VIBESYNC_PLAY_BILLING_PUBLIC_KEY` | Play Console license public key |
 
-The production preflight checks all seven required inputs by presence only before decoding the keystore. The explicitly selected test-smoke preflight checks all four signing secrets and does not require the three production monetization variables. The checks print missing setting names only; no secret or variable values are printed.
+The workflow preflight checks all four signing secrets by presence only in both modes. In `build_mode=production`, it also requires all three production Actions variables. In `build_mode=test-smoke`, those production variables are not required. Missing required settings cause the preflight step and workflow run to **fail with a non-zero exit**; the signed-build job is not silently skipped on a green run. The job summary reports the selected mode, the non-secret input value, missing setting names (never values), and the exact reason the build did not start. No secret or variable value is printed.
 
 ## Test-only signed device-smoke build (never for Play Console)
 
-A signed APK/AAB may be produced for local device smoke-testing before production
-AdMob identifiers and the Play Console license public key exist. This is an
-explicitly bounded test path, not a production-release relaxation:
+Use one unambiguous workflow selection; there is no second boolean to coordinate:
 
-- Manually dispatch **Android Signed Release** from the `main` branch.
-- Select `release_context=test` **and** set `allow_test_ads=true`. Both
-  selections are required; the test context is rejected on non-`main` refs.
-- The workflow supplies only Google's exact official test AdMob IDs:
-  app ID `ca-app-pub-3940256099942544~3347511713` and banner unit ID
-  `ca-app-pub-3940256099942544/6300978111`.
-- Gradle receives the explicit `-PallowTestAds=true` property and requires
-  those exact two IDs plus an empty Play Billing public key. Any other IDs or
-  a non-empty key are rejected in test mode.
-- The output artifact is labeled `TEST-ADS-DEVICE-SMOKE`. It is for device
-  smoke-testing only and **must never be uploaded to Play Console**.
+1. Open GitHub **Actions**.
+2. Select **Android Signed Release**.
+3. Select **Run workflow**.
+4. Set the branch to **main**.
+5. Set the single **build_mode** choice to **test-smoke**.
+6. Select **Run workflow** to start the manual dispatch.
 
-The blank Billing key is embedded in the test manifest. The existing
-`GooglePlayPurchaseVerifier` returns no verified purchase when its public key
-is blank. Real purchase verification, purchase activation and restore testing
-remain unavailable until the actual Play Console RSA public key and product
-configuration are supplied. The app does not simulate or fake a successful
-purchase; treat test-mode Billing as unverified.
+The exact input is `build_mode=test-smoke`. This mode is accepted only for
+manual dispatch from `main`. Push and tag runs remain production mode.
 
-The normal production path is the default: `release_context=production`,
-`allow_test_ads=false`, or a push/tag run. It does not pass
-`-PallowTestAds`, requires all three production Actions variables, and the
-Gradle guard continues to reject every Google test AdMob ID and a blank
-Billing key. **Never set `allow_test_ads=true` for a store release.**
+The workflow supplies only Google's exact official test AdMob IDs:
+app ID `ca-app-pub-3940256099942544~3347511713` and banner unit ID
+`ca-app-pub-3940256099942544/6300978111`. Gradle receives
+`-PallowTestAds=true` and still requires those exact IDs plus an empty
+Play Billing public key. The test artifact is labeled
+`TEST-ADS-DEVICE-SMOKE`; it is for local device smoke-testing only and
+**must never be uploaded to Play Console**.
+
+The blank Billing key means the existing `GooglePlayPurchaseVerifier`
+returns no verified purchase. Real purchase verification, purchase
+activation, and restore testing remain unavailable until the actual Play
+Console RSA public key and product configuration are supplied. The app does
+not simulate or fake a successful purchase; treat test-mode Billing as
+unverified.
+
+## Production mode and fail-closed preflight
+
+`build_mode=production` is the safe default for manual dispatch. Pushes to
+`main` and `v*` tags are also always production mode. Production requires
+the four signing secrets and all three production Actions variables. The
+Gradle production guard remains unchanged: without `-PallowTestAds=true`,
+Google test AdMob IDs and a blank Billing key are rejected before release
+packaging.
+
+Run #3 (workflow run `50253224179`) demonstrated why a green preflight with
+a skipped build is insufficient: the dispatch was evaluated as production,
+the three production variable names were reported missing, and the signed
+build job was skipped even though the preflight job concluded successfully.
+The revised workflow uses one `build_mode` choice and exits non-zero for an
+invalid/missing mode or any missing required setting. The workflow run now
+fails loudly, and its summary states the selected mode, missing setting
+names, and why no build started. No secret or Actions variable values are
+printed.
 
 For a local test-only release build, provide the four signing environment
 variables described below and explicitly run:
@@ -91,10 +108,13 @@ instrumentation do not require signing material.
 
 ## CI behavior
 
-The separate **Android Signed Release** workflow runs for pushes to `main`,
-version tags matching `v*`, or an explicit `workflow_dispatch`. It checks
-whether all four secrets exist before starting the signed-build job. Ordinary
-pull-request validation does not invoke this workflow.
+The separate **Android Signed Release** workflow runs for pushes to
+`main`, version tags matching `v*`, or an explicit `workflow_dispatch`.
+Manual dispatch has one choice input, `build_mode`, with `production` as
+the default and `test-smoke` as the explicit device-test option. Ordinary
+pull-request validation does not invoke this workflow. A missing required
+secret or production variable fails preflight with a non-zero exit; the
+summary names the missing settings without exposing their values.
 
 The signed job decodes the keystore into the runner's temporary directory with
 restricted file permissions, builds the release APK and AAB, and uploads only

@@ -1,7 +1,7 @@
 # Android Release Readiness Checklist
 
 **Scope:** Android only. iOS remains manual/skipped and unverified. Desktop remains deferred.  
-**Release signing:** Existing signed-release workflow and signing configuration are unchanged.  
+**Release signing:** Gradle signing configuration is unchanged; the workflow uses one explicit build-mode input and fails closed during preflight.  
 **Support:** admin@vibesyncro.com
 
 ## 1. CI and build gates
@@ -111,37 +111,50 @@ OEM reminders:
 
 ## 6. First signed Android release run
 
-The existing **Android Signed Release** workflow supports manual `workflow_dispatch`; do not change its triggers, secrets, signing block or cleanup logic as part of this checklist.
+The **Android Signed Release** workflow runs only for pushes to `main`,
+`v*` tags, or manual `workflow_dispatch`. The workflow triggers and Gradle
+signing configuration remain unchanged.
 
 - [ ] Confirm the four Actions secrets are configured: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
-- [ ] Configure the Actions variables `VIBESYNC_ADMOB_APP_ID`, `VIBESYNC_ADMOB_BANNER_UNIT_ID` and `VIBESYNC_PLAY_BILLING_PUBLIC_KEY`; these must be production values, not Google test IDs. The workflow checks their presence before decoding the signing keystore.
+- [ ] For `build_mode=production` (the safe default and all push/tag runs), configure all three production Actions variables: `VIBESYNC_ADMOB_APP_ID`, `VIBESYNC_ADMOB_BANNER_UNIT_ID`, and `VIBESYNC_PLAY_BILLING_PUBLIC_KEY`. They must be production values, not Google test IDs.
 - [ ] Confirm `versionName` is `1.0.0` and `versionCode` is `1`; verify version code `1` has not already been used in Play Console before dispatch. Do not increase it without checking Play Console history.
 - [ ] The current release build does not enable R8 minification or resource shrinking. Treat initial signed outputs as release-validation candidates until minification is separately configured and tested against SQLCipher, Billing and Compose.
 
 ### Test-only signed device-smoke build (not a store release)
 
-- [ ] Only when production AdMob IDs / Play Console RSA public key are not yet available, dispatch the workflow from `main` with `release_context=test` and `allow_test_ads=true`.
-- [ ] Confirm the artifact is explicitly labeled `TEST-ADS-DEVICE-SMOKE` and contains Google's pinned test app/banner IDs.
+To request a signed device-smoke APK/AAB without production AdMob IDs or the
+Play Console RSA public key, make exactly one input selection:
+
+1. Open GitHub **Actions**.
+2. Select **Android Signed Release**.
+3. Select **Run workflow**.
+4. Choose branch **main**.
+5. Set **build_mode** to **test-smoke**.
+6. Select **Run workflow**.
+
+The exact non-secret input is `build_mode=test-smoke`. Do not look for or set
+a second `allow_test_ads` boolean; it has been removed. Test-smoke mode is
+accepted only for manual dispatch from `main`.
+
+- [ ] Confirm the four signing secrets are configured. Production AdMob/Billing variables are not needed for this mode.
+- [ ] Confirm the workflow summary reports `build_mode=test-smoke` and preflight is READY.
+- [ ] Confirm the artifact is labeled `TEST-ADS-DEVICE-SMOKE` and contains only Google's pinned test app/banner IDs.
 - [ ] The test build has an empty Billing public key. Purchase signature verification returns no verified purchase; real purchase/restore flows remain untested. Do not interpret the absence of purchase verification as a successful test purchase.
-- [ ] Never upload test-ad artifacts to Play Console. For a production/store build, retain the default `release_context=production`, `allow_test_ads=false`, production AdMob variables and real Play Console public key. The Gradle production guard remains mandatory.
-- [ ] Trigger `Android Signed Release` manually with `workflow_dispatch` only after all above gates are accepted.
-- [ ] Confirm the workflow reports a successful signed APK and AAB build and the temporary keystore cleanup step completes.
-- [ ] Download the APK and verify signing:
+- [ ] Never upload test-ad artifacts to Play Console.
 
-```sh
-apksigner verify --verbose --print-certs app-release.apk
-```
+### Fail-closed preflight behavior
 
-- [ ] Verify the AAB's JAR signing and certificate:
+Run #3 (`50253224179`) was evaluated as production mode and reported the
+three missing production Actions variable names. The old workflow then
+completed preflight successfully while skipping the signed-build job. That
+is no longer an acceptable outcome.
 
-```sh
-jarsigner -verify -verbose -certs app-release.aab
-keytool -printcert -jarfile app-release.aab
-```
-
-- [ ] Compare the signer certificate SHA-256 fingerprint against the publisher's approved Play upload certificate. Do not expose keystore or key passwords in logs.
-- [ ] Inspect the release merged manifest and SDK inventory; verify production AdMob IDs and no test IDs.
-- [ ] Upload to an internal Play testing track first. Confirm install, update signature continuity, Billing purchase/restore and ad behavior before staged rollout.
+The revised preflight records the selected mode and received non-secret
+input in the job summary. An invalid/missing mode, missing signing secret,
+or missing production variable in production mode exits non-zero and fails
+the workflow run. The summary lists missing setting names and states why
+the build did not start; values are never printed. A preflight failure cannot
+appear as a green workflow with a skipped build.
 
 ## 7. Explicitly deferred
 
