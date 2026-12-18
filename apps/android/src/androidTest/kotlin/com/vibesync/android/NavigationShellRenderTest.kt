@@ -19,7 +19,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -308,29 +307,31 @@ class NavigationShellRenderTest {
             assertEquals(FontWeight.Medium, VibeSyncTypography.labelLarge.fontWeight)
             val widthDpState = mutableIntStateOf(320)
             composeRule.setContent {
-                    val viewportWidth = widthDpState.intValue.dp
-                    Layout(
-                        modifier = Modifier.requiredSize(viewportWidth, 720.dp),
-                        content = {
-                            VibeSyncNavigationShell(
-                                repository = repository,
-                                selectedTheme = VibeTheme.PRIVACY_CLARITY,
-                                onThemeSelected = {},
-                                selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
-                                onLanguageSelected = {},
-                                adsReady = true,
-                                feedBannerContent = {
-                                    androidx.compose.foundation.layout.Box(Modifier.testTag("width-test-banner")) {}
-                                }
-                            )
-                        }
-                    ) { measurables, constraints ->
-                        val width = constraints.maxWidth
-                        val height = constraints.maxHeight
-                        val fixed = Constraints.fixed(width, height)
-                        val placeables = measurables.map { it.measure(fixed) }
-                        layout(width, height) { placeables.forEach { it.place(0, 0) } }
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                    // CI runs on a 320px AVD. Keep the real window inside that viewport,
+                    // and scale Compose density so this same window represents 320dp or 400dp.
+                    val baseDensity = androidx.compose.ui.platform.LocalDensity.current
+                    val targetWidthDp = widthDpState.intValue.dp
+                    val simulatedDensity = androidx.compose.ui.unit.Density(
+                        density = baseDensity.density * (maxWidth / targetWidthDp),
+                        fontScale = baseDensity.fontScale
+                    )
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalDensity provides simulatedDensity
+                    ) {
+                        VibeSyncNavigationShell(
+                            repository = repository,
+                            selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                            onThemeSelected = {},
+                            selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                            onLanguageSelected = {},
+                            adsReady = true,
+                            feedBannerContent = {
+                                androidx.compose.foundation.layout.Box(Modifier.testTag("width-test-banner")) {}
+                            }
+                        )
                     }
+                }
             }
             listOf(320, 400).forEach { widthDp ->
                 composeRule.runOnIdle { widthDpState.intValue = widthDp }
@@ -340,7 +341,8 @@ class NavigationShellRenderTest {
                 }
                 val shellBounds = composeRule.onNodeWithTag("navigation-shell").fetchSemanticsNode().boundsInRoot
                 val bannerSlot = composeRule.onNodeWithTag("feed-ad-compact-slot").fetchSemanticsNode().boundsInRoot
-                val density = context.resources.displayMetrics.density
+                // Bounds are in pixels; divide by the simulated logical density for dp assertions.
+                val density = shellBounds.width / widthDp
                 fun assertTouchTarget(tag: String, widthRequired: Boolean = false) {
                     val bounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
                     assertTrue("$tag must be at least 48dp high at ${widthDp}dp.", bounds.height / density >= 48f)

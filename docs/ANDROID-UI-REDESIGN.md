@@ -40,7 +40,7 @@ This document records the Android UI alignment on `ui/minimal-redesign`. The thr
 
 ## Instrumentation coverage
 
-The branch retains its 88-test Android instrumentation source baseline across 12 suites; existing tests are updated rather than adding or deleting test cases. UI coverage includes the drawer route/Back path, direct collapsible search, live checklist previews, the FAB picker, four feed views, all sort orders, multi-select, editor title/status/swatch/Undo-Redo, and Home-only banner placement. Compact and normal width checks cover 320dp and 400dp, including 48dp primary targets, drawer bounds, FAB/banner separation, banner height/bottom anchoring, editor controls, multi-select actions, and the bulk color picker.
+The branch retains its 88-test Android instrumentation source baseline across 12 suites; existing tests are updated rather than adding or deleting test cases. UI coverage includes the drawer route/Back path, direct collapsible search, live checklist previews, the FAB picker, four feed views, all sort orders, multi-select, editor title/status/swatch/Undo-Redo, and Home-only banner placement. Compact and normal width checks cover 320dp and 400dp, including 48dp primary targets, drawer bounds, FAB/banner separation, banner height/bottom anchoring, editor controls, multi-select actions, and the bulk color picker. The CI AVD is physically 320px wide; the 400dp case keeps that pixel viewport in bounds and uses a proportionally adjusted Compose density to exercise a wider logical layout.
 
 ## Deliberate differences from the reference image
 
