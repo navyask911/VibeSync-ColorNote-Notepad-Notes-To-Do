@@ -289,12 +289,17 @@ class MonetizationWorkflowTest {
     fun manifestRequestsInternetButNoLocationPermissionForAds() {
         val packageInfo = context.packageManager.getPackageInfo(
             context.packageName,
-            PackageManager.GET_PERMISSIONS
+            PackageManager.GET_PERMISSIONS or PackageManager.GET_PROVIDERS
         )
         val permissions = packageInfo.requestedPermissions.orEmpty().toSet()
         assertTrue(permissions.contains("android.permission.INTERNET"))
         assertTrue(permissions.contains("com.google.android.gms.permission.AD_ID"))
         assertTrue(permissions.contains("com.android.vending.BILLING"))
+        assertFalse(
+            packageInfo.providers.orEmpty().any {
+                it.name == "com.google.android.gms.ads.MobileAdsInitProvider"
+            }
+        )
         assertFalse(permissions.contains("android.permission.ACCESS_COARSE_LOCATION"))
         assertFalse(permissions.contains("android.permission.ACCESS_FINE_LOCATION"))
     }
