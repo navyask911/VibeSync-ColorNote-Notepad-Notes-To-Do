@@ -102,19 +102,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git branch --show-current)" = "fix/restore-branding-icons"
 
-          git add -A -- \
-            branding/icon-master/vibesync-icon-master-1024.png \
-            branding/icon-master/appstore.png.png \
-            branding/store-assets/appstore.png \
-            branding/store-assets/playstore.png \
-            branding/android/adaptive-foreground.png \
-            branding/android/mipmap-mdpi/ic_launcher.png \
-            branding/android/mipmap-hdpi/ic_launcher.png \
-            branding/android/mipmap-xhdpi/ic_launcher.png \
-            branding/android/mipmap-xxhdpi/ic_launcher.png \
-            branding/android/mipmap-xxxhdpi/ic_launcher.png
+          # actions/checkout normally checks out the requested branch. Normalize
+          # the local name explicitly so both branch and detached checkouts work.
+          git checkout -B fix/restore-branding-icons
+
+          # The mapping step changes only branding/. Stage that directory, then
+          # enforce an allow-list so unrelated files can never enter this commit.
+          git add -A -- branding
+
+          echo "Working tree status:"
+          git status --short
+          echo "Staged paths:"
+          git diff --cached --name-only
 
           python3 - <<'PY'
           import subprocess
@@ -132,18 +132,41 @@ jobs:
           }
           allowed = required | {"branding/icon-master/appstore.png.png"}
           raw = subprocess.check_output(["git", "diff", "--cached", "--name-only", "-z"])
-          staged = {p for p in raw.decode().split("\0") if p}
+          staged = {p for p in raw.decode().split("\\0") if p}
           unexpected = staged - allowed
-          missing = required - staged
-          if unexpected or missing:
+          if unexpected:
               raise SystemExit(
-                  f"Refusing commit; staged paths outside exact icon scope. "
-                  f"Unexpected={sorted(unexpected)}, missing={sorted(missing)}"
+                  f"Refusing commit; staged paths outside exact icon scope: {sorted(unexpected)}"
               )
-          print("Staged paths are restricted to the nine requested PNGs and optional stray-file deletion.")
+
+          missing_files = sorted(path for path in required if not __import__("pathlib").Path(path).is_file())
+          if missing_files:
+              raise SystemExit(f"Refusing commit; required mapped PNGs are missing: {missing_files}")
+          print("Verified staged scope and presence of all nine mapped PNGs.")
           PY
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if git diff --cached --quiet; then
+            echo "No staged branding changes; all mapped assets are already committed."
+            exit 0
+          fi
+
           git commit -m "chore(branding): add new icon binaries from AppIcons.zip"
-          git push origin HEAD:refs/heads/fix/restore-branding-icons
+
+          # Retry transient network failures. Authentication/permission failures
+          # are surfaced in the push output and are not hidden or bypassed.
+          for attempt in 1 2 3 4 5; do
+            echo "Push attempt ${attempt}/5 to fix/restore-branding-icons"
+            if git push origin HEAD:refs/heads/fix/restore-branding-icons; then
+              echo "Icon binary commit pushed successfully."
+              exit 0
+            fi
+            if [ "${attempt}" -lt 5 ]; then
+              sleep $((attempt * 5))
+            fi
+          done
+
+          echo "::error::Unable to push icon binary commit after five attempts."
+          exit 1
