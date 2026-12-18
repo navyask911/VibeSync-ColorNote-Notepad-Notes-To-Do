@@ -121,6 +121,31 @@ restricted file permissions, builds the release APK and AAB, and uploads only
 those build outputs. An `always()` cleanup step removes the temporary
 keystore after success or failure. The keystore itself is never uploaded.
 
+
+### Signed-release dependency resilience
+
+The signed-release workflow uses `gradle/actions/setup-gradle@v4` with Gradle
+User Home dependency caching enabled. Downloaded Gradle dependencies are
+restored between runs and the cache can be updated by runs on `main`; runs
+from other refs are cache-read-only. No signing secrets or keystore files
+are included in the Gradle cache. The project does not currently enable
+Gradle's configuration cache, so this change does not turn it on.
+
+The signed APK/AAB build retries up to three times only when Gradle output
+shows a failed repository GET/HEAD request followed by HTTP 429 or 5xx, with
+20-second and 40-second delays between attempts. Other Gradle failures
+(including compilation, configuration, and signing errors) fail immediately.
+Retrying happens inside the existing build step: the keystore is decoded only
+once before the build, remains runner-local, and is removed by the same
+`if: always()` cleanup step.
+
+Run #6 (`50273314466`) on `main` commit `413e3800` demonstrated the need for
+this protection: preflight and keystore decoding passed in `test-smoke` mode,
+but Maven Central returned HTTP 429 while Gradle resolved Gson, Tink, OkHttp,
+and Guava. The build produced no APK/AAB, artifact upload was skipped, and
+the temporary keystore cleanup ran. This change retries that specific class
+of transient repository throttling without retrying genuine build failures.
+
 ## Local release build
 
 Set the four `VIBESYNC_*` environment variables in the local build environment,
