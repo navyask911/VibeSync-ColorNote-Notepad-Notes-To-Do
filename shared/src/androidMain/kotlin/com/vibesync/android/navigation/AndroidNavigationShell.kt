@@ -69,6 +69,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -177,7 +178,7 @@ internal fun VibeIconGlyph(glyph: String) {
                 if (index == 0) path.moveTo(pair.first * unit, pair.second * unit)
                 else path.lineTo(pair.first * unit, pair.second * unit)
             }
-            drawPath(path, ink, style = outline)
+            drawPath(path, SolidColor(ink), style = outline)
         }
         when (glyph) {
             "notes", "▤" -> {
@@ -222,7 +223,7 @@ internal fun VibeIconGlyph(glyph: String) {
                     lineTo(19f * unit, 18f * unit)
                     close()
                 }
-                drawPath(cloud, ink, style = outline)
+                drawPath(cloud, SolidColor(ink), style = outline)
                 line(12f, 11f, 12f, 19f)
                 line(9f, 16f, 12f, 19f)
                 line(15f, 16f, 12f, 19f)
@@ -279,7 +280,7 @@ internal fun VibeIconGlyph(glyph: String) {
                     cubicTo(9f * unit, 4f * unit, 17f * unit, 5f * unit, 18f * unit, 11f * unit)
                     cubicTo(19f * unit, 17f * unit, 14f * unit, 20f * unit, 9f * unit, 18f * unit)
                 }
-                drawPath(arc, ink, style = outline)
+                drawPath(arc, SolidColor(ink), style = outline)
                 polyline(4f to 8f, 7f to 5f, 7f to 10f)
             }
             "redo", "↷" -> {
@@ -288,7 +289,7 @@ internal fun VibeIconGlyph(glyph: String) {
                     cubicTo(15f * unit, 4f * unit, 7f * unit, 5f * unit, 6f * unit, 11f * unit)
                     cubicTo(5f * unit, 17f * unit, 10f * unit, 20f * unit, 15f * unit, 18f * unit)
                 }
-                drawPath(arc, ink, style = outline)
+                drawPath(arc, SolidColor(ink), style = outline)
                 polyline(20f to 8f, 17f to 5f, 17f to 10f)
             }
             "+", "plus" -> {
