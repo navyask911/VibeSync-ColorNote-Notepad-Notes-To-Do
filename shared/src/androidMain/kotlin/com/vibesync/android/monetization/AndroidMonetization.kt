@@ -650,7 +650,9 @@ class AndroidMonetizationRuntime(context: Context) {
     private val adsController = GoogleAdsController(appContext)
 
     suspend fun start() {
+        // Resolve any protected Premium cache first; then refresh Store ownership and the localized SKU price.
         subscriptionRepository.refresh()
+        subscriptionRepository.refreshProductListing()
     }
 
     suspend fun prepareFreeAds(activity: Activity, isPremiumNow: () -> Boolean): Boolean {
