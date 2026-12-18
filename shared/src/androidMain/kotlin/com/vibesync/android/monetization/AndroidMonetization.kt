@@ -482,10 +482,12 @@ class GooglePlayBillingGateway(context: Context) : BillingGateway {
                         continuation.resume(null)
                     } else {
                         val details = response.productDetailsList.firstOrNull()
-                        val offer = details?.subscriptionOfferDetails?.firstOrNull()
+                        val offer = details?.subscriptionOfferDetails?.firstOrNull { candidate ->
+                            candidate.pricingPhases.pricingPhaseList.lastOrNull()?.billingPeriod == "P1Y"
+                        }
                         val phase = offer?.pricingPhases?.pricingPhaseList?.lastOrNull()
                         continuation.resume(
-                            if (details == null || offer == null || phase == null) null
+                            if (details == null || offer == null || phase?.billingPeriod != "P1Y") null
                             else ProductListing(
                                 formattedPrice = phase.formattedPrice,
                                 billingPeriod = phase.billingPeriod,
@@ -511,7 +513,9 @@ class GooglePlayBillingGateway(context: Context) : BillingGateway {
                     client.queryProductDetailsAsync(query) { result, response ->
                         if (!continuation.isActive) return@queryProductDetailsAsync
                         val details = response.productDetailsList.firstOrNull()
-                        val offer = details?.subscriptionOfferDetails?.firstOrNull()
+                        val offer = details?.subscriptionOfferDetails?.firstOrNull { candidate ->
+                            candidate.pricingPhases.pricingPhaseList.lastOrNull()?.billingPeriod == "P1Y"
+                        }
                         if (result.responseCode != BillingClient.BillingResponseCode.OK ||
                             details == null || offer == null) {
                             continuation.resume(false)
