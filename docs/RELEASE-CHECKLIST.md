@@ -138,3 +138,15 @@ keytool -printcert -jarfile app-release.aab
 - iOS build, tests, privacy audit and store disclosures: deferred; do not enable the iOS CI job in this Android pass.
 - Desktop SQLCipher bridge, persistence, widgets and release: deferred.
 - No Phase 6 work is authorized by this checklist.
+
+## Official platform and publisher references
+
+- [Android alarm scheduling and exact-alarm permissions](https://developer.android.com/develop/background-work/services/alarms) — compare user-granted `SCHEDULE_EXACT_ALARM` with auto-granted, Play-policy-limited `USE_EXACT_ALARM` and check permission before scheduling.
+- [Android 14 exact-alarm permission changes](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms) — fresh installs targeting API 33+ do not receive SCHEDULE_EXACT_ALARM pre-granted.
+- [Android AppWidget update behavior](https://developer.android.com/develop/ui/views/appwidgets/advanced) — periodic update minimum and event-driven update guidance.
+- [Samsung Sleeping apps support](https://www.samsung.com/us/support/answer/ANS10003442/) — current Background usage limits and Never sleeping apps guidance (menu names vary by One UI release).
+- [OnePlus OxygenOS 14 manual](https://service.oneplus.com/content/dam/support/user-manuals/common/OxygenOS_14.0_User_Manual.pdf) — Auto launch controls (manual's page/section may move between releases).
+- [Xiaomi Background autostart support](https://www.mi.com/global/support/faq/details/KA-497677/) — representative Settings path; model/region differences apply.
+- [Google AdMob app-ads.txt instructions](https://developers.google.com/admob/android/next-gen/app-ads) — publisher line, root-domain publication and crawler verification.
+- [GMA Next-Gen Play Data Safety disclosure](https://developers.google.com/admob/android/next-gen/privacy/play-data-disclosure) — versioned SDK disclosure; review again before every release.
+- [Google Play Data Safety form guidance](https://support.google.com/googleplay/android-developer/answer/10787469) — app developers are responsible for third-party SDK collection declarations.
