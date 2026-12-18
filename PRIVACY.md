@@ -128,7 +128,7 @@ Note creation/editing, search, checklist changes, local reminders/alarms, widget
 
 Android resolves Premium before UMP or AdMob initialization. A Premium-first startup initializes neither advertising SDK and creates no ad request. If a user upgrades while a Free process is already running, the banner is removed and subsequent app-created requests stop; Google Mobile Ads cannot be unloaded from the process, so a cold Premium-first launch is the zero-initialization guarantee.
 
-The no-backend design stores verified entitlement metadata locally in an AES-GCM envelope protected by Android Keystore. Hardware backing varies by device and is reported by the app. A successful Play active-ownership query refreshes a 7-day offline-continuity period; refunds or revocations after that query cannot be learned until Play Billing can be queried again.
+The no-backend design stores verified entitlement metadata locally in an AES-GCM envelope protected by a non-exportable hardware-backed Android Keystore key. Devices without hardware-backed Keystore support fail closed and do not receive Premium. A successful Play active-ownership query refreshes a 7-day offline-continuity period; refunds or revocations after that query cannot be learned until Play Billing can be queried again.
 
 Manual encrypted backups, restore, ColorNote import and TXT/Markdown export remain Free. Formatted PDF export and scheduled local backup are Premium. A scheduled worker records a due marker only; users re-enter the backup password to write the archive. VibeSync never stores that password or its derived key. New per-note Vault lock creation is Premium; existing locked notes remain unlockable by Free users. Free retains at most one previous revision per note; Premium retains revisions for 90 days.
 
@@ -142,7 +142,7 @@ VibeSync does not add a separate Firebase Analytics, product-analytics, telemetr
 
 ### Renewal and offline entitlement boundary
 
-Google Play Billing returns the original subscription signup time in `Purchase.purchaseTime`; it does not advance that value on renewals. The app refreshes the locally encrypted annual offline-continuity window only after a successful Play ownership query returns the active subscription. In the no-backend design, any subscription cancellation, refund or revocation that occurs after that check cannot reach the offline device until it reconnects to Play. The local cache can therefore remain valid until the next successful ownership check.
+Google Play Billing returns the original subscription signup time in `Purchase.purchaseTime`; it does not advance that value on renewals. The app refreshes the locally encrypted 7-day offline-continuity window only after a successful Play ownership query returns the active subscription. In the no-backend design, any subscription cancellation, refund or revocation that occurs after that check cannot reach the offline device until it reconnects to Play. The local cache can therefore remain valid until the next successful ownership check.
 
 
 
