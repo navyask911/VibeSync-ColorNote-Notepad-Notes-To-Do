@@ -85,6 +85,7 @@ data class EntitlementStatus(
     val source: String = "none"
 ) {
     val isPremium: Boolean get() = tier == EntitlementTier.PREMIUM
+    val isResolved: Boolean get() = tier != EntitlementTier.UNKNOWN
     val canShowFreeAds: Boolean get() = tier == EntitlementTier.FREE
 
     companion object {
