@@ -6,13 +6,23 @@ plugins {
     alias(libs.plugins.kotlin.compose.compiler)
 }
 
+val googleTestAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
+val googleTestAdmobBannerUnitId = "ca-app-pub-3940256099942544/6300978111"
+val allowTestAdsForRelease = providers.gradleProperty("allowTestAds")
+    .map { value ->
+        value.toBooleanStrictOrNull()
+            ?: error("Gradle property allowTestAds must be either true or false.")
+    }
+    .orElse(false)
+    .get()
+
 val admobAppId = providers.gradleProperty("vibesyncAdmobAppId")
     .orElse(providers.environmentVariable("VIBESYNC_ADMOB_APP_ID"))
-    .orElse("ca-app-pub-3940256099942544~3347511713")
+    .orElse(googleTestAdmobAppId)
     .get()
 val admobBannerUnitId = providers.gradleProperty("vibesyncAdmobBannerUnitId")
     .orElse(providers.environmentVariable("VIBESYNC_ADMOB_BANNER_UNIT_ID"))
-    .orElse("ca-app-pub-3940256099942544/9214589741")
+    .orElse(googleTestAdmobBannerUnitId)
     .get()
 val playBillingPublicKey = providers.gradleProperty("vibesyncPlayBillingPublicKey")
     .orElse(providers.environmentVariable("VIBESYNC_PLAY_BILLING_PUBLIC_KEY"))
@@ -146,8 +156,8 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         // Debug variants always use Google's official test AdMob identifiers.
-        manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
-        manifestPlaceholders["admobBannerUnitId"] = "ca-app-pub-3940256099942544/9214589741"
+        manifestPlaceholders["admobAppId"] = googleTestAdmobAppId
+        manifestPlaceholders["admobBannerUnitId"] = googleTestAdmobBannerUnitId
         manifestPlaceholders["playBillingPublicKey"] = playBillingPublicKey
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -172,20 +182,33 @@ android {
     }
 }
 
-// Production monetization IDs and the Play Console license key are supplied outside source control.
-// Debug builds use only Google test app/banner IDs; release packages reject those IDs.
+// Production release packaging remains strict by default. The explicitly opted-in
+// test mode accepts only Google's exact test IDs and an empty Play Billing key.
 val verifyProductionMonetization = tasks.register("verifyProductionMonetization") {
     group = "verification"
-    description = "Checks production AdMob and Play Billing configuration before release packaging."
+    description = "Checks production monetization configuration or the explicitly opted-in test-only release mode."
     doLast {
-        check(admobAppId.isNotBlank() && !admobAppId.startsWith("ca-app-pub-3940256099942544")) {
-            "Set VIBESYNC_ADMOB_APP_ID or -PvibesyncAdmobAppId to the production AdMob app ID."
-        }
-        check(admobBannerUnitId.isNotBlank() && !admobBannerUnitId.startsWith("ca-app-pub-3940256099942544")) {
-            "Set VIBESYNC_ADMOB_BANNER_UNIT_ID or -PvibesyncAdmobBannerUnitId to the production banner unit ID."
-        }
-        check(playBillingPublicKey.isNotBlank()) {
-            "Set VIBESYNC_PLAY_BILLING_PUBLIC_KEY or -PvibesyncPlayBillingPublicKey to the Play Console license public key."
+        if (allowTestAdsForRelease) {
+            check(admobAppId == googleTestAdmobAppId) {
+                "Test release requires Google's exact official test AdMob application ID."
+            }
+            check(admobBannerUnitId == googleTestAdmobBannerUnitId) {
+                "Test release requires Google's exact official test AdMob banner unit ID."
+            }
+            check(playBillingPublicKey.isBlank()) {
+                "Test release must leave the Play Billing public key blank; real purchase verification is unavailable."
+            }
+            logger.lifecycle("Explicit test-only monetization configuration accepted; Play Billing purchase verification is unavailable.")
+        } else {
+            check(admobAppId.isNotBlank() && !admobAppId.startsWith("ca-app-pub-3940256099942544")) {
+                "Set VIBESYNC_ADMOB_APP_ID or -PvibesyncAdmobAppId to the production AdMob app ID."
+            }
+            check(admobBannerUnitId.isNotBlank() && !admobBannerUnitId.startsWith("ca-app-pub-3940256099942544")) {
+                "Set VIBESYNC_ADMOB_BANNER_UNIT_ID or -PvibesyncAdmobBannerUnitId to the production banner unit ID."
+            }
+            check(playBillingPublicKey.isNotBlank()) {
+                "Set VIBESYNC_PLAY_BILLING_PUBLIC_KEY or -PvibesyncPlayBillingPublicKey to the Play Console license public key."
+            }
         }
     }
 }

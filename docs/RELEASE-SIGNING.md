@@ -25,7 +25,49 @@ The following production identifiers and public key are configuration values, no
 | `VIBESYNC_ADMOB_BANNER_UNIT_ID` | Production Home Feed banner unit ID (not a Google test ID) |
 | `VIBESYNC_PLAY_BILLING_PUBLIC_KEY` | Play Console license public key |
 
-The workflow checks all seven required inputs by presence only before decoding the keystore. It maps the four secrets to the signing environment and the three variables to the Gradle production-monetization validation. No input values are printed.
+The production preflight checks all seven required inputs by presence only before decoding the keystore. The explicitly selected test-smoke preflight checks all four signing secrets and does not require the three production monetization variables. The checks print missing setting names only; no secret or variable values are printed.
+
+## Test-only signed device-smoke build (never for Play Console)
+
+A signed APK/AAB may be produced for local device smoke-testing before production
+AdMob identifiers and the Play Console license public key exist. This is an
+explicitly bounded test path, not a production-release relaxation:
+
+- Manually dispatch **Android Signed Release** from the `main` branch.
+- Select `release_context=test` **and** set `allow_test_ads=true`. Both
+  selections are required; the test context is rejected on non-`main` refs.
+- The workflow supplies only Google's exact official test AdMob IDs:
+  app ID `ca-app-pub-3940256099942544~3347511713` and banner unit ID
+  `ca-app-pub-3940256099942544/6300978111`.
+- Gradle receives the explicit `-PallowTestAds=true` property and requires
+  those exact two IDs plus an empty Play Billing public key. Any other IDs or
+  a non-empty key are rejected in test mode.
+- The output artifact is labeled `TEST-ADS-DEVICE-SMOKE`. It is for device
+  smoke-testing only and **must never be uploaded to Play Console**.
+
+The blank Billing key is embedded in the test manifest. The existing
+`GooglePlayPurchaseVerifier` returns no verified purchase when its public key
+is blank. Real purchase verification, purchase activation and restore testing
+remain unavailable until the actual Play Console RSA public key and product
+configuration are supplied. The app does not simulate or fake a successful
+purchase; treat test-mode Billing as unverified.
+
+The normal production path is the default: `release_context=production`,
+`allow_test_ads=false`, or a push/tag run. It does not pass
+`-PallowTestAds`, requires all three production Actions variables, and the
+Gradle guard continues to reject every Google test AdMob ID and a blank
+Billing key. **Never set `allow_test_ads=true` for a store release.**
+
+For a local test-only release build, provide the four signing environment
+variables described below and explicitly run:
+
+```sh
+gradle :apps:android:assembleRelease :apps:android:bundleRelease \
+  -PallowTestAds=true \
+  -PvibesyncAdmobAppId=ca-app-pub-3940256099942544~3347511713 \
+  -PvibesyncAdmobBannerUnitId=ca-app-pub-3940256099942544/6300978111 \
+  -PvibesyncPlayBillingPublicKey=
+```
 
 Configure all four secrets under **Settings → Secrets and variables → Actions**:
 
