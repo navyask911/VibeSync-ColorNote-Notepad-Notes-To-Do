@@ -1,6 +1,6 @@
 # Google Play Data Safety — Android Submission Preparation
 
-**Package:** `com.vibesync.android`  
+**Package:** `com.vibesyncNotepad.android`  
 **Publisher:** VibeSyncro Technologies Pvt Ltd  
 **Contact:** admin@vibesyncro.com  
 **Status:** Draft for publisher review; not submitted in Play Console.
