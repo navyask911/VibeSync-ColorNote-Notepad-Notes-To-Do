@@ -674,6 +674,8 @@ class GoogleAdsController(private val context: Context) {
             withContext(Dispatchers.IO) {
                 suspendCancellableCoroutine<Unit> { continuation ->
                     val config = InitializationConfig.Builder(appId)
+                        // Do not let the advertising SDK register its default uncaught-exception handler.
+                        .disableSdkCrashReporting()
                         .setRequestConfiguration(
                             RequestConfiguration.Builder()
                                 .setCoarseLocationCollectionEnabled(false)
