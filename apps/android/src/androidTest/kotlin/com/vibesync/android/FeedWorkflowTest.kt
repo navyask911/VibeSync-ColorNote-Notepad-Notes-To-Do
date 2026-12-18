@@ -599,6 +599,77 @@ class FeedWorkflowTest {
         }
     }
 
+
+    @Test
+    fun notesFeedHeaderFilterStripAndDesignedEmptyStateKeepBothQuickCreateFlows() {
+        withRepository { repository, _ ->
+            var openedNoteId: String? = null
+            composeRule.setContent {
+                ApplyVibeSyncTheme(VibeTheme.PRIVACY_CLARITY) {
+                    NotesFeedContent(
+                        modifier = Modifier,
+                        repository = repository,
+                        status = NoteStatus.ACTIVE,
+                        databaseLoading = false,
+                        databaseFailed = false,
+                        selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                        onOpenNote = { openedNoteId = it }
+                    )
+                }
+            }
+
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithTag("feed-empty").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("feed-top-bar").assertExists()
+            composeRule.onNodeWithTag("feed-top-divider").assertExists()
+            composeRule.onNodeWithText("VibeSync Notes").assertExists()
+            composeRule.onNodeWithTag("open-navigation-drawer").assertExists()
+            composeRule.onNodeWithTag("toggle-feed-search").assertExists()
+            composeRule.onNodeWithTag("view-color-options").assertExists()
+            composeRule.onNodeWithTag("feed-overflow").assertExists()
+
+            composeRule.onNodeWithTag("feed-filter-strip").assertExists()
+            composeRule.onNodeWithTag("sort-menu").assertExists()
+            composeRule.onNodeWithText("Sort by modified time").assertExists()
+            composeRule.onNodeWithTag("feed-filter-separator").assertExists()
+            composeRule.onNodeWithText("#tag").assertExists()
+            composeRule.onNodeWithText("Details · 0").assertExists()
+
+            composeRule.onNodeWithText("Your local notes will appear here.").assertExists()
+            composeRule.onNodeWithText(
+                "Create a text note or checklist, or import existing notes from Backup & Vault."
+            ).assertExists()
+            composeRule.onNodeWithTag("empty-create-text-note").assertExists()
+            composeRule.onNodeWithTag("empty-create-checklist").assertExists()
+
+            val textButtonRight = composeRule.onNodeWithTag("empty-create-text-note")
+                .fetchSemanticsNode().boundsInRoot.right
+            val checklistButtonLeft = composeRule.onNodeWithTag("empty-create-checklist")
+                .fetchSemanticsNode().boundsInRoot.left
+            assertTrue("Empty-state create buttons must be side-by-side.", textButtonRight <= checklistButtonLeft)
+
+            composeRule.onNodeWithTag("empty-create-text-note").performClick()
+            composeRule.waitUntil(5_000) { openedNoteId != null }
+            val textNoteId = openedNoteId!!
+            assertEquals(NoteType.TEXT, repository.getNote(textNoteId)?.type)
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithTag("feed-note-$textNoteId").fetchSemanticsNodes().isNotEmpty()
+            }
+
+            repository.setStatus(textNoteId, NoteStatus.TRASH)
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithTag("feed-empty").fetchSemanticsNodes().isNotEmpty()
+            }
+
+            openedNoteId = null
+            composeRule.onNodeWithTag("empty-create-checklist").performClick()
+            composeRule.waitUntil(5_000) { openedNoteId != null }
+            val checklistId = openedNoteId!!
+            assertEquals(NoteType.CHECKLIST, repository.getNote(checklistId)?.type)
+        }
+    }
+
     private fun openDrawerDestination(route: String) {
         composeRule.onNodeWithTag("open-navigation-drawer").performClick()
         composeRule.onNodeWithTag("drawer-destination-" + route).performClick()
