@@ -317,7 +317,7 @@ fun VibeSyncNavigationShell(
     adsReady: Boolean = false,
     feedBannerContent: @Composable () -> Unit = {
         com.vibesync.android.monetization.AdMobFeedBanner(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
+            modifier = Modifier.fillMaxWidth().height(50.dp)
                 .testTag("feed-ad-banner")
         )
     },
