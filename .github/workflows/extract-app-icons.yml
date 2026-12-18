@@ -132,7 +132,7 @@ jobs:
           }
           allowed = required | {"branding/icon-master/appstore.png.png"}
           raw = subprocess.check_output(["git", "diff", "--cached", "--name-only", "-z"])
-          staged = {p for p in raw.decode().split("\\0") if p}
+          staged = {p for p in raw.decode().split(chr(0)) if p}
           unexpected = staged - allowed
           if unexpected:
               raise SystemExit(
