@@ -181,6 +181,14 @@ class NavigationShellRenderTest {
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner")
                     .fetchSemanticsNodes().isEmpty()
             }
+            // The editor opens with edit mode enabled. Typing requests the soft IME;
+            // the ad row must remain absent while editor controls/keyboard are active.
+            composeRule.onNodeWithTag("editor-body").performClick()
+            composeRule.onNodeWithTag("editor-body").performTextInput(" keyboard-toolbar QA")
+            assertTrue(
+                "No Home Feed banner may be present while the editor IME is active.",
+                composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().isEmpty()
+            )
             composeRule.onNodeWithTag("nav-tab-calendar").performClick()
             assertEquals(
                 0,
