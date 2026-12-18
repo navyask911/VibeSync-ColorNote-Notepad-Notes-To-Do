@@ -146,3 +146,7 @@ Google Play Billing returns the original subscription signup time in `Purchase.p
 
 
 To preserve Premium-first ad suppression, the Android manifest explicitly removes the Google Mobile Ads legacy `MobileAdsInitProvider` contributed by the SDK. Without that automatic process-start provider, the app can first resolve local entitlement and UMP consent, and only then explicitly initialize Mobile Ads for Free users. This does not change the SDK's own disclosed data processing when Free ads are enabled.
+
+
+
+When neither Play nor the protected cache can establish an entitlement, the app treats the state as UNKNOWN rather than confirmed Free. This prevents accidental loss of local Premium revision history or cancellation of a saved local backup schedule while the device is offline. UNKNOWN does not initialize UMP or AdMob; destructive Free-tier retention occurs only after a definite Free entitlement response.
