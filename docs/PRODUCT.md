@@ -163,7 +163,7 @@ Provide predictable sorting options such as recently updated, created date, titl
 
 ## Free and Premium target comparison
 
-The table below captures the commercial rules explicitly supplied in the task brief. The exact Pro utility rows and page-7 matrix have not been verified against the missing PDF and must be confirmed before implementation scope and store copy are frozen.
+This target comparison is updated for the implemented Android Phase 4 Step 2 scope. The following platform implementation amendment is authoritative for Android.
 
 | Capability | Free | Premium |
 |---|---|---|
@@ -175,9 +175,13 @@ The table below captures the commercial rules explicitly supplied in the task br
 | Local database encryption and core privacy protections | Included | Included |
 | User-controlled local backup/export | Included | Included |
 | Trash retention | 30 days | 30 days |
-| Local version history | Standard current-note behavior; exact Free history policy to confirm | 90-day local history |
-| Advertising | One adaptive banner at bottom of the main feed | No ads; no ad SDK initialization or ad requests |
-| Pro utilities | Core utility set | Premium Pro utilities; exact list to reconcile against PDF page 7 |
+| Local version history | At most one prior revision per note | 90-day local history |
+| Advertising | One adaptive banner at bottom of the unfiltered main Home Feed | No UMP/AdMob initialization on Premium-first startup; no app-created ad requests |
+| Formatted PDF export | Not included | Included; generated locally |
+| Scheduled local backup | Not included | Daily/Weekly due scheduling; user re-enters archive password to finish encrypted output |
+| Custom hex accent themes | Not included | Unlimited locally saved themes |
+| Typography controls | Standard app typography | Four font families and adjustable type scale |
+| Individual note AES Vault lock creation | Not included; existing locked notes can still be unlocked | Included |
 | Annual price | Free | ₹299/year in India; localized storefront pricing elsewhere |
 | Account / cloud note storage | Not required / not provided | Not required / not provided |
 
