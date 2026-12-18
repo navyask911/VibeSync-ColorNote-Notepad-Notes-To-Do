@@ -95,7 +95,17 @@ Premium's intended **Data Not Collected** label applies to VibeSync's app data h
 
 ## Premium utilities
 
-The task brief confirms “ad-free + Pro utilities” and a 90-day Premium version history. The complete list of paid utilities and the exact comparison rows on page 7 of the referenced PDF could not be checked because that PDF was not available. Treat any additional paywalled utilities as pending product-owner confirmation; do not invent entitlements in code or store copy.
+The implemented Android Premium set for Phase 4 Step 2 is:
+
+- 100% Ad-Free on Premium-first startup: no UMP/AdMob initialization, no ad views and no app-created ad requests.
+- Unlimited locally saved custom hex accent themes.
+- Expanded typography: Sans Serif, Serif, Monospace and Cursive families plus adjustable scale.
+- Individual note AES Vault lock creation. Existing locked notes remain unlockable by Free users after downgrade.
+- 90-day local version history; Free retains at most one prior revision per note.
+- Formatted local PDF export.
+- Automated scheduled local Daily/Weekly backups. WorkManager records a due marker; the user re-enters the archive password in the app to write the encrypted archive.
+
+Free retains core notes/checklists, views, links, local search, offline voice input, reminders/alarms, widgets, Trash, manual encrypted backup/restore, offline ColorNote import and TXT/Markdown export. No additional paywall is introduced beyond this list.
 
 ## Pricing and store presentation
 
