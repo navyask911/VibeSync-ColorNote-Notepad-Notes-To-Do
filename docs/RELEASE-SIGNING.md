@@ -79,10 +79,10 @@ For a local test-only release build, provide the four signing environment
 variables described below and explicitly run:
 
 ```sh
-gradle :apps:android:assembleRelease :apps:android:bundleRelease \\
-  -PallowTestAds=true \\
-  -PvibesyncAdmobAppId=ca-app-pub-3940256099942544~3347511713 \\
-  -PvibesyncAdmobBannerUnitId=ca-app-pub-3940256099942544/6300978111 \\
+gradle :apps:android:assembleRelease :apps:android:bundleRelease \
+  -PallowTestAds=true \
+  -PvibesyncAdmobAppId=ca-app-pub-3940256099942544~3347511713 \
+  -PvibesyncAdmobBannerUnitId=ca-app-pub-3940256099942544/6300978111 \
   -PvibesyncPlayBillingPublicKey=
 ```
 
