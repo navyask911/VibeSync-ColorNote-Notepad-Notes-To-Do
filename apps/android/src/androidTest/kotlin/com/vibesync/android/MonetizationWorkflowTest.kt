@@ -232,6 +232,22 @@ class MonetizationWorkflowTest {
     }
 
     @Test
+    fun blankPlayBillingPublicKeyNeverVerifiesPurchase() {
+        val purchase = StorePurchase(
+            productIds = listOf(PREMIUM_PRODUCT_ID),
+            purchased = true,
+            pending = false,
+            purchaseTimeMillis = 1_800_000_000_000L,
+            originalJson = """{"productId":"vibesync_premium_annual","purchaseTime":1800000000000,"purchaseState":0,"packageName":"com.vibesync.android","purchaseToken":"blank-key-test-token"}""",
+            signature = "not-a-valid-signature",
+            purchaseToken = "blank-key-test-token",
+            acknowledged = false
+        )
+
+        assertNull(GooglePlayPurchaseVerifier("", context.packageName).verify(purchase))
+    }
+
+    @Test
     fun premiumNeverRequestsConsentOrInitializesAdsAndFreeUsesNpaGate() = runBlocking {
         var consentCalls = 0
         var initCalls = 0

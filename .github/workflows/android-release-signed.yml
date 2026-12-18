@@ -7,6 +7,20 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      release_context:
+        description: "Production is the default. Select test only for signed device-smoke builds that must never be uploaded to Play."
+        type: choice
+        options:
+          - production
+          - test
+        default: production
+        required: true
+      allow_test_ads:
+        description: "Must be true together with release_context=test. Keep false for every production/store release."
+        type: boolean
+        default: false
+        required: true
 
 permissions:
   contents: read
@@ -21,6 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       release_ready: ${{ steps.check.outputs.release_ready }}
+      test_release: ${{ steps.check.outputs.test_release }}
     steps:
       - name: Check signing secrets and production release variables
         id: check
@@ -33,20 +48,42 @@ jobs:
           VIBESYNC_ADMOB_APP_ID: ${{ vars.VIBESYNC_ADMOB_APP_ID }}
           VIBESYNC_ADMOB_BANNER_UNIT_ID: ${{ vars.VIBESYNC_ADMOB_BANNER_UNIT_ID }}
           VIBESYNC_PLAY_BILLING_PUBLIC_KEY: ${{ vars.VIBESYNC_PLAY_BILLING_PUBLIC_KEY }}
+          RELEASE_CONTEXT: ${{ github.event_name == 'workflow_dispatch' && inputs.release_context || 'production' }}
+          ALLOW_TEST_ADS: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_test_ads || false }}
         run: |
           set +x
+          test_release=false
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" &&
+                "$RELEASE_CONTEXT" == "test" &&
+                "$ALLOW_TEST_ADS" == "true" ]]; then
+            if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+              echo "::error::Test-only signed builds may be dispatched only from main."
+              exit 1
+            fi
+            test_release=true
+          elif [[ "$RELEASE_CONTEXT" != "production" || "$ALLOW_TEST_ADS" == "true" ]]; then
+            echo "::error::Test context requires workflow_dispatch from main with allow_test_ads=true; production requires allow_test_ads=false."
+            exit 1
+          fi
+
           missing=()
           [[ -n "${KEYSTORE_BASE64:-}" ]] || missing+=("KEYSTORE_BASE64 (Actions secret)")
           [[ -n "${KEYSTORE_PASSWORD:-}" ]] || missing+=("KEYSTORE_PASSWORD (Actions secret)")
           [[ -n "${KEY_ALIAS:-}" ]] || missing+=("KEY_ALIAS (Actions secret)")
           [[ -n "${KEY_PASSWORD:-}" ]] || missing+=("KEY_PASSWORD (Actions secret)")
-          [[ -n "${VIBESYNC_ADMOB_APP_ID:-}" ]] || missing+=("VIBESYNC_ADMOB_APP_ID (Actions variable)")
-          [[ -n "${VIBESYNC_ADMOB_BANNER_UNIT_ID:-}" ]] || missing+=("VIBESYNC_ADMOB_BANNER_UNIT_ID (Actions variable)")
-          [[ -n "${VIBESYNC_PLAY_BILLING_PUBLIC_KEY:-}" ]] || missing+=("VIBESYNC_PLAY_BILLING_PUBLIC_KEY (Actions variable)")
+          if [[ "$test_release" != "true" ]]; then
+            [[ -n "${VIBESYNC_ADMOB_APP_ID:-}" ]] || missing+=("VIBESYNC_ADMOB_APP_ID (Actions variable)")
+            [[ -n "${VIBESYNC_ADMOB_BANNER_UNIT_ID:-}" ]] || missing+=("VIBESYNC_ADMOB_BANNER_UNIT_ID (Actions variable)")
+            [[ -n "${VIBESYNC_PLAY_BILLING_PUBLIC_KEY:-}" ]] || missing+=("VIBESYNC_PLAY_BILLING_PUBLIC_KEY (Actions variable)")
+            echo "Production-strict signed release context selected."
+          else
+            echo "Explicit signed test-smoke context selected; only official Google test ads and an empty Billing key will be used."
+          fi
 
+          printf 'test_release=%s\n' "$test_release" >> "$GITHUB_OUTPUT"
           if (( ${#missing[@]} == 0 )); then
             printf 'release_ready=true\n' >> "$GITHUB_OUTPUT"
-            echo "Required signing secrets and production release variables are configured."
+            echo "Required signing secrets and selected release configuration are present."
           else
             printf 'release_ready=false\n' >> "$GITHUB_OUTPUT"
             printf 'Signed release not started. Configure: %s\n' "${missing[*]}"
@@ -98,14 +135,25 @@ jobs:
           VIBESYNC_ADMOB_APP_ID: ${{ vars.VIBESYNC_ADMOB_APP_ID }}
           VIBESYNC_ADMOB_BANNER_UNIT_ID: ${{ vars.VIBESYNC_ADMOB_BANNER_UNIT_ID }}
           VIBESYNC_PLAY_BILLING_PUBLIC_KEY: ${{ vars.VIBESYNC_PLAY_BILLING_PUBLIC_KEY }}
+          TEST_RELEASE: ${{ needs.check-release-configuration.outputs.test_release }}
         run: |
           set +x
-          gradle :apps:android:assembleRelease :apps:android:bundleRelease
+          if [[ "$TEST_RELEASE" == "true" ]]; then
+            echo "Building signed TEST-ONLY device-smoke APK/AAB; do not upload these artifacts to Play Console."
+            gradle :apps:android:assembleRelease :apps:android:bundleRelease \
+              -PallowTestAds=true \
+              -PvibesyncAdmobAppId=ca-app-pub-3940256099942544~3347511713 \
+              -PvibesyncAdmobBannerUnitId=ca-app-pub-3940256099942544/6300978111 \
+              -PvibesyncPlayBillingPublicKey=
+          else
+            echo "Building production-strict signed release APK/AAB."
+            gradle :apps:android:assembleRelease :apps:android:bundleRelease
+          fi
 
       - name: Upload signed release outputs
         uses: actions/upload-artifact@v4
         with:
-          name: vibesync-android-signed-release-${{ github.run_number }}
+          name: vibesync-android-${{ needs.check-release-configuration.outputs.test_release == 'true' && 'TEST-ADS-DEVICE-SMOKE' || 'signed-release' }}-${{ github.run_number }}
           path: |
             apps/android/build/outputs/apk/release/*.apk
             apps/android/build/outputs/bundle/release/*.aab

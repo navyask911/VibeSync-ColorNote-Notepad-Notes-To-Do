@@ -35,6 +35,71 @@ jobs:
         uses: android-actions/setup-android@v4
       - name: Install Android API 37 platform (minor API 37.1)
         run: sdkmanager --install "platforms;android-37.1"
+      - name: Verify production monetization guard and bounded Google test-ad allowance
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          test_app_id="ca-app-pub-3940256099942544~3347511713"
+          test_banner_id="ca-app-pub-3940256099942544/6300978111"
+
+          expect_guard_rejection() {
+            local label="$1"
+            local expected="$2"
+            shift 2
+            local output="$RUNNER_TEMP/monetization-guard-${label}.log"
+            if gradle --console=plain :apps:android:verifyProductionMonetization "$@" >"$output" 2>&1; then
+              echo "::error::The monetization guard unexpectedly accepted a rejected configuration (${label})."
+              rm -f "$output"
+              exit 1
+            fi
+            if ! grep -Fq "$expected" "$output"; then
+              echo "::error::The monetization guard failed for an unexpected reason (${label})."
+              rm -f "$output"
+              exit 1
+            fi
+            rm -f "$output"
+            echo "PASS: the monetization guard rejected ${label}."
+          }
+
+          expect_guard_rejection "test-app-id-without-flag" \
+            "Set VIBESYNC_ADMOB_APP_ID or -PvibesyncAdmobAppId to the production AdMob app ID." \
+            "-PvibesyncAdmobAppId=$test_app_id" \
+            "-PvibesyncAdmobBannerUnitId=$test_banner_id" \
+            "-PvibesyncPlayBillingPublicKey="
+
+          expect_guard_rejection "test-banner-id-without-flag" \
+            "Set VIBESYNC_ADMOB_BANNER_UNIT_ID or -PvibesyncAdmobBannerUnitId to the production banner unit ID." \
+            "-PvibesyncAdmobAppId=non-test-app-id" \
+            "-PvibesyncAdmobBannerUnitId=$test_banner_id" \
+            "-PvibesyncPlayBillingPublicKey=not-a-real-key"
+
+          expect_guard_rejection "blank-billing-key-without-flag" \
+            "Set VIBESYNC_PLAY_BILLING_PUBLIC_KEY or -PvibesyncPlayBillingPublicKey to the Play Console license public key." \
+            "-PvibesyncAdmobAppId=non-test-app-id" \
+            "-PvibesyncAdmobBannerUnitId=non-test-banner-id" \
+            "-PvibesyncPlayBillingPublicKey="
+
+          gradle --console=plain :apps:android:verifyProductionMonetization \
+            -PallowTestAds=true \
+            "-PvibesyncAdmobAppId=$test_app_id" \
+            "-PvibesyncAdmobBannerUnitId=$test_banner_id" \
+            -PvibesyncPlayBillingPublicKey=
+          echo "PASS: the explicit test flag accepted only the official Google test IDs with an empty Billing key."
+
+          expect_guard_rejection "wrong-test-banner-id-with-flag" \
+            "Test release requires Google's exact official test AdMob banner unit ID." \
+            -PallowTestAds=true \
+            "-PvibesyncAdmobAppId=$test_app_id" \
+            -PvibesyncAdmobBannerUnitId=not-the-official-test-banner \
+            -PvibesyncPlayBillingPublicKey=
+
+          expect_guard_rejection "nonempty-billing-key-with-test-flag" \
+            "Test release must leave the Play Billing public key blank; real purchase verification is unavailable." \
+            -PallowTestAds=true \
+            "-PvibesyncAdmobAppId=$test_app_id" \
+            "-PvibesyncAdmobBannerUnitId=$test_banner_id" \
+            -PvibesyncPlayBillingPublicKey=not-a-real-key
       - name: Assemble debug APK (retry transient repository throttling)
         shell: bash
         run: |

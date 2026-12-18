@@ -117,6 +117,13 @@ The existing **Android Signed Release** workflow supports manual `workflow_dispa
 - [ ] Configure the Actions variables `VIBESYNC_ADMOB_APP_ID`, `VIBESYNC_ADMOB_BANNER_UNIT_ID` and `VIBESYNC_PLAY_BILLING_PUBLIC_KEY`; these must be production values, not Google test IDs. The workflow checks their presence before decoding the signing keystore.
 - [ ] Confirm `versionName` is `1.0.0` and `versionCode` is `1`; verify version code `1` has not already been used in Play Console before dispatch. Do not increase it without checking Play Console history.
 - [ ] The current release build does not enable R8 minification or resource shrinking. Treat initial signed outputs as release-validation candidates until minification is separately configured and tested against SQLCipher, Billing and Compose.
+
+### Test-only signed device-smoke build (not a store release)
+
+- [ ] Only when production AdMob IDs / Play Console RSA public key are not yet available, dispatch the workflow from `main` with `release_context=test` and `allow_test_ads=true`.
+- [ ] Confirm the artifact is explicitly labeled `TEST-ADS-DEVICE-SMOKE` and contains Google's pinned test app/banner IDs.
+- [ ] The test build has an empty Billing public key. Purchase signature verification returns no verified purchase; real purchase/restore flows remain untested. Do not interpret the absence of purchase verification as a successful test purchase.
+- [ ] Never upload test-ad artifacts to Play Console. For a production/store build, retain the default `release_context=production`, `allow_test_ads=false`, production AdMob variables and real Play Console public key. The Gradle production guard remains mandatory.
 - [ ] Trigger `Android Signed Release` manually with `workflow_dispatch` only after all above gates are accepted.
 - [ ] Confirm the workflow reports a successful signed APK and AAB build and the temporary keystore cleanup step completes.
 - [ ] Download the APK and verify signing:
