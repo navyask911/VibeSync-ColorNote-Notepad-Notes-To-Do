@@ -90,6 +90,7 @@ import com.vibesync.shared.data.LocalReminder
 import com.vibesync.shared.data.Note
 import com.vibesync.shared.data.NoteType
 import com.vibesync.shared.data.NotesRepository
+import com.vibesync.shared.data.SqlDatabase
 import com.vibesync.shared.data.AndroidNotesContainer
 import com.vibesync.shared.security.AndroidVaultManager
 import com.vibesync.shared.data.ReminderType
@@ -123,6 +124,7 @@ private sealed interface EditorLoadState {
 @Composable
 fun NoteEditorScreen(
     repository: NotesRepository?,
+    database: SqlDatabase? = null,
     noteId: String,
     selectedLanguage: String,
     onBack: () -> Unit,
@@ -147,7 +149,7 @@ fun NoteEditorScreen(
             Text(StringCatalog.text("editor.noteMissing", selectedLanguage))
         }
         is EditorLoadState.Ready -> ActiveNoteEditor(
-            repository!!, state.note, state.items, state.reminders, selectedLanguage, onBack, onOpenNote,
+            repository!!, database, state.note, state.items, state.reminders, selectedLanguage, onBack, onOpenNote,
             isPremium, entitlementResolved, onPremiumUpgrade
         )
     }
@@ -211,6 +213,7 @@ private fun decodeLocalRevision(noteId: String, snapshot: ByteArray): TextRevisi
 @Composable
 private fun ActiveNoteEditor(
     repository: NotesRepository,
+    database: SqlDatabase?,
     note: Note,
     initialItems: List<ChecklistItem>,
     initialReminders: List<LocalReminder>,
@@ -238,7 +241,7 @@ private fun ActiveNoteEditor(
         if (entitlementResolved) {
             val cutoff = if (isPremium) System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L else Long.MIN_VALUE
             withContext(Dispatchers.IO) {
-                repository.pruneRevisions(note.id, cutoff, if (isPremium) 0 else 1)
+                repository.pruneAndroidRevisions(database, note.id, cutoff, if (isPremium) 0 else 1)
             }
         }
     }
@@ -335,7 +338,8 @@ private fun ActiveNoteEditor(
                             isPremium -> System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
                             else -> Long.MIN_VALUE
                         }
-                        repository.pruneRevisions(
+                        repository.pruneAndroidRevisions(
+                            database,
                             note.id,
                             cutoff,
                             if (!entitlementResolved || isPremium) 0 else 1
@@ -362,7 +366,8 @@ private fun ActiveNoteEditor(
                     isPremium -> System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
                     else -> Long.MIN_VALUE
                 }
-                repository.pruneRevisions(
+                repository.pruneAndroidRevisions(
+                    database,
                     note.id,
                     cutoff,
                     if (!entitlementResolved || isPremium) 0 else 1
@@ -382,7 +387,7 @@ private fun ActiveNoteEditor(
         scope.launch {
             val cutoff = System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
             revisionRows = withContext(Dispatchers.IO) {
-                repository.pruneRevisions(note.id, cutoff, 0)
+                repository.pruneAndroidRevisions(database, note.id, cutoff, 0)
                 repository.listRevisions(note.id)
             }
             showVersionHistory = true
@@ -911,7 +916,7 @@ private fun ActiveNoteEditor(
                                             withContext(Dispatchers.IO) {
                                                 repository.saveRevision(note.id, encodeLocalRevision(current))
                                                 val cutoff = System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
-                                                repository.pruneRevisions(note.id, cutoff, 0)
+                                                repository.pruneAndroidRevisions(database, note.id, cutoff, 0)
                                             }
                                             title = restored.title
                                             body = TextFieldValue(restored.body)
