@@ -110,7 +110,7 @@ jobs:
             echo "- Required signing secrets are present (presence checked only; values are never displayed)."
             if [[ "$test_release" == "true" ]]; then
               echo "- Production monetization variables are not required in test-smoke mode."
-              echo "- Expected artifact label: `TEST-ADS-DEVICE-SMOKE` (device testing only; never for Play Console)."
+              echo "- Expected artifact label: TEST-ADS-DEVICE-SMOKE (device testing only; never for Play Console)."
             else
               echo "- All three production monetization variables are present (presence checked only; values are never displayed)."
               echo "- Production monetization remains strict; the Gradle production guard is unchanged."
