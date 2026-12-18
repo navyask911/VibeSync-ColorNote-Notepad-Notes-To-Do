@@ -157,3 +157,9 @@ Purchase signatures are checked with the configured Play Console RSA public key 
 No publisher billing backend is part of the product. Android derives an annual offline cache expiry estimate from the signed purchase timestamp. Play ownership is checked on launch and Restore Purchases where available. An offline device cannot detect an immediate refund, revocation, cancellation change or authoritative subscription expiry. The protected cache therefore provides offline continuity, not server-side receipt validation.
 
 Note titles/bodies, checklist values, tags, reminder contents, filenames, backup payloads and search terms are not supplied to Billing, UMP or ad request APIs. CI uses fake Billing and an injected ad-startup gate; real Play purchases, regional UMP forms and live ad delivery require manual device/store QA. A Free-to-Premium upgrade removes the banner but cannot unload an SDK that was initialized earlier in the same process; a Premium-first cold start bypasses UMP and AdMob.
+
+
+
+### Subscription renewal cache clarification
+
+The signed `Purchase.purchaseTime` is the initial subscription signup timestamp and remains unchanged on renewal. After a successful online Play ownership query returns the active subscription, the app refreshes its encrypted offline-continuity cache from that verification time. In the no-backend design, an offline device cannot receive later refund/revocation/cancellation/expiry changes; the cached one-year continuity window may therefore remain valid until a subsequent Play ownership check. This limitation is explicit and must not be described as server-side expiry verification.
