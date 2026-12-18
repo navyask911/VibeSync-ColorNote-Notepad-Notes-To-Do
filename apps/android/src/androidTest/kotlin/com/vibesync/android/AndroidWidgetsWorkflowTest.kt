@@ -177,7 +177,7 @@ class AndroidWidgetsWorkflowTest {
 
     @Test
     @Suppress("DEPRECATION")
-    fun widgetManifestRegistersProvidersAndPrivateCollectionServiceWithoutInternet() {
+    fun widgetManifestRegistersProvidersAndPrivateCollectionServiceWithOnlyMonetizationNetworkPermissions() {
         val manager = context.packageManager
         val providers = listOf(
             "com.vibesync.android.widgets.QuickStickyWidgetProvider",
@@ -210,8 +210,25 @@ class AndroidWidgetsWorkflowTest {
             context.packageName,
             PackageManager.GET_PERMISSIONS
         ).requestedPermissions.orEmpty().toSet()
-        assertFalse(permissions.contains("android.permission.INTERNET"))
+        assertEquals(
+            setOf(
+                "android.permission.INTERNET",
+                "com.google.android.gms.permission.AD_ID",
+                "com.android.vending.BILLING"
+            ),
+            permissions.intersect(
+                setOf(
+                    "android.permission.INTERNET",
+                    "com.google.android.gms.permission.AD_ID",
+                    "com.android.vending.BILLING"
+                )
+            )
+        )
         assertTrue(permissions.contains("android.permission.SCHEDULE_EXACT_ALARM"))
+        assertFalse("Advertising and widgets do not require coarse location",
+            permissions.contains("android.permission.ACCESS_COARSE_LOCATION"))
+        assertFalse("Advertising and widgets do not require fine location",
+            permissions.contains("android.permission.ACCESS_FINE_LOCATION"))
     }
 
     private fun <T> withRepository(block: (NotesRepository) -> T): T {

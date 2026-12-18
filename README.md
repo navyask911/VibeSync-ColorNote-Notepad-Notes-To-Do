@@ -46,7 +46,7 @@ VibeSync is a planned local-first notes and checklist workspace for Android and 
 
 ### Monetization
 - **Free:** core note-taking and checklist experience, with a single adaptive banner at the bottom of the main feed.
-- **Premium:** ₹299 per year in the India storefront, ad-free, with Pro utilities.
+- **Premium:** ₹299/year India reference price, ad-free, with PDF export, scheduled local backups, custom hex themes/typography, individual-note Vault lock creation and 90-day local version history.
 - No interstitial ads during editing, while a reminder/alarm is active, or as a blocking step in a user workflow.
 
 ## Platforms
@@ -116,7 +116,7 @@ These are release requirements, not claims of already-verified runtime behavior.
     └── workflows/
 ~~~
 
-The Android and iOS application shells and shared module contain the current local-first product foundations. Android Phase 3 Steps 1–2 are merged; Phase 3 Step 3 Vault authentication is being implemented on its dedicated Android-only branch. Desktop is retained as a future option but is not an active build or test target. Feature workflows are implemented only as specified by the active roadmap step.
+The Android and iOS application shells and shared module contain the current local-first product foundations. Android Phase 3 Vault authentication and Phase 4 Step 1 encrypted backup/import are complete; Phase 4 Step 2 Android monetization is developed on its dedicated branch and remains subject to PR review. Desktop is retained as a future option but is not an active build or test target.
 
 ## Roadmap
 
@@ -154,3 +154,23 @@ VibeSync is proprietary software owned by **VibeSyncro Technologies Pvt Ltd**. A
 ## Source-of-truth note
 
 The roadmap Markdown pack and the “updated with ads and pro 299” PDF referenced for this task were not available in the files accessible during this documentation pass. This bootstrap follows the requirements supplied in the task brief. The exact PDF Sections A–D, page-7 comparison rows, and original phase prompt tips must be reconciled when those source files are supplied; see the verification notes in [Product](docs/PRODUCT.md) and [Roadmap](docs/ROADMAP.md).
+
+
+
+## Phase 4 Step 2 — Android monetization implementation status
+
+The current Android implementation branch is `phase4/step2-ads-premium`. It adds Google Play Billing for `vibesync_premium_annual` (₹299/year India reference), Free-only AdMob with UMP consent and NPA banner requests, protected local entitlement caching, the Premium upgrade/restore screen, and Premium feature gates. Android is the only automatic CI gate for this step. iOS source remains unchanged, manual/skipped and unverified; Desktop remains out of scope.
+
+The only app-manifest permission added explicitly for monetization is INTERNET. The manifest also declares Google advertising-ID and Play Billing permissions. There are no location permissions for ads. Note content and search/checklist data remain local and are not supplied to Billing, UMP or AdMob.
+
+
+
+The Free-tier GMA Next-Gen SDK has its own data-processing behavior for ad delivery and measurement; Non-Personalized Ads does not disable all SDK data processing. VibeSync does not add a separate Firebase Analytics, app-analytics, telemetry or crash-reporting SDK. Review the current GMA Next-Gen SDK disclosure before release. The protected Premium cache provides a 365-day annual offline-continuity window refreshed by successful Play ownership checks.
+
+
+
+Android refreshes its protected offline Premium cache from the latest successful Google Play active-ownership check; the original subscription signup timestamp does not change on renewal. The no-backend design cannot learn about later refunds, revocations or cancellation changes while the device is offline.
+
+
+
+The Android manifest removes the legacy Mobile Ads startup provider so no ad SDK initializer runs before the app resolves Premium and completes UMP consent. Android instrumentation checks this merged-manifest condition.

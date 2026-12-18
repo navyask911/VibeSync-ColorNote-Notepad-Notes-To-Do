@@ -79,6 +79,9 @@ kotlin {
             implementation(libs.sqlcipher.android)
             implementation(libs.androidx.work.runtime.ktx)
             implementation(libs.androidx.documentfile)
+            implementation(libs.play.billing)
+            implementation(libs.gma.next.gen)
+            implementation(libs.ump.user.messaging.platform)
         }
     }
 }

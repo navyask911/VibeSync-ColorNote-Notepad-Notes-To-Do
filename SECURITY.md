@@ -131,7 +131,7 @@ Widget note reads use the app's existing Android SQLCipher database through `And
 
 Locked notes are mapped to a `Locked Note` presentation state before text or checklist rows are placed in a `RemoteViews`; the locked-state model contains no title, body, or child item list. If opening SQLCipher fails during a refresh, the widget uses an empty/fail-closed presentation instead of keeping stale note content visible. This masking is a widget display rule only and does not implement Vault authentication, biometrics, or another key-unlock path.
 
-The manifest registers the three native `AppWidgetProvider` receivers for the system widget-update action. They do not require the host-only `BIND_APPWIDGET` permission for their in-app explicit refresh broadcasts. The `RemoteViewsService` is private and protected by `BIND_REMOTEVIEWS`, and the widget action receiver is non-exported. The action receiver performs checklist writes locally and does not expose a general exported database API. No `INTERNET` permission or external service is added. Android physical-device QA remains required for launcher lifecycle, stale widget snapshots, host resizing, and lock-state transitions; instrumentation does not prove every launcher implementation.
+The manifest registers the three native `AppWidgetProvider` receivers for the system widget-update action. They do not require the host-only `BIND_APPWIDGET` permission for their in-app explicit refresh broadcasts. The `RemoteViewsService` is private and protected by `BIND_REMOTEVIEWS`, and the widget action receiver is non-exported. The action receiver performs checklist writes locally and does not expose a general exported database API. Widget actions do not use an Internet permission or external service; the separate Phase 4 Step 2 Billing and Free-tier advertising integrations add that permission at the app level. Android physical-device QA remains required for launcher lifecycle, stale widget snapshots, host resizing, and lock-state transitions; instrumentation does not prove every launcher implementation.
 
 
 ## Phase 3 Step 3 Android Vault security notes
@@ -145,3 +145,29 @@ Biometric enrollment and unlock use AndroidX BiometricPrompt with a per-use-auth
 App lock records background time and checks the configured immediate/1/5/15-minute policy on resume; app lock enabled also gates a cold launch. Locked note routes are checked before the editor is composed with content, including widget/deep-link routes. Widgets continue to mask locked body/checklist payloads and reject checklist writes to locked notes. Master PIN/Keystore material remains local; no account, cloud sync, telemetry, analytics, crash-reporting, advertising, or purchase SDK is introduced.
 
 Automated instrumentation cannot prove a real sensor prompt, hardware-backed security level, StrongBox availability, invalidation after real biometric enrollment changes, OEM launcher privacy, or all lifecycle edge cases. These remain explicit physical-device QA items. iOS was not modified or verified in this Android-only pass; Desktop and Phase 4 remain out of scope.
+
+
+
+## Phase 4 Step 2 Android monetization security notes
+
+The Android manifest explicitly adds INTERNET for Google Play Billing and Free-tier AdMob/UMP. It declares Google advertising-ID and Play Billing permissions and does not request location permissions for ads. AdMob initialization is behind the resolved Free entitlement and UMP consent result. The only placement is one anchored adaptive banner in the main Home Feed; requests set `npa=1`. There are no interstitial, app-open or rewarded ad components.
+
+Purchase signatures are checked with the configured Play Console RSA public key and cross-checked against the signed product ID, package name, purchase state and timestamp. Entitlement metadata is encrypted using AES-256-GCM under a non-exportable Android Keystore key. `KeyInfo.isInsideSecureHardware` is enforced before cache reads/writes; software-backed-only devices fail closed and do not receive cached Premium. The actual TEE/StrongBox security level must still be verified on target physical devices.
+
+No publisher billing backend is part of the product. Each successful Play active-ownership query refreshes a 365-day annual offline-continuity cache; the immutable signed purchase timestamp is not used as a renewal timestamp. Play ownership is checked on launch and Restore Purchases where available. An offline device cannot detect a refund, revocation or cancellation after the last successful check; cached Premium can remain active through the estimated annual window. When that window expires without a new successful check, entitlement becomes UNKNOWN and fails closed. The protected cache is not server-side receipt validation.
+
+Note titles/bodies, checklist values, tags, reminder contents, filenames, backup payloads and search terms are not supplied to Billing, UMP or ad request APIs. CI uses fake Billing and an injected ad-startup gate; real Play purchases, regional UMP forms and live ad delivery require manual device/store QA. A Free-to-Premium upgrade removes the banner but cannot unload an SDK that was initialized earlier in the same process; a Premium-first cold start bypasses UMP and AdMob.
+
+
+
+### Subscription renewal cache clarification
+
+The signed `Purchase.purchaseTime` is the initial subscription signup timestamp and remains unchanged on renewal. After a successful online Play ownership query returns the active subscription, the app refreshes a 365-day encrypted annual offline-continuity cache from that verification time. In the no-backend design, an offline device cannot receive later refund/revocation/cancellation/expiry changes; the cached entitlement becomes UNKNOWN after that estimated annual period without another successful ownership check. This limitation is explicit and must not be described as server-side expiry verification.
+
+
+
+The Android manifest merger removes the legacy Google Mobile Ads `MobileAdsInitProvider` as a defensive guard. GMA Next-Gen is initialized explicitly only after the entitlement is Free and UMP consent permits requests. UMP still receives the required manifest app ID. Instrumentation checks the final package provider list.
+
+
+
+An unresolved offline entitlement is not treated as a confirmed Free downgrade. UNKNOWN suppresses ads and Premium-only actions but preserves existing revision history and scheduled-backup registrations. Free-tier revision pruning and schedule cancellation run only after a definite Free result.

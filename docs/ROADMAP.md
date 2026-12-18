@@ -265,3 +265,21 @@ Storage/indexing rule: body_cipher already resides inside SQLCipher-encrypted da
 Validation: Android instrumentation covers PIN lifecycle, invalid PIN handling, timeout policy, biometric-unavailable fallback, per-note Keystore bindings and tamper/missing-material rejection, legacy locked-note provisioning, and locked-state presentation/routing. A real fingerprint/face prompt, hardware-backed Keystore security level, device lifecycle/timeout behavior, widgets on OEM launchers, and biometric-enrollment invalidation still require physical-device QA. Do not mark those device checks as passed based only on emulator CI.
 
 Out of scope: iOS changes or gating, Desktop, Phase 4 backups/ads/purchases, accounts/cloud sync, telemetry/analytics/crash SDKs, and INTERNET permission. Open a PR to main and stop without merging until owner approval.
+
+
+
+### Phase 4 Step 2 — Android implementation scope amendment
+
+The Android branch `phase4/step2-ads-premium` implements Google Play subscription SKU `vibesync_premium_annual` with ₹299/year as the India reference price and localized Play Billing price display. The accepted base plan must be annual (`P1Y`) and infinitely recurring. Android entitlement metadata is cached in an AES-GCM envelope protected by a non-exportable Keystore key. Purchase signatures, product/package identity, state, token and purchase timestamp are checked before Premium is granted. The signed purchase timestamp is the initial signup time and does not change on renewal; a successful Play active-ownership check refreshes a 365-day annual offline-continuity window from that check time. Without a billing backend, later refunds/revocations/cancellations cannot be detected while offline; after that estimated annual period expires, UNKNOWN fails closed until Play can be queried.
+
+Free advertising is limited to one anchored adaptive Home Feed banner. UMP consent precedes GMA Next-Gen initialization; every banner request defaults to `npa=1`. Premium-first startup skips UMP and GMA Next-Gen. Next-Gen coarse-location collection is disabled. No interstitial, app-open or rewarded advertising is used. Android adds INTERNET plus advertising-ID/Billing permission declarations, without location permission. Note and checklist content must never be supplied to Billing, UMP or AdMob.
+
+Android Premium gates PDF export, automated scheduled local backups, custom hex accent themes, expanded typography, creation of new individual-note Vault locks, and 90-day local version history. Existing locked notes remain unlockable by Free users. Core notes/checklists, views, links, offline voice input, reminders, widgets, Trash, manual encrypted backups, offline ColorNote import and TXT/Markdown export remain Free. Scheduled backup workers never store credentials; a user re-enters the archive password after the due marker.
+
+CI uses fake Billing and ad-startup boundaries. Real Play purchase and restore, store product/base-plan configuration, UMP regional consent, live AdMob delivery and release IDs remain physical-device/publisher setup tasks. This pass is Android-only; iOS source remains untouched and manual/skipped, Desktop is out of scope.
+
+
+
+#### Renewal behavior and remaining subscription limitation
+
+The Android cache validity period is refreshed from the last successful Google Play ownership query that returns the subscription as active, not from `Purchase.purchaseTime` (the original signup time, which does not change on renewals). Without a publisher backend or an online Play query, later cancellations, refunds, revocations or authoritative expiry updates cannot be detected; the last locally cached annual continuity window remains in force until it expires or Play is checked again.

@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import com.vibesync.android.monetization.AdMobFeedBanner
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -84,7 +85,14 @@ fun NotesFeedContent(
     databaseLoading: Boolean,
     databaseFailed: Boolean,
     selectedLanguage: String,
-    onOpenNote: (String) -> Unit
+    onOpenNote: (String) -> Unit,
+    adsReady: Boolean = false,
+    feedBannerContent: @Composable () -> Unit = {
+        AdMobFeedBanner(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
+                .testTag("feed-ad-banner")
+        )
+    }
 ) {
     var searchText by rememberSaveable(status) { mutableStateOf("") }
     var selectedColor by rememberSaveable(status) { mutableStateOf<String?>(null) }
@@ -329,7 +337,9 @@ fun NotesFeedContent(
             }
         }
 
-        when {
+        Column(Modifier.fillMaxWidth().weight(1f)) {
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                when {
             databaseLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(StringCatalog.text("navigation.databaseLoading", selectedLanguage))
             }
@@ -375,6 +385,11 @@ fun NotesFeedContent(
                     scope.launch { withContext(Dispatchers.IO) { repository.setStatus(id, NoteStatus.ACTIVE) } }
                 }
             )
+                }
+            }
+            if (adsReady && status == NoteStatus.ACTIVE && searchText.isBlank()) {
+                feedBannerContent()
+            }
         }
     }
 

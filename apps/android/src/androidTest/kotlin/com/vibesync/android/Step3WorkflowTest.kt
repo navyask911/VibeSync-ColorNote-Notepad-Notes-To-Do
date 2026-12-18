@@ -218,7 +218,7 @@ class Step3WorkflowTest {
     }
 
     @Test
-    fun appRequestsMicrophonePermissionButDoesNotDeclareInternetForLinkOrVoiceFeatures() {
+    fun appRequestsMicrophonePermissionWhileWikiLinksAndVoiceRemainLocal() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val info = context.packageManager.getPackageInfo(
             context.packageName,
@@ -226,10 +226,13 @@ class Step3WorkflowTest {
         )
         val permissions = info.requestedPermissions?.toSet().orEmpty()
         assertTrue("Voice capture must request RECORD_AUDIO", "android.permission.RECORD_AUDIO" in permissions)
-        assertFalse(
-            "Wiki links and offline voice must not add INTERNET permission",
+        assertTrue(
+            "INTERNET is reserved for Free-tier advertising and Play Billing",
             "android.permission.INTERNET" in permissions
         )
+        assertFalse("Voice and wiki links do not need location access",
+            "android.permission.ACCESS_FINE_LOCATION" in permissions ||
+                "android.permission.ACCESS_COARSE_LOCATION" in permissions)
     }
 
     private class FakeOnDeviceSpeechEngine : OnDeviceSpeechEngine {

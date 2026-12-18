@@ -31,7 +31,7 @@ VibeSync does not require an account to create or use local notes.
 
 ### Android voice-to-note
 
-Voice input is an optional, user-initiated editor feature. Android asks for `RECORD_AUDIO` permission only when the user starts voice capture. VibeSync requests Android's on-device speech recognizer and supplies the offline-preference flag; it does not send microphone audio to a publisher server or a cloud speech API. The app does not add the Android `INTERNET` permission for wiki links or voice input. Availability depends on the OS on-device recognition service and its installed offline language pack. When that service or pack is unavailable, the app explains the requirement and can open the system voice-input settings; it does not switch to an online recognizer. Once returned, the transcript is handled as note text and saved through the existing encrypted local repository.
+Voice input is an optional, user-initiated editor feature. Android asks for `RECORD_AUDIO` permission only when the user starts voice capture. VibeSync requests Android's on-device speech recognizer and supplies the offline-preference flag; it does not send microphone audio to a publisher server or a cloud speech API. Phase 4 Step 2 adds `INTERNET` only for Google Play Billing and the Free-tier AdMob/UMP consent path; wiki links and voice-to-note do not use that permission to upload content. Availability depends on the OS on-device speech recognizer and its installed offline language pack. When that service or pack is unavailable, the app explains the requirement and can open system voice-input settings; it does not switch to an online recognizer. Once returned, the transcript is handled as note text and saved through the existing encrypted local repository.
 
 ## 2. Information stored on your device
 
@@ -83,7 +83,8 @@ Keep backup files secure. Anyone who obtains an unencrypted export may be able t
 
 - Notes remain on the device until the user deletes them or removes the app and its data.
 - Deleted notes are intended to remain in Trash for **30 days**, after which the app may permanently purge them.
-- Premium local version history is intended to retain revisions for **90 days**.
+- Free retains at most one previous local revision per note; Premium retains revisions for **90 days** in the SQLCipher database.
+- New individual-note Vault lock creation is Premium; existing locked notes remain unlockable by Free users.
 - The user can delete notes, revisions, and local backups through the app's supported controls. A backup previously exported to another location must be deleted from that location separately.
 
 Operating-system backups may have their own retention and restore behavior outside VibeSync's control.
@@ -116,3 +117,37 @@ The email address is a launch placeholder and must be activated and monitored be
 The Android master PIN, its salted PBKDF2 verifier envelope, app-lock settings, biometric challenge, and per-note Keystore bindings stay on the device. The app does not collect biometric templates or receive fingerprint/face images; Android controls biometric enrollment and recognition, and the app receives only the BiometricPrompt authentication result. Per-note key-binding metadata is stored inside the existing SQLCipher database. Note bodies remain protected by SQLCipher and are not copied to a cloud service or separately indexed outside the encrypted database.
 
 The Vault does not add an account, remote sync, telemetry, analytics, crash-reporting, advertising, or purchase service. A device without enrolled strong biometrics can use the master PIN. Device-level compromise or access to an already unlocked app session remains outside the protection that a local app lock can guarantee.
+
+
+
+## 13. Android monetization permission and network boundary
+
+The Android app adds INTERNET for Google Play Billing and the Free-tier AdMob/UMP consent path. Google advertising-ID and Play Billing permission declarations are also present; no location permission is added for advertising. These services receive only product/purchase details, consent/device signals and standard ad-request information as needed. They do not receive note text, checklist values, tags, reminder details, filenames, backup files or search queries.
+
+Note creation/editing, search, checklist changes, local reminders/alarms, widgets, Vault, revisions, PDF rendering, encrypted backup, ColorNote import and TXT/Markdown export do not send user content to a network service. The Free ad request includes `npa=1` by default and appears only as a single adaptive Home Feed banner. There are no interstitial, app-open or rewarded formats.
+
+Android resolves Premium before UMP or AdMob initialization. A Premium-first startup initializes neither advertising SDK and creates no ad request. If a user upgrades while a Free process is already running, the banner is removed and subsequent app-created requests stop; Google Mobile Ads cannot be unloaded from the process, so a cold Premium-first launch is the zero-initialization guarantee.
+
+The no-backend design stores verified entitlement metadata locally in an AES-GCM envelope protected by a non-exportable hardware-backed Android Keystore key. Devices without hardware-backed Keystore support fail closed and do not receive Premium. A successful Play active-ownership query refreshes a 365-day annual offline-continuity period; refunds or revocations after that query cannot be learned while the device is offline.
+
+Manual encrypted backups, restore, ColorNote import and TXT/Markdown export remain Free. Formatted PDF export and scheduled local backup are Premium. A scheduled worker records a due marker only; users re-enter the backup password to write the archive. VibeSync never stores that password or its derived key. New per-note Vault lock creation is Premium; existing locked notes remain unlockable by Free users. Free retains at most one previous revision per note; Premium retains revisions for 90 days.
+
+
+
+### AdMob SDK collection clarification
+
+VibeSync does not add a separate Firebase Analytics, product-analytics, telemetry or crash-reporting SDK. The Free-tier GMA Next-Gen SDK may itself process device, network, ad-delivery and measurement signals described by Google's current SDK disclosure. Setting `npa=1` requests non-personalized ads but does not mean that the SDK processes no data. The publisher must keep the Google Play Data Safety disclosure and this policy aligned with the exact SDK version and production binary.
+
+
+
+### Renewal and offline entitlement boundary
+
+Google Play Billing returns the original subscription signup time in `Purchase.purchaseTime`; it does not advance that value on renewals. The app refreshes the locally encrypted 365-day annual offline-continuity window only after a successful Play ownership query returns the active subscription. In the no-backend design, any subscription cancellation, refund or revocation that occurs after that check cannot reach the offline device until it reconnects to Play. The local cache can therefore remain valid through the estimated annual window.
+
+
+
+To preserve Premium-first ad suppression, the Android manifest removes any legacy `MobileAdsInitProvider` and the app initializes GMA Next-Gen explicitly only after Free entitlement and UMP consent are confirmed. UMP retains the required AdMob app ID manifest metadata. GMA Next-Gen coarse-location collection is explicitly disabled; this does not remove the SDK's disclosed ad delivery and measurement processing when Free ads are enabled.
+
+
+
+When neither Play nor the protected cache can establish an entitlement, the app treats the state as UNKNOWN rather than confirmed Free. This prevents accidental loss of local Premium revision history or cancellation of a saved local backup schedule while the device is offline. UNKNOWN does not initialize UMP or AdMob; destructive Free-tier retention occurs only after a definite Free entitlement response.

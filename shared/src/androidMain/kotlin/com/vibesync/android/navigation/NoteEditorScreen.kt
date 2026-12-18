@@ -90,6 +90,7 @@ import com.vibesync.shared.data.LocalReminder
 import com.vibesync.shared.data.Note
 import com.vibesync.shared.data.NoteType
 import com.vibesync.shared.data.NotesRepository
+import com.vibesync.shared.data.SqlDatabase
 import com.vibesync.shared.data.AndroidNotesContainer
 import com.vibesync.shared.security.AndroidVaultManager
 import com.vibesync.shared.data.ReminderType
@@ -101,10 +102,15 @@ import com.vibesync.shared.editor.NoteLinkTarget
 import com.vibesync.shared.editor.ResolvedWikiLink
 import com.vibesync.shared.editor.WikiLinkParser
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import com.vibesync.android.monetization.PremiumFeatureAccess
 import android.widget.Toast
 import java.util.UUID
 import kotlin.math.abs
@@ -116,7 +122,17 @@ private sealed interface EditorLoadState {
 }
 
 @Composable
-fun NoteEditorScreen(repository: NotesRepository?, noteId: String, selectedLanguage: String, onBack: () -> Unit, onOpenNote: (String) -> Unit) {
+fun NoteEditorScreen(
+    repository: NotesRepository?,
+    database: SqlDatabase? = null,
+    noteId: String,
+    selectedLanguage: String,
+    onBack: () -> Unit,
+    onOpenNote: (String) -> Unit,
+    isPremium: Boolean = false,
+    entitlementResolved: Boolean = false,
+    onPremiumUpgrade: () -> Unit = {}
+) {
     val loadState by produceState<EditorLoadState>(EditorLoadState.Loading, repository, noteId) {
         value = if (repository == null) EditorLoadState.Missing else withContext(Dispatchers.IO) {
             runCatching {
@@ -132,22 +148,81 @@ fun NoteEditorScreen(repository: NotesRepository?, noteId: String, selectedLangu
         EditorLoadState.Missing -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(StringCatalog.text("editor.noteMissing", selectedLanguage))
         }
-        is EditorLoadState.Ready -> ActiveNoteEditor(repository!!, state.note, state.items, state.reminders, selectedLanguage, onBack, onOpenNote)
+        is EditorLoadState.Ready -> ActiveNoteEditor(
+            repository!!, database, state.note, state.items, state.reminders, selectedLanguage, onBack, onOpenNote,
+            isPremium, entitlementResolved, onPremiumUpgrade
+        )
     }
 }
 
-private data class TextRevision(val title: String, val body: String, val bodyFormat: String)
+private data class TextRevision(
+    val title: String,
+    val body: String,
+    val bodyFormat: String,
+    val items: List<ChecklistItem> = emptyList()
+)
+
+private fun encodeLocalRevision(revision: TextRevision): ByteArray {
+    val checklist = JSONArray()
+    revision.items.sortedBy { it.sortOrder }.forEach { item ->
+        checklist.put(
+            JSONObject()
+                .put("id", item.id)
+                .put("content", item.content)
+                .put("checked", item.isChecked)
+                .put("sortOrder", item.sortOrder)
+                .put("updatedAt", item.updatedAt)
+        )
+    }
+    return JSONObject()
+        .put("title", revision.title)
+        .put("body", revision.body)
+        .put("bodyFormat", revision.bodyFormat)
+        .put("checklist", checklist)
+        .toString()
+        .toByteArray(Charsets.UTF_8)
+}
+
+private fun decodeLocalRevision(noteId: String, snapshot: ByteArray): TextRevision? = runCatching {
+    val json = JSONObject(String(snapshot, Charsets.UTF_8))
+    val rows = json.optJSONArray("checklist") ?: JSONArray()
+    val items = buildList {
+        for (index in 0 until rows.length()) {
+            val row = rows.getJSONObject(index)
+            add(
+                ChecklistItem(
+                    id = row.getString("id"),
+                    noteId = noteId,
+                    content = row.optString("content"),
+                    isChecked = row.optBoolean("checked"),
+                    sortOrder = row.optLong("sortOrder"),
+                    updatedAt = row.optLong("updatedAt")
+                )
+            )
+        }
+    }
+    TextRevision(
+        title = json.optString("title"),
+        body = json.optString("body"),
+        bodyFormat = json.optString("bodyFormat"),
+        items = items
+    )
+}.getOrNull()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ActiveNoteEditor(
     repository: NotesRepository,
+    database: SqlDatabase?,
     note: Note,
     initialItems: List<ChecklistItem>,
     initialReminders: List<LocalReminder>,
     selectedLanguage: String,
     onBack: () -> Unit,
-    onOpenNote: (String) -> Unit
+    onOpenNote: (String) -> Unit,
+    isPremium: Boolean,
+    entitlementResolved: Boolean,
+    onPremiumUpgrade: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -155,6 +230,21 @@ private fun ActiveNoteEditor(
     val engine = remember(note.id, repository) { AutoSaveEngine(repository) }
     val saveState by engine.state.collectAsState()
     val initialColor = StickyNotePalette.colors.firstOrNull { it.name.equals(note.colorId, true) } ?: StickyNoteColor.YELLOW
+    var revisionBaseline by remember(note.id) {
+        mutableStateOf(TextRevision(note.title, note.body, note.bodyFormat, initialItems.sortedBy { it.sortOrder }))
+    }
+    var revisionPending by remember(note.id) { mutableStateOf<TextRevision?>(null) }
+    var revisionJob by remember(note.id) { mutableStateOf<Job?>(null) }
+    var revisionRows by remember(note.id) { mutableStateOf(emptyList<com.vibesync.shared.data.LocalRevision>()) }
+    var showVersionHistory by remember(note.id) { mutableStateOf(false) }
+    LaunchedEffect(note.id, isPremium, entitlementResolved) {
+        if (entitlementResolved) {
+            val cutoff = if (isPremium) System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L else Long.MIN_VALUE
+            withContext(Dispatchers.IO) {
+                repository.pruneAndroidRevisions(database, note.id, cutoff, if (isPremium) 0 else 1)
+            }
+        }
+    }
     var title by remember(note.id) { mutableStateOf(note.title) }
     var body by remember(note.id) { mutableStateOf(TextFieldValue(note.body)) }
     var bodyFormat by remember(note.id) { mutableStateOf(note.bodyFormat) }
@@ -176,7 +266,9 @@ private fun ActiveNoteEditor(
     var reminder by remember(note.id) { mutableStateOf(initialReminders.firstOrNull { it.isActive }) }
     var saveError by remember(note.id) { mutableStateOf(false) }
     var historyTick by remember { mutableIntStateOf(0) }
-    val history = remember(note.id) { UndoRedoStack(TextRevision(note.title, note.body, note.bodyFormat)) }
+    val history = remember(note.id) {
+        UndoRedoStack(TextRevision(note.title, note.body, note.bodyFormat, initialItems.sortedBy { it.sortOrder }))
+    }
     var pendingTextRevision by remember(note.id) { mutableStateOf<TextRevision?>(null) }
     var pendingTextField by remember(note.id) { mutableStateOf<String?>(null) }
     val canUndo = historyTick >= 0 && (history.canUndo || pendingTextRevision != null)
@@ -230,7 +322,76 @@ private fun ActiveNoteEditor(
             isComplete = checklist && ChecklistEditorOperations.isComplete(nextItems),
             bodyFormat = nextFormat
         )
+        val nextRevision = TextRevision(nextTitle, nextBody, nextFormat, nextItems.sortedBy { it.sortOrder })
+        if (nextRevision != revisionBaseline) {
+            revisionPending = nextRevision
+            revisionJob?.cancel()
+            revisionJob = scope.launch {
+                delay(1_200L)
+                val pending = revisionPending ?: return@launch
+                val previous = revisionBaseline
+                if (pending != previous) {
+                    withContext(Dispatchers.IO) {
+                        repository.saveRevision(note.id, encodeLocalRevision(previous))
+                        val cutoff = when {
+                            !entitlementResolved -> Long.MIN_VALUE
+                            isPremium -> System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
+                            else -> Long.MIN_VALUE
+                        }
+                        repository.pruneAndroidRevisions(
+                            database,
+                            note.id,
+                            cutoff,
+                            if (!entitlementResolved || isPremium) 0 else 1
+                        )
+                    }
+                    revisionBaseline = pending
+                    revisionPending = null
+                    revisionRows = withContext(Dispatchers.IO) { repository.listRevisions(note.id) }
+                }
+            }
+        }
         scope.launch { engine.schedule(snapshot) }
+    }
+
+    suspend fun flushRevisionCapture() {
+        revisionJob?.cancel()
+        val pending = revisionPending ?: return
+        val previous = revisionBaseline
+        if (pending != previous) {
+            withContext(Dispatchers.IO) {
+                repository.saveRevision(note.id, encodeLocalRevision(previous))
+                val cutoff = when {
+                    !entitlementResolved -> Long.MIN_VALUE
+                    isPremium -> System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
+                    else -> Long.MIN_VALUE
+                }
+                repository.pruneAndroidRevisions(
+                    database,
+                    note.id,
+                    cutoff,
+                    if (!entitlementResolved || isPremium) 0 else 1
+                )
+            }
+            revisionBaseline = pending
+            revisionPending = null
+            revisionRows = withContext(Dispatchers.IO) { repository.listRevisions(note.id) }
+        }
+    }
+
+    fun openVersionHistory() {
+        if (!PremiumFeatureAccess.canViewNinetyDayHistory(isPremium)) {
+            onPremiumUpgrade()
+            return
+        }
+        scope.launch {
+            val cutoff = System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
+            revisionRows = withContext(Dispatchers.IO) {
+                repository.pruneAndroidRevisions(database, note.id, cutoff, 0)
+                repository.listRevisions(note.id)
+            }
+            showVersionHistory = true
+        }
     }
 
     fun updateItems(next: List<ChecklistItem>) {
@@ -252,7 +413,7 @@ private fun ActiveNoteEditor(
         deferTextEdit: Boolean = false,
         editField: String? = null
     ) {
-        val revision = TextRevision(nextTitle, nextBody, bodyFormat)
+        val revision = TextRevision(nextTitle, nextBody, bodyFormat, items)
         if (deferTextEdit) {
             require(!editField.isNullOrBlank()) { "A deferred text edit must identify its editor field" }
             // A platform text input may emit multiple callbacks for one committed phrase.
@@ -279,7 +440,7 @@ private fun ActiveNoteEditor(
             bodyFormat.filterNot { it == flag }
         }
         bodyFormat = nextFormat
-        history.push(TextRevision(title, body.text, nextFormat))
+        history.push(TextRevision(title, body.text, nextFormat, items))
         historyTick += 1
         queueSave(nextFormat = nextFormat)
     }
@@ -335,6 +496,7 @@ private fun ActiveNoteEditor(
     }
     BackHandler(enabled = true) {
         scope.launch {
+            flushRevisionCapture()
             if (engine.onScreenExit()) onBack() else saveError = true
         }
     }
@@ -342,7 +504,10 @@ private fun ActiveNoteEditor(
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = {
-                scope.launch { if (engine.onScreenExit()) onBack() else saveError = true }
+                scope.launch {
+                    flushRevisionCapture()
+                    if (engine.onScreenExit()) onBack() else saveError = true
+                }
             }) { Text("‹  Back") }
             Text(
                 when (saveState) {
@@ -353,6 +518,9 @@ private fun ActiveNoteEditor(
                 style = MaterialTheme.typography.labelSmall,
                 color = if (saveState is SaveState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
             )
+            TextButton(onClick = ::openVersionHistory, modifier = Modifier.testTag("premium-version-history")) {
+                Text(if (isPremium) "History" else "History · Premium")
+            }
             TextButton(onClick = { editMode = !editMode }) {
                 Text(if (editMode) StringCatalog.text("editor.view", selectedLanguage) else StringCatalog.text("editor.edit", selectedLanguage))
             }
@@ -369,12 +537,13 @@ private fun ActiveNoteEditor(
                         title = it.title
                         body = TextFieldValue(it.body)
                         bodyFormat = it.bodyFormat
+                        items = it.items
                         bold = 'b' in it.bodyFormat
                         italic = 'i' in it.bodyFormat
                         underline = 'u' in it.bodyFormat
                         highlighted = 'h' in it.bodyFormat
                         historyTick += 1
-                        queueSave(nextTitle = it.title, nextBody = it.body, nextFormat = it.bodyFormat)
+                        queueSave(nextTitle = it.title, nextBody = it.body, nextFormat = it.bodyFormat, nextItems = it.items)
                     }
                 }) { Text(StringCatalog.text("editor.undo", selectedLanguage)) }
                 TextButton(enabled = canRedo, onClick = {
@@ -383,12 +552,13 @@ private fun ActiveNoteEditor(
                         title = it.title
                         body = TextFieldValue(it.body)
                         bodyFormat = it.bodyFormat
+                        items = it.items
                         bold = 'b' in it.bodyFormat
                         italic = 'i' in it.bodyFormat
                         underline = 'u' in it.bodyFormat
                         highlighted = 'h' in it.bodyFormat
                         historyTick += 1
-                        queueSave(nextTitle = it.title, nextBody = it.body, nextFormat = it.bodyFormat)
+                        queueSave(nextTitle = it.title, nextBody = it.body, nextFormat = it.bodyFormat, nextItems = it.items)
                     }
                 }) { Text(StringCatalog.text("editor.redo", selectedLanguage)) }
                 TextButton(onClick = { val next = !bold; bold = next; updateFormatting('b', next) }) { Text("B", fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal) }
@@ -423,7 +593,11 @@ private fun ActiveNoteEditor(
             }
             TextButton(onClick = {
                 val nextLocked = !locked
-                if (nextLocked && !vaultManager.hasMasterPin()) {
+                if (nextLocked && !PremiumFeatureAccess.canCreateVaultLocks(isPremium)) {
+                    Toast.makeText(context, "Individual note AES Vault lock is a Premium feature.", Toast.LENGTH_LONG).show()
+                    onPremiumUpgrade()
+                    saveError = false
+                } else if (nextLocked && !vaultManager.hasMasterPin()) {
                     saveError = true
                 } else {
                     scope.launch {
@@ -719,6 +893,63 @@ private fun ActiveNoteEditor(
                 }
             },
             onDismiss = { reminderDialogVisible = false }
+        )
+    }
+
+    if (showVersionHistory) {
+        AlertDialog(
+            onDismissRequest = { showVersionHistory = false },
+            title = { Text("Local version history · 90 days") },
+            text = {
+                if (revisionRows.isEmpty()) {
+                    Text("No saved versions are available yet. VibeSync saves a previous local version after an edit settles.")
+                } else {
+                    LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                        itemsIndexed(revisionRows, key = { _, revision -> revision.revisionId }) { _, revision ->
+                            val saved = java.text.DateFormat.getDateTimeInstance().format(java.util.Date(revision.savedAt))
+                            TextButton(
+                                onClick = {
+                                    val restored = decodeLocalRevision(note.id, revision.snapshot)
+                                    if (restored != null) {
+                                        scope.launch {
+                                            val current = TextRevision(title, body.text, bodyFormat, items)
+                                            withContext(Dispatchers.IO) {
+                                                repository.saveRevision(note.id, encodeLocalRevision(current))
+                                                val cutoff = System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
+                                                repository.pruneAndroidRevisions(database, note.id, cutoff, 0)
+                                            }
+                                            title = restored.title
+                                            body = TextFieldValue(restored.body)
+                                            bodyFormat = restored.bodyFormat
+                                            items = restored.items
+                                            bold = 'b' in restored.bodyFormat
+                                            italic = 'i' in restored.bodyFormat
+                                            underline = 'u' in restored.bodyFormat
+                                            highlighted = 'h' in restored.bodyFormat
+                                            revisionBaseline = restored
+                                            revisionPending = null
+                                            queueSave(
+                                                nextTitle = restored.title,
+                                                nextBody = restored.body,
+                                                nextFormat = restored.bodyFormat,
+                                                nextItems = restored.items
+                                            )
+                                            showVersionHistory = false
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth().testTag("restore-local-revision-" + revision.revisionId)
+                            ) {
+                                Text("Restore version · " + saved)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showVersionHistory = false }) { Text("Close") }
+            }
         )
     }
 }
