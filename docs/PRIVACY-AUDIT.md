@@ -103,5 +103,7 @@ No separate app analytics, behavioral-profiling, telemetry or crash-reporting pa
 - `shared/src/androidMain/kotlin/com/vibesync/android/navigation/BackupToolsScreen.kt`
 - `shared/src/androidMain/kotlin/com/vibesync/android/navigation/LocalReminderEngine.kt`
 - `apps/android/src/main/AndroidManifest.xml`
-- [GMA Next-Gen Play data disclosure](https://developers.google.com/admob/android/next-gen/privacy/play-data-disclosure?hl=en)
+- [GMA Next-Gen Play data disclosure](https://developers.google.com/admob/android/next-gen/privacy/play-data-disclosure?hl=en) — currently published disclosure is for 25.6.0.
+- [GMA Next-Gen 1.7.0 release notes](https://developers.google.com/admob/android/next-gen/rel-notes) — 1.7.0 (18 November 2026) enabled coarse-location collection by default when ACCESS_COARSE_LOCATION permission is granted.
+- [GMA Next-Gen coarse-location targeting control](https://developers.google.com/admob/android/next-gen/targeting) — `setCoarseLocationCollectionEnabled(false)` opts out; VibeSync sets this explicitly and declares no location permission.
 - [Google Play Data Safety requirements](https://support.google.com/googleplay/android-developer/answer/10787469)
