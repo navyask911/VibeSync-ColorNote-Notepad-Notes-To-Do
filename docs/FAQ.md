@@ -75,3 +75,9 @@ The WorkManager worker records a local due marker. It cannot produce the passwor
 ## Can a Free user unlock a note created while Premium was active?
 
 Yes. New individual-note Vault lock creation is Premium-gated, but the unlock path for existing locked notes remains available to Free users so a downgrade does not strand protected notes.
+
+
+
+## Does an annual renewal reset the offline Premium cache?
+
+Yes. When a successful Google Play ownership query returns the annual subscription as active, Android refreshes the protected offline-continuity cache from that verification time. The original purchase timestamp is not used as a renewal timestamp. Because VibeSync does not run a billing backend, later cancellations/refunds/revocations cannot be known while the device remains offline.
