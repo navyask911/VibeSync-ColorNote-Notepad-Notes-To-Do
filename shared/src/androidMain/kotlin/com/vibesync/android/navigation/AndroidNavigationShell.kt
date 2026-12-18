@@ -92,6 +92,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 
+private fun isRightToLeftAndroidLocale(languageTag: String): Boolean =
+    languageTag.substringBefore('-').lowercase() in setOf("ar", "fa", "he", "ur")
+
 private val navigationStateSaver = listSaver<ShellNavigationState, String>(
     save = { it.toSavedEntries() },
     restore = { ShellNavigationState.fromSavedEntries(it) }
@@ -392,7 +395,7 @@ fun VibeSyncNavigationShell(
         )
     }
     CompositionLocalProvider(
-        LocalLayoutDirection provides if (LanguageCatalog.isRightToLeft(selectedLanguage)) {
+        LocalLayoutDirection provides if (isRightToLeftAndroidLocale(selectedLanguage)) {
             LayoutDirection.Rtl
         } else {
             LayoutDirection.Ltr
