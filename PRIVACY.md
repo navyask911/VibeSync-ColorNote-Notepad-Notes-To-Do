@@ -4,7 +4,7 @@
 **Publisher:** VibeSyncro Technologies Pvt Ltd  
 **Website:** [vibesyncro.com](https://vibesyncro.com)  
 **Contact:** admin@vibesyncro.com  
-**Last updated:** 16 December 2026
+**Last updated:** 18 December 2026
 
 > **Policy status:** This is the intended consumer policy for the product being developed. It must be checked against the final app binaries, SDK configuration, and store disclosures before the first public release. It becomes effective when VibeSync is made available to users.
 
@@ -12,9 +12,10 @@
 
 - **No account is required.**
 - **No cloud note storage:** notes and checklists are designed to remain on your device.
-- **No app analytics or usage telemetry.**
-- **Free tier:** Google AdMob may process advertising identifiers and ad-request information. Google UMP is used to manage consent where required. Non-Personalized Ads are the default configuration.
-- **Premium tier:** no advertising SDK initialization and no ad-network requests. The intended Premium privacy disclosure is **Data Not Collected** by VibeSync.
+- **No publisher-operated note cloud, account or note-sync service.**
+- **No separate product-analytics or crash-reporting product is integrated by VibeSync.**
+- **Free tier:** Google UMP manages consent and GMA Next-Gen requests the Home Feed banner. GMA's own disclosure includes app-interaction, diagnostic, identifier and IP-derived approximate-location signals; see the exact-version caveat below.
+- **Premium-first runtime:** UMP and GMA are not initialized and no ad request is created. Google Play Billing still checks store entitlement/product data. The single package's Play Data Safety form must still account for the Free SDK path; do not label the whole package Data Not Collected.
 
 ## 1. Information VibeSync does not collect
 
@@ -23,8 +24,8 @@ VibeSync is designed not to collect, upload, or maintain publisher-side records 
 - Note titles, note text, checklist content, tags, colors, or attachments.
 - Reminder titles, reminder schedules, or widget content.
 - A personal profile, account credentials, or contact list.
-- Location, contacts, microphone/audio, camera, or photo-library data for advertising or analytics.
-- App interaction analytics, behavioral profiles, crash analytics, or usage telemetry.
+- GPS or device location obtained through Android location permissions. The app does not declare coarse/fine location permission and GMA coarse-location collection is explicitly disabled. GMA may still derive approximate location from the IP address as described in Section 3; this SDK-level signal must not be described as absent.
+- A publisher-operated product-analytics dataset, behavioral profile or crash-reporting service. The Free GMA SDK may independently collect interaction and diagnostic signals for its provider purposes; these are described in Section 3 and must be included in the Play Data Safety review.
 - A remotely stored copy of your notes or backups.
 
 VibeSync does not require an account to create or use local notes.
@@ -49,9 +50,9 @@ The Free version uses:
 - **Google User Messaging Platform (UMP)** to present and manage consent choices where applicable.
 - **Non-Personalized Ads (NPA) as the default ad configuration.**
 
-An ad request may involve an advertising identifier and technical request information processed by Google to deliver, limit, measure, and protect advertising. The exact data and processing depend on the device, operating-system settings, region, consent status, and current Google SDK behavior. Google processes such information under its own terms and privacy documentation.
+GMA Next-Gen's currently published Play disclosure lists automatic collection/sharing of approximate location inferred from IP address, app interactions (such as app launches and taps), diagnostic information (including crash logs and performance signals), and device/account identifiers (including Android advertising ID and App Set ID). VibeSync calls `InitializationConfig.Builder.disableSdkCrashReporting()` so GMA does not register its default uncaught-exception handler; an instrumentation test checks that setting. This does not establish that all GMA diagnostic/performance collection is disabled. Google's published page currently describes SDK version 25.6.0, whereas this app pins 1.7.0. The publisher must verify the version-matched 1.7.0 disclosure and production binary before submitting the Data Safety form. Disabling optional coarse-location collection and omitting location permission does not remove IP-derived approximate-location processing. Google processes SDK information under its own terms and privacy documentation.
 
-The ad integration must not send note text, checklist items, reminder content, tags, filenames, or backup contents to an advertising service. The app does not use ad interactions as product analytics.
+The ad integration must not send note text, checklist items, reminder content, tags, filenames, or backup contents to an advertising service. VibeSync does not ingest ad interaction events into a publisher-operated note or product-analytics profile. GMA may itself process app interactions and diagnostic information for advertising, measurement and fraud-prevention purposes, as described in Google's SDK disclosure.
 
 You can review or change available consent choices through the in-app privacy options when provided. You can also use your device's advertising privacy controls.
 
@@ -59,13 +60,14 @@ You can review or change available consent choices through the in-app privacy op
 
 Premium is designed to be ad-free:
 
-- The advertising SDK is not initialized for a Premium entitlement.
-- No advertising request is sent to an ad network by the Premium app experience.
-- VibeSync does not collect note or usage data for Premium.
+- Premium-first startup bypasses UMP consent requests and GMA initialization.
+- No ad view or app-created ad request is produced for a resolved Premium entitlement.
+- The app does not upload note, checklist, reminder or backup content in Premium mode.
+- Google Play Billing still refreshes subscription ownership and product details; this is separate from advertising traffic.
 
-**Premium privacy nutrition label target: Data Not Collected.**
+**Do not treat this runtime behavior as a package-wide “Data Not Collected” label.** The Play Data Safety declaration applies to the distributed package and must include data handled by its Free-tier GMA/UMP SDK path. The same package cannot truthfully provide one global Free declaration that includes SDK collection and a different global Premium declaration that omits it. See [PLAY-DATA-SAFETY.md](docs/PLAY-DATA-SAFETY.md).
 
-The annual purchase is processed by the relevant app store using Google Play Billing or Apple StoreKit. The store handles payment credentials and its purchase records under its own privacy terms. VibeSync is designed to retain only the local entitlement state needed to unlock Premium features; no publisher billing backend is part of this product design.
+The annual purchase is processed by Google Play Billing. Google Play handles payment credentials and store purchase records under its own privacy terms. VibeSync retains local entitlement state needed to unlock Premium features; no publisher billing backend is used.
 
 ## 5. Local reminders and widgets
 
@@ -136,7 +138,7 @@ Manual encrypted backups, restore, ColorNote import and TXT/Markdown export rema
 
 ### AdMob SDK collection clarification
 
-VibeSync does not add a separate Firebase Analytics, product-analytics, telemetry or crash-reporting SDK. The Free-tier GMA Next-Gen SDK may itself process device, network, ad-delivery and measurement signals described by Google's current SDK disclosure. Setting `npa=1` requests non-personalized ads but does not mean that the SDK processes no data. The publisher must keep the Google Play Data Safety disclosure and this policy aligned with the exact SDK version and production binary.
+VibeSync does not add a separate Firebase Analytics, product-analytics, telemetry or crash-reporting product. The Free-tier GMA Next-Gen SDK may itself process IP-derived approximate location, app interactions, diagnostic signals and device/account identifiers under Google's provider disclosure. Setting `npa=1` requests non-personalized ads; it does not disable all SDK data processing. The published provider page currently describes GMA Next-Gen 25.6.0 while VibeSync pins 1.7.0, so the publisher must verify the version-matched disclosure for the production binary. UMP is a separate consent SDK and must also be reviewed. Google Play requires third-party SDK collection to be reflected in the package's Data Safety declaration.
 
 
 

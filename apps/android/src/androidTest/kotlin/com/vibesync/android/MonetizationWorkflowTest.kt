@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.vibesync.android.monetization.GoogleAdsController
 import com.vibesync.android.monetization.AdsStartupGate
 import com.vibesync.android.monetization.AndroidKeystoreEntitlementStore
 import com.vibesync.android.monetization.nonPersonalizedAdRequestExtras
@@ -226,6 +227,11 @@ class MonetizationWorkflowTest {
     }
 
     @Test
+    fun gmaInitializationConfigDisablesSdkCrashHandler() {
+        assertTrue(GoogleAdsController.isSdkCrashReportingDisabledForTesting())
+    }
+
+    @Test
     fun premiumNeverRequestsConsentOrInitializesAdsAndFreeUsesNpaGate() = runBlocking {
         var consentCalls = 0
         var initCalls = 0
@@ -247,6 +253,7 @@ class MonetizationWorkflowTest {
         assertEquals(1, consentCalls)
         assertEquals(1, initCalls)
         assertEquals(1, nonPersonalizedAdRequestExtras().getInt("npa"))
+        assertEquals(setOf("npa"), nonPersonalizedAdRequestExtras().keySet())
 
         var premiumActivatedDuringConsent = false
         val upgradedDuringConsent = AdsStartupGate(

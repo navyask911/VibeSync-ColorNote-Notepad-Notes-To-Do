@@ -4,7 +4,7 @@
 **Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
 **Security contact:** admin@vibesyncro.com
 
-> **Development status:** Phase 3 Step 2 Android home-screen widget implementation. iOS source remains preserved but is not gated or verified in this pass; Desktop widgets and persistence are deferred. Version 1.0 remains a support-policy placeholder; it does not indicate that a production application has shipped.
+> **Development status:** Android Phase 1–4 implementation is merged; Phase 5 Android privacy, onboarding and store-release hardening is under review. iOS is not gated or verified in this pass. Desktop remains deferred. Version 1.0 is still a support-policy placeholder and does not indicate that a production release has shipped.
 
 ## Supported versions
 
@@ -46,7 +46,7 @@ The product has no publisher-operated note-storage service in its design. Report
 
 ## Current platform scope
 
-The active implementation scope is Android and iOS. Desktop is a future option and is not built, tested, or CI-gated in this step. Desktop persistent notes are out of scope.
+The active gate for Phase 5 is Android only. iOS source remains in the repository but is not gated or verified in this pass. Desktop is deferred and persistent notes are out of scope.
 
 ## Security design requirements
 
@@ -171,3 +171,11 @@ The Android manifest merger removes the legacy Google Mobile Ads `MobileAdsInitP
 
 
 An unresolved offline entitlement is not treated as a confirmed Free downgrade. UNKNOWN suppresses ads and Premium-only actions but preserves existing revision history and scheduled-backup registrations. Free-tier revision pruning and schedule cancellation run only after a definite Free result.
+
+
+
+## Phase 5 Android privacy and ad-compliance audit
+
+The Phase 5 source review is documented in [docs/PRIVACY-AUDIT.md](docs/PRIVACY-AUDIT.md). Reviewed note, checklist, search, reminder, widget, local import/export, backup, Vault and SQLCipher code paths do not construct direct network requests or supply content to Billing, UMP or ad request builders. User-initiated sharing hands a selected file URI to another app; recipient-app handling is outside VibeSync's network boundary.
+
+The app does not integrate a separate product-analytics or crash-reporting product. Free-tier GMA Next-Gen is configured with `disableSdkCrashReporting()`, which opts out of the SDK's default uncaught-exception handler and is covered by instrumentation. However, GMA itself still discloses app-interaction and diagnostic signals; this setting does not prove every SDK diagnostic is absent. The publisher must account for the exact-version provider signals in Play Data Safety; this must not be described as “no SDK diagnostics.” The app's source audit is not a substitute for a production APK/AAB network capture. Premium-first startup skips UMP/GMA; Play Billing ownership/product refresh still occurs separately.

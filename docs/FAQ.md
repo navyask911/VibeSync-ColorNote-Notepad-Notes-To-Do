@@ -6,9 +6,7 @@ No. VibeSync is designed to store notes, checklists, tags, and reminders locally
 
 ## Do you track me?
 
-No app telemetry or usage analytics. VibeSync is not designed to build a behavioral profile or track how you use notes.
-
-The Free tier does use AdMob for its bottom-feed banner. AdMob may process advertising identifiers and technical ad-request information as described in the [Privacy Policy](../PRIVACY.md). Premium does not initialize the advertising SDK and makes no ad-network requests.
+VibeSync does not add a separate product-analytics or crash-reporting product and does not upload note content to build a usage profile. The Free tier uses AdMob for one Home Feed banner. GMA itself may process app interactions, diagnostic signals, identifiers and IP-derived approximate location as described by Google's SDK disclosure and the [Privacy Policy](../PRIVACY.md). Premium-first startup skips UMP/GMA and makes no ad request; Google Play Billing still refreshes subscription information.
 
 ## Do free users see ads?
 
@@ -28,7 +26,7 @@ The Play Console base plan must be an annual auto-renewing offer. Scheduled loca
 
 ## Can I import from ColorNote?
 
-Yes. Android Phase 4 Step 1 implements an offline importer for the supported ColorNote 7.1, 7.2, 8.1 and 9.1 backup formats, compatible local JSON interchange, UTF-8 TXT and Markdown folders. Real device backup samples still require physical-device QA.
+Yes. Android supports the offline importer for ColorNote 7.1, 7.2, 8.1 and 9.1 backup formats, compatible local JSON interchange, UTF-8 TXT and Markdown folders. The first-launch welcome has a one-tap “Import from ColorNote” entry that opens the same local-only file picker. Real device backup samples still require physical-device QA.
 
 ## Does VibeSync need an account?
 

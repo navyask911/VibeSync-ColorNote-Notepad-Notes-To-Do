@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,9 +61,11 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.vibesync.android.monetization.AndroidMonetizationRuntime
 import com.vibesync.android.monetization.PremiumFeatureAccess
@@ -89,6 +92,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 
+private fun isRightToLeftAndroidLocale(languageTag: String): Boolean =
+    languageTag.substringBefore('-').lowercase() in setOf("ar", "fa", "he", "ur")
+
 private val navigationStateSaver = listSaver<ShellNavigationState, String>(
     save = { it.toSavedEntries() },
     restore = { ShellNavigationState.fromSavedEntries(it) }
@@ -104,6 +110,31 @@ fun VibeSyncNavigationApp(
     val hostContext = LocalContext.current
     val activity = hostContext.findActivity()
     val appContext = hostContext.applicationContext
+    val onboardingPreferences = remember(appContext) {
+        appContext.getSharedPreferences("vibesync.onboarding", android.content.Context.MODE_PRIVATE)
+    }
+    var welcomeCompleted by rememberSaveable {
+        mutableStateOf(onboardingPreferences.getBoolean("welcome_completed", false))
+    }
+    var welcomeImportRequested by rememberSaveable { mutableStateOf(false) }
+    var welcomeImportStarted by rememberSaveable { mutableStateOf(false) }
+    if (!welcomeCompleted && startRoute.isNullOrBlank() && !appLocked) {
+        FirstLaunchWelcomeScreen(
+            onContinue = {
+                onboardingPreferences.edit().putBoolean("welcome_completed", true).apply()
+                welcomeCompleted = true
+            },
+            onImportFromColorNote = {
+                onboardingPreferences.edit().putBoolean("welcome_completed", true).apply()
+                welcomeCompleted = true
+                welcomeImportRequested = true
+            }
+        )
+        return
+    }
+    val launchRoute = if (welcomeImportRequested) {
+        ShellRoute(ShellDestination.BACKUP_VAULT).deepLink
+    } else startRoute
     val monetization = remember(appContext) { AndroidMonetizationRuntime(appContext) }
     val subscriptionRepository = monetization.subscriptionRepository
     val entitlement by subscriptionRepository.status.collectAsState()
@@ -201,7 +232,9 @@ fun VibeSyncNavigationApp(
 
     VibeSyncNavigationShell(
         repository = (databaseState as? LocalDatabaseState.Ready)?.value?.repository,
-        initialRoute = startRoute,
+        initialRoute = launchRoute,
+        startColorNoteImport = welcomeImportRequested && !welcomeImportStarted,
+        onWelcomeImportStarted = { welcomeImportStarted = true },
         selectedTheme = selectedTheme,
         onThemeSelected = { selectedTheme = it },
         selectedLanguage = selectedLanguage,
@@ -299,7 +332,9 @@ fun VibeSyncNavigationShell(
     fontFamilyChoice: String = "sans",
     onFontFamilyChoice: (String) -> Unit = {},
     privacyOptionsRequired: Boolean = false,
-    onPrivacyOptions: () -> Unit = {}
+    onPrivacyOptions: () -> Unit = {},
+    startColorNoteImport: Boolean = false,
+    onWelcomeImportStarted: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val activeVaultManager = vaultManager ?: remember(context) { AndroidVaultManager(context) }
@@ -358,6 +393,13 @@ fun VibeSyncNavigationShell(
             labelSmall = base.labelSmall.copy(fontSize = base.labelSmall.fontSize * scale, fontFamily = family ?: base.labelSmall.fontFamily)
         )
     }
+    CompositionLocalProvider(
+        LocalLayoutDirection provides if (isRightToLeftAndroidLocale(selectedLanguage)) {
+            LayoutDirection.Rtl
+        } else {
+            LayoutDirection.Ltr
+        }
+    ) {
     MaterialTheme(colorScheme = themedScheme, typography = themedTypography) {
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -379,7 +421,7 @@ fun VibeSyncNavigationShell(
                     containerColor = MaterialTheme.colorScheme.background,
                     bottomBar = {
                         if (!useNavigationRail) {
-                            NavigationBar {
+                            NavigationBar(modifier = Modifier.testTag("navigation-bar")) {
                                 ShellDestination.entries.forEach { destination ->
                                     NavigationBarItem(
                                         selected = currentDestination == destination,
@@ -409,7 +451,11 @@ fun VibeSyncNavigationShell(
                                         modifier = Modifier.testTag("nav-tab-${destination.routeSegment}"),
                                         icon = { Text(destination.glyph) },
                                         label = {
-                                            Text(StringCatalog.text(destination.titleKey, selectedLanguage))
+                                            Text(
+                                            StringCatalog.text(destination.titleKey, selectedLanguage),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                         },
                                         alwaysShowLabel = true
                                     )
@@ -420,11 +466,17 @@ fun VibeSyncNavigationShell(
                             TopAppBar(
                                 title = {
                                     Column {
-                                        Text(StringCatalog.text(currentDestination.titleKey, selectedLanguage))
+                                        Text(
+                                            StringCatalog.text(currentDestination.titleKey, selectedLanguage),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                         Text(
                                             ThemeCatalog.tokensFor(selectedTheme).displayName,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.secondary
+                                            color = MaterialTheme.colorScheme.secondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
@@ -463,7 +515,9 @@ fun VibeSyncNavigationShell(
                                         fontFamilyChoice = fontFamilyChoice,
                                         onFontFamilyChoice = onFontFamilyChoice,
                                         privacyOptionsRequired = privacyOptionsRequired,
-                                        onPrivacyOptions = onPrivacyOptions
+                                        onPrivacyOptions = onPrivacyOptions,
+                                        startColorNoteImport = startColorNoteImport,
+                                        onWelcomeImportStarted = onWelcomeImportStarted
                                     )
                                 }
                             }
@@ -474,6 +528,7 @@ fun VibeSyncNavigationShell(
                 }
             }
         }
+    }
     }
 }
 
@@ -508,7 +563,9 @@ private fun ShellDestinationContent(
     fontFamilyChoice: String,
     onFontFamilyChoice: (String) -> Unit,
     privacyOptionsRequired: Boolean,
-    onPrivacyOptions: () -> Unit
+    onPrivacyOptions: () -> Unit,
+    startColorNoteImport: Boolean,
+    onWelcomeImportStarted: () -> Unit
 ) {
     val screenModifier = Modifier.fillMaxSize().testTag(
         "shell-screen-${route.destination.routeSegment}"
@@ -581,6 +638,8 @@ private fun ShellDestinationContent(
             isPremium = isPremium,
             entitlementResolved = entitlementResolved,
             onPremiumUpgrade = onPremiumUpgrade,
+            startColorNoteImport = startColorNoteImport,
+            onWelcomeImportStarted = onWelcomeImportStarted,
             modifier = screenModifier
         )
     }

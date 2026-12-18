@@ -3,13 +3,13 @@
 **Product:** VibeSync: ColorNote Notepad, Notes & To-Do  
 **Publisher:** VibeSyncro Technologies Pvt Ltd  
 **Positioning:** Useful by design. Private by principle.  
-**Status:** Phase 3 Step 1 is merged. Phase 3 Step 2 Android home-screen widgets are in implementation on `phase3/step2-widgets`. This pass is Android-only; iOS source remains present but is not gated or verified, and Desktop remains out of scope.
+**Status:** Android Phase 1–4 implementation is merged. Phase 5 Android privacy, onboarding and store release preparation is under review. iOS is present but not gated or verified in this pass; Desktop remains deferred.
 
 > **Source traceability:** The roadmap Markdown pack and “updated with ads and pro 299” PDF referenced in the task were not available in the accessible files. This document organizes the requirements in the task brief into Sections A–D. It is not a verbatim transcription of the PDF's original Sections A–D, and the Free/Premium matrix must be reconciled against PDF page 7 before store listing or implementation sign-off.
 
 ## Product promise
 
-VibeSync is a local-first notes and checklist product for Android and iOS. Desktop is a future option and is deferred from the current implementation scope. Notes, checklists, tags, reminders, revisions, and working backups are stored on the user's device. No account is required. The product does not include app analytics or usage telemetry. Free-tier advertising is separately disclosed and must remain isolated from note content.
+VibeSync is a local-first notes and checklist product for Android and iOS. Desktop is a future option and is deferred from the current implementation scope. Notes, checklists, tags, reminders, revisions, and working backups are stored on the user's device. No account is required and there is no publisher-operated note cloud/sync service. VibeSync does not add a separate product-analytics or crash-reporting product. The Free-tier GMA SDK may itself process interactions and diagnostic signals described by Google; those are disclosed in the Data Safety and privacy documents. Ad request builders must remain isolated from note content.
 
 ## Section A — Notes and checklist editors
 
@@ -237,3 +237,9 @@ The Android manifest now requests INTERNET for Billing and Free-tier ads/consent
 
 
 The Android subscription offer is accepted only when Play Billing returns an annual `P1Y` pricing phase with `INFINITE_RECURRING` recurrence. A prepaid one-year purchase or finite billing cycle is not treated as the advertised annual subscription. The encrypted local entitlement cache has a 365-day annual offline-continuity window refreshed after a successful Play active-ownership query; after that estimated period, UNKNOWN fails closed until Play ownership can be checked.
+
+
+
+## Phase 5 — Android privacy, onboarding and store readiness
+
+The Android first-launch welcome introduces the local-first data boundary and provides a one-tap entry to the existing local-only ColorNote importer. RTL layout direction is selected for Urdu, Arabic, Persian and Hebrew; current StringCatalog remains English-only with fallback across its 52 locale tags, so these tags are not a claim of completed translations. Free ad SDK disclosures and the single-package Data Safety constraint are documented in [PLAY-DATA-SAFETY.md](PLAY-DATA-SAFETY.md). OEM reminders/widgets, IME/compact banner layout and actual store/SDK setup remain physical-device/publisher QA items in [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md).

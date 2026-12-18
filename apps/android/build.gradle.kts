@@ -61,6 +61,76 @@ val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
     }
 }
 
+// Review every resolved Android runtime variant for independent analytics, telemetry and crash SDKs.
+// Google's GMA SDK remains the one documented Free-tier advertising SDK and is intentionally allowed.
+val verifyAndroidPrivacyDependencies = tasks.register("verifyAndroidPrivacyDependencies") {
+    group = "verification"
+    description = "Audits resolved Android runtime dependencies for unapproved analytics and crash SDKs."
+    doLast {
+        val runtimeConfigurations = configurations.filter {
+            it.isCanBeResolved &&
+                it.name.endsWith("RuntimeClasspath") &&
+                (it.name.startsWith("debug") || it.name.startsWith("release"))
+        }
+        check(runtimeConfigurations.isNotEmpty()) {
+            "No Android debug/release runtime classpaths were found for the privacy dependency audit."
+        }
+
+        val resolved = runtimeConfigurations.flatMap { configuration ->
+            configuration.incoming.resolutionResult.allComponents.mapNotNull { component ->
+                val module = component.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier
+                module?.let { "${it.group}:${it.module}:${it.version}" }
+            }
+        }.distinct().sorted()
+
+        val prohibitedArtifacts = listOf(
+            "firebase-analytics",
+            "firebase-crashlytics",
+            "firebase-perf",
+            "firebase-performance",
+            "crashlytics",
+            "sentry",
+            "bugsnag",
+            "amplitude",
+            "mixpanel",
+            "segment",
+            "datadog",
+            "newrelic",
+            "adjust",
+            "af-android-sdk",
+            "appsflyer",
+            "kochava",
+            "flurry",
+            "countly",
+            "posthog",
+            "com.google.android.gms:play-services-measurement"
+        )
+        val prohibited = resolved.filter { coordinate ->
+            val normalizedCoordinate = coordinate.lowercase()
+            prohibitedArtifacts.any { artifact -> normalizedCoordinate.contains(artifact) }
+        }
+
+        logger.lifecycle("Android privacy dependency audit resolved ${resolved.size} runtime modules across ${runtimeConfigurations.size} classpaths.")
+        logger.lifecycle("Reviewed Android runtime modules:\\n" + resolved.joinToString("\\n"))
+        check(prohibited.isEmpty()) {
+            "Unapproved analytics, telemetry or crash-reporting dependency detected: ${prohibited.joinToString()}"
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name in setOf(
+            "assembleDebug",
+            "assembleDebugAndroidTest",
+            "connectedDebugAndroidTest",
+            "assembleRelease",
+            "bundleRelease"
+        )
+    ) {
+        dependsOn(verifyAndroidPrivacyDependencies)
+    }
+}
+
 android {
     namespace = "com.vibesync.android"
     compileSdk {
