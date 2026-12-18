@@ -286,7 +286,6 @@ fun VibeSyncNavigationApp(
     if (showPremiumUpgrade) {
         PremiumUpgradeDialog(subscriptionRepository) { showPremiumUpgrade = false }
     }
-    }
 }
 
 private sealed interface LocalDatabaseState {
