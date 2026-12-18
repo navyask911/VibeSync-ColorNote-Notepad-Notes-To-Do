@@ -273,7 +273,7 @@ fun ReminderCalendarScreen(
                                 modifier = (Modifier.fillMaxWidth().testTag("calendar-note-${note.id}")).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
         ) {
-                                Text(if (note.isLocked) "Locked Note • Tap to Unlock" else note.title.ifBlank { "Untitled note" },
+                                Text(if (note.isLocked) "Locked note · Tap to unlock" else note.title.ifBlank { "Untitled note" },
                                     modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelLarge,
                                     maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }

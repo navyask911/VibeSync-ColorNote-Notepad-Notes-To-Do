@@ -87,7 +87,8 @@ class Step3WorkflowTest {
             }
             assertEquals("[[Alpha Target]]", repository.getNote(source.id)?.body)
 
-            composeRule.onNodeWithText("View").performClick()
+            composeRule.onNodeWithTag("editor-overflow").performClick()
+            composeRule.onNodeWithText("Preview").performClick()
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("wiki-body").fetchSemanticsNodes().isNotEmpty()
             }
@@ -121,6 +122,7 @@ class Step3WorkflowTest {
                     onLanguageSelected = {}
                 )
             }
+            composeRule.onNodeWithTag("feed-create-fab").performClick()
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("quick-voice-note").fetchSemanticsNodes().isNotEmpty()
             }

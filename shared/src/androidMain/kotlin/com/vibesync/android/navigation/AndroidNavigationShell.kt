@@ -769,7 +769,7 @@ private fun SettingsScreen(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(StringCatalog.text("settings.theme", selectedLanguage))
             TextButton(
-            modifier = Modifier.vibeButtonTarget(),onClick = { themeMenuExpanded = true },
+            modifier = Modifier.vibeButtonTarget().testTag("settings-theme-selector"),onClick = { themeMenuExpanded = true },
             contentPadding = VibeTextButtonContentPadding,
         ) {
                 VibeButtonLabel(ThemeCatalog.tokensFor(selectedTheme).displayName)

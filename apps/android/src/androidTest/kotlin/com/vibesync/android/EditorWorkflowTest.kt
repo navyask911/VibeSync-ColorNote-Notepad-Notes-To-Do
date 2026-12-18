@@ -98,14 +98,22 @@ class EditorWorkflowTest {
             composeRule.onNodeWithTag("editor-color-blue").performClick()
             composeRule.waitUntil(10_000) { repository.getNote(note.id)?.colorId == "blue" }
 
-            VibeTheme.entries.forEach { theme ->
-                composeRule.runOnIdle { selectedTheme.value = theme }
-                assertTextExists(ThemeCatalog.tokensFor(theme).displayName)
-            }
-
             composeRule.onNodeWithTag("editor-overflow").performClick()
             composeRule.onNodeWithText("Preview").performClick()
             composeRule.onNodeWithText("https://vibesyncro.com/help", substring = true).fetchSemanticsNode()
+
+            composeRule.onNodeWithTag("editor-save").performClick()
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("feed-app-title").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+            composeRule.onNodeWithTag("drawer-destination-settings").performClick()
+            VibeTheme.entries.forEach { theme ->
+                composeRule.runOnIdle { selectedTheme.value = theme }
+                composeRule.waitForIdle()
+                composeRule.onNodeWithTag("settings-theme-selector").assertExists()
+                composeRule.onNodeWithText(ThemeCatalog.tokensFor(theme).displayName).assertExists()
+            }
         } finally {
             leaveEditorAndWait()
             database.close()

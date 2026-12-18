@@ -65,10 +65,16 @@ class NavigationShellRenderTest {
             )
         }
 
+        composeRule.onNodeWithTag("feed-app-title").fetchSemanticsNode()
+        composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+        composeRule.onNodeWithTag("drawer-destination-settings").performClick()
         VibeTheme.entries.forEach { selected ->
             composeRule.runOnIdle { theme.value = selected }
-            composeRule.onNodeWithText("VibeSync Notes").fetchSemanticsNode()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("settings-theme-selector").assertExists()
+            composeRule.onNodeWithText(ThemeCatalog.tokensFor(selected).displayName).assertExists()
         }
+        composeRule.onNodeWithTag("secondary-screen-back").performClick()
 
         ShellDestination.entries.forEach { destination ->
             composeRule.onNodeWithTag("open-navigation-drawer").performClick()
@@ -125,12 +131,18 @@ class NavigationShellRenderTest {
                 composeRule.runOnIdle { theme.value = selected }
                 composeRule.waitForIdle()
                 assertEquals(LayoutDirection.Rtl, observedLayoutDirection)
-                composeRule.onNodeWithText(ThemeCatalog.tokensFor(selected).displayName).fetchSemanticsNode()
             }
         }
         composeRule.runOnIdle { language.value = "en" }
         composeRule.waitForIdle()
         assertEquals(LayoutDirection.Ltr, observedLayoutDirection)
+        composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+        composeRule.onNodeWithTag("drawer-destination-settings").performClick()
+        VibeTheme.entries.forEach { selected ->
+            composeRule.runOnIdle { theme.value = selected }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText(ThemeCatalog.tokensFor(selected).displayName).assertExists()
+        }
 
         assertEquals(52, LanguageCatalog.supported.size)
         LanguageCatalog.supported.forEach { locale ->
@@ -186,7 +198,7 @@ class NavigationShellRenderTest {
                 1,
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner").fetchSemanticsNodes().size
             )
-            val feedBounds = composeRule.onNodeWithTag("notes-feed-list")
+            val feedBounds = composeRule.onNodeWithTag("feed-detailed-list")
                 .fetchSemanticsNode().boundsInRoot
             val bannerBounds = composeRule.onNodeWithTag("test-free-home-feed-banner")
                 .fetchSemanticsNode().boundsInRoot
@@ -414,9 +426,9 @@ class NavigationShellRenderTest {
                 )
             }
             composeRule.waitUntil(timeoutMillis = 15_000) {
-                composeRule.onAllNodesWithTag("notes-feed-list").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag("feed-detailed-list").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("notes-feed-list").performScrollToNode(hasText("Saved row 00"))
+            composeRule.onNodeWithTag("feed-detailed-list").performScrollToNode(hasText("Saved row 00"))
             composeRule.onNodeWithText("Saved row 00").fetchSemanticsNode()
 
             composeRule.onNodeWithTag("open-navigation-drawer").performClick()

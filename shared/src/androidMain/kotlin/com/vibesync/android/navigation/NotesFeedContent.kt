@@ -261,6 +261,7 @@ fun NotesFeedContent(
                             NoteStatus.TRASH -> "Trash Bin"
                         },
                         style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.testTag("feed-app-title"),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -318,7 +319,7 @@ fun NotesFeedContent(
             contentPadding = VibeTextButtonContentPadding,
         ) { VibeButtonLabel("Reminder") }
                         Box {
-                            TextButton(onClick = { moreActionsExpanded = true }, modifier = (Modifier.testTag("bulk-more")).vibeButtonTarget(),
+                            TextButton(onClick = { moreActionsExpanded = true }, modifier = Modifier.requiredHeight(48.dp).testTag("bulk-more"),
             contentPadding = VibeTextButtonContentPadding,
         ) { VibeButtonLabel("More") }
                             DropdownMenu(moreActionsExpanded, onDismissRequest = { moreActionsExpanded = false }) {
@@ -643,9 +644,9 @@ private fun FeedNoteCard(
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.weight(1f).testTag(
-                        if (!locked && note.isComplete) "feed-title-strikethrough-" + note.id
-                        else "feed-title-" + note.id
+                    Modifier.weight(1f).then(
+                        if (!locked && note.isComplete) Modifier.testTag("feed-title-strikethrough-" + note.id)
+                        else Modifier
                     )
                 ) {
                     Text(title, modifier = Modifier.testTag("feed-title-" + note.id),

@@ -369,8 +369,9 @@ class FeedWorkflowTest {
                 )
             }
             composeRule.waitUntil(10_000) {
-                composeRule.onAllNodesWithText("Locked note · Tap to unlock").fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag("vault-master-pin").fetchSemanticsNodes().isNotEmpty()
             }
+            composeRule.onNodeWithText("Unlock locked note").assertExists()
             composeRule.onNodeWithTag("editor-body").assertDoesNotExist()
             composeRule.onNodeWithTag("vault-master-pin").performTextInput("1111")
             composeRule.onNodeWithText("Unlock with PIN").performClick()
