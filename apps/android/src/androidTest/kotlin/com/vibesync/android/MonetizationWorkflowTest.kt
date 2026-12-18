@@ -247,6 +247,7 @@ class MonetizationWorkflowTest {
         assertEquals(1, consentCalls)
         assertEquals(1, initCalls)
         assertEquals(1, nonPersonalizedAdRequestExtras().getInt("npa"))
+        assertEquals(setOf("npa"), nonPersonalizedAdRequestExtras().keySet())
 
         var premiumActivatedDuringConsent = false
         val upgradedDuringConsent = AdsStartupGate(
