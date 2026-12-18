@@ -15,6 +15,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -135,23 +139,25 @@ class NavigationShellRenderTest {
         try {
             repository.createNote(title = "Monetization route note", body = "Local content only")
             composeRule.setContent {
-                VibeSyncNavigationShell(
-                    repository = repository,
-                    selectedTheme = VibeTheme.PRIVACY_CLARITY,
-                    onThemeSelected = {},
-                    selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
-                    onLanguageSelected = {},
-                    isPremium = premiumState.value,
-                    adsReady = true,
-                    feedBannerContent = {
-                        Layout(
-                            content = {},
-                            modifier = Modifier.testTag("test-free-home-feed-banner")
-                        ) { _, _ ->
-                            layout(1, 1) {}
+                Box(Modifier.width(320.dp).height(640.dp)) {
+                    VibeSyncNavigationShell(
+                        repository = repository,
+                        selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                        onThemeSelected = {},
+                        selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                        onLanguageSelected = {},
+                        isPremium = premiumState.value,
+                        adsReady = true,
+                        feedBannerContent = {
+                            Layout(
+                                content = {},
+                                modifier = Modifier.testTag("test-free-home-feed-banner")
+                            ) { _, _ ->
+                                layout(1, 1) {}
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner")
