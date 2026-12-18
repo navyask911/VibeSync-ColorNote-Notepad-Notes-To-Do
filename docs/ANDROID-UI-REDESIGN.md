@@ -26,7 +26,7 @@ This document records the Android presentation and interaction changes on `ui/mi
 
 ## Multi-select
 
-- Long-press enters selection mode with close, count, and select-all controls.
+- Long-press enters selection mode with close, selected/total count, and select-all controls.
 - Archive, Delete, Color, and Reminder are in the bottom action row.
 - More contains Check, Duplicate, Pin to the top, Send, and Lock. Actions reuse the existing repository methods and Vault/Premium lock gate. Send excludes locked-note content.
 
@@ -39,4 +39,4 @@ This document records the Android presentation and interaction changes on `ui/mi
 
 ## Instrumentation coverage
 
-The updated Android UI tests cover the drawer and Back path, toggleable search, the FAB picker, four feed views, sorting, multi-select actions, the editor toolbar/status/swatch/Undo-Redo, and banner placement. The compact/normal width case measures the drawer, feed color picker, editor controls, multi-select bar, and bulk color picker at 320dp and 400dp.
+The updated Android UI tests cover the drawer and Back path, toggleable search, the FAB picker, four feed views, all five sort options, multi-select actions, the editor toolbar/status/swatch/Undo-Redo, and banner placement. The compact/normal width case checks the 50dp bottom banner plus drawer, color filtering, editor controls, multi-select bar, and bulk color picker at 320dp and 400dp.

@@ -275,7 +275,7 @@ class NavigationShellRenderTest {
     @Test
     fun compactAndNormalPhoneWidthsKeepDrawerFeedColorAndEditorControlsInsideViewport() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val databaseName = "ui-width-verification.db"
+        val databaseName = "ui-width-" + UUID.randomUUID() + ".db"
         val database = AndroidEncryptedDatabase.open(context, databaseName)
         val repository = NotesRepository(database) { System.currentTimeMillis() }
         val note = repository.createNote(title = "Width verification", body = "Compact and normal phone QA")
@@ -289,7 +289,11 @@ class NavigationShellRenderTest {
                                 selectedTheme = VibeTheme.PRIVACY_CLARITY,
                                 onThemeSelected = {},
                                 selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
-                                onLanguageSelected = {}
+                                onLanguageSelected = {},
+                                adsReady = true,
+                                feedBannerContent = {
+                                    androidx.compose.material3.Text("Test banner", modifier = Modifier.testTag("width-test-banner"))
+                                }
                             )
                         }
                     ) { measurables, _ ->
@@ -304,6 +308,10 @@ class NavigationShellRenderTest {
                     composeRule.onAllNodesWithTag("feed-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
                 }
                 val shellBounds = composeRule.onNodeWithTag("navigation-shell").fetchSemanticsNode().boundsInRoot
+                val bannerSlot = composeRule.onNodeWithTag("feed-ad-compact-slot").fetchSemanticsNode().boundsInRoot
+                val density = context.resources.displayMetrics.density
+                assertTrue("Home banner slot must stay 50dp high at ${widthDp}dp.", kotlin.math.abs(bannerSlot.height / density - 50f) < 1f)
+                assertTrue("Home banner must be anchored to the bottom at ${widthDp}dp.", bannerSlot.bottom >= shellBounds.bottom - density * 2f)
                 composeRule.onNodeWithTag("open-navigation-drawer").performClick()
                 val drawerItem = composeRule.onNodeWithTag("drawer-destination-backup-vault").fetchSemanticsNode().boundsInRoot
                 assertTrue("Drawer item must fit within ${widthDp}dp viewport.", drawerItem.left >= shellBounds.left && drawerItem.right <= shellBounds.right)
@@ -312,6 +320,10 @@ class NavigationShellRenderTest {
                 composeRule.onNodeWithTag("view-color-options").performClick()
                 val colorOption = composeRule.onNodeWithTag("color-filter-yellow").fetchSemanticsNode().boundsInRoot
                 assertTrue("Color filter option must fit within ${widthDp}dp viewport.", colorOption.left >= shellBounds.left && colorOption.right <= shellBounds.right)
+                composeRule.onNodeWithTag("color-filter-yellow").performClick()
+                composeRule.onNodeWithTag("view-color-options").performClick()
+                composeRule.onNodeWithText("All colors", substring = true).performClick()
+                composeRule.onNodeWithTag("view-color-options").performClick()
                 composeRule.onNodeWithTag("feed-view-large-grid").performClick()
 
                 composeRule.onNodeWithTag("feed-note-" + note.id).performClick()

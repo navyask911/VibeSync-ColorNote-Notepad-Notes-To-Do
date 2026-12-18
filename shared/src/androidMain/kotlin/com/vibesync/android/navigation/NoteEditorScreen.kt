@@ -842,7 +842,7 @@ private fun ActiveNoteEditor(
         if (saveError || saveState is SaveState.Failed) {
             Text(StringCatalog.text("editor.saveFailed", selectedLanguage), color = MaterialTheme.colorScheme.error)
         }
-        Spacer(Modifier.weight(1f))
+        if (checklist) Spacer(Modifier.weight(1f))
         Row(
             Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("editor-bottom-actions"),
             horizontalArrangement = Arrangement.Center,

@@ -525,6 +525,9 @@ class FeedWorkflowTest {
             composeRule.onNodeWithTag("feed-large-grid").assertExists()
 
             composeRule.onNodeWithTag("sort-menu").performClick()
+            listOf("color", "modified_date", "created_date", "alphabetical", "next_reminder").forEach { option ->
+                composeRule.onNodeWithTag("sort-option-" + option).assertExists()
+            }
             composeRule.onNodeWithTag("sort-option-next_reminder").performClick()
             composeRule.onNodeWithTag("sort-menu").assertExists()
 

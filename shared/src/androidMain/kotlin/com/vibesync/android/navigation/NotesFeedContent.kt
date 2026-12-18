@@ -238,7 +238,7 @@ fun NotesFeedContent(
                     navigationIcon = {
                         IconButton(onClick = { selectedIds = emptyList() }, modifier = Modifier.testTag("multiselect-close")) { Text("×") }
                     },
-                    title = { Text(selectedIds.size.toString() + " selected", modifier = Modifier.testTag("multiselect-count")) },
+                    title = { Text(selectedIds.size.toString() + "/" + snapshot.all.size, modifier = Modifier.testTag("multiselect-count")) },
                     actions = {
                         IconButton(onClick = { selectedIds = snapshot.all.map { it.note.id } }, modifier = Modifier.testTag("multiselect-select-all")) {
                             Text("☑")
@@ -608,7 +608,11 @@ private fun FeedNoteCard(
                     highlightSnippet(preview, token?.foreground ?: MaterialTheme.colorScheme.primary),
                     modifier = Modifier.testTag("feed-preview-" + note.id),
                     color = token?.foreground ?: MaterialTheme.colorScheme.onSurface,
-                    maxLines = if (viewMode == FeedViewMode.COMPACT_LIST) 2 else 4, overflow = TextOverflow.Ellipsis)
+                    maxLines = when (viewMode) {
+                        FeedViewMode.COMPACT_LIST -> 2
+                        FeedViewMode.DETAILED_LIST -> 3
+                        FeedViewMode.STICKY_GRID -> 5
+                    }, overflow = TextOverflow.Ellipsis)
                 if (note.type == NoteType.CHECKLIST && item.checklistTotal > 0) {
                     LinearProgressIndicator(progress = { (item.checklistChecked.toFloat() / item.checklistTotal).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth().testTag("feed-progress-" + note.id))
