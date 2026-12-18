@@ -25,7 +25,7 @@ The following production identifiers and public key are configuration values, no
 | `VIBESYNC_ADMOB_BANNER_UNIT_ID` | Production Home Feed banner unit ID (not a Google test ID) |
 | `VIBESYNC_PLAY_BILLING_PUBLIC_KEY` | Play Console license public key |
 
-The workflow checks all seven required inputs by presence only before decoding the keystore. It maps the four secrets to the signing environment and the three variables to the Gradle production-monetization validation. No input values are printed.
+The production preflight checks all seven required inputs by presence only before decoding the keystore. The explicitly selected test-smoke preflight checks all four signing secrets and does not require the three production monetization variables. The checks print missing setting names only; no secret or variable values are printed.
 
 ## Test-only signed device-smoke build (never for Play Console)
 
