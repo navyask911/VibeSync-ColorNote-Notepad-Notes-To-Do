@@ -315,7 +315,8 @@ class MonetizationWorkflowTest {
     }
 
     @Test
-    fun premiumUpgradeDialogShowsPlayPriceSkuAndRestoreAction() = runBlocking {
+    fun premiumUpgradeDialogShowsPlayPriceSkuAndRestoreAction() {
+        runBlocking {
         val billing = FakeBillingGateway()
         val repository = SubscriptionRepository(
             billing,
@@ -333,6 +334,7 @@ class MonetizationWorkflowTest {
         composeRule.onNodeWithText("₹299.00 / year").fetchSemanticsNode()
         composeRule.onNodeWithText("Subscription product: vibesync_premium_annual").fetchSemanticsNode()
         composeRule.onNodeWithTag("restore-purchases").fetchSemanticsNode()
+        }
     }
 
     @Test
