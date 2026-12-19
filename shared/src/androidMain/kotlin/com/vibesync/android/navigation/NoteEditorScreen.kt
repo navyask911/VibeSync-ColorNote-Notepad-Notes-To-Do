@@ -825,7 +825,7 @@ private fun ActiveNoteEditor(
                     .background(currentColor.background.copy(alpha = if (highlighted) 0.62f else 0.18f))
                     .padding(10.dp)
             ) {
-                EntityAwareBody(body.text, currentColor.foreground, bold, italic, underline, resolvedWikiLinks, onOpenNote, bodyTextSizeSp)
+                EntityAwareBody(body.text, currentColor.foreground, bold, italic, underline, resolvedWikiLinks, onOpenNote, bodyTextSizeSp, selectedLanguage)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("${EditorTextRules.wordCount(body.text)} ${StringCatalog.text("editor.words", selectedLanguage)}")
@@ -1282,7 +1282,8 @@ private fun EntityAwareBody(
     underline: Boolean,
     wikiLinks: List<ResolvedWikiLink>,
     onOpenNote: (String) -> Unit,
-    fontSizeSp: Float
+    fontSizeSp: Float,
+    selectedLanguage: String
 ) {
     val context = LocalContext.current
     val annotated = remember(text, contentColor, wikiLinks) {

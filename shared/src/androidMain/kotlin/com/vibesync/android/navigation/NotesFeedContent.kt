@@ -622,7 +622,8 @@ fun NotesFeedContent(
                         },
                         onRestore = { id -> scope.launch { withContext(Dispatchers.IO) { repository.restoreFromTrash(id) } } },
                         onUnarchive = { id -> scope.launch { withContext(Dispatchers.IO) { repository.setStatus(id, NoteStatus.ACTIVE) } } },
-                        onChecklistItemChecked = ::updateFeedChecklistItem
+                        onChecklistItemChecked = ::updateFeedChecklistItem,
+                        selectedLanguage = selectedLanguage
                     )
                 }
             }
@@ -795,7 +796,8 @@ private fun FeedResults(
     snapshot: FeedSnapshot, repository: NotesRepository?, viewMode: FeedViewMode, largeGrid: Boolean, selectedIds: Set<String>,
     status: NoteStatus, onCardClick: (FeedNote) -> Unit, onLongPress: (FeedNote) -> Unit,
     onRestore: (String) -> Unit, onUnarchive: (String) -> Unit,
-    onChecklistItemChecked: (ChecklistItem, Boolean) -> Unit
+    onChecklistItemChecked: (ChecklistItem, Boolean) -> Unit,
+    selectedLanguage: String
 ) {
     if (viewMode == FeedViewMode.STICKY_GRID) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -809,13 +811,13 @@ private fun FeedResults(
                 if (snapshot.pinned.isNotEmpty()) {
                     item(span = StaggeredGridItemSpan.FullLine) { Text(StringCatalog.text("feed.pinned", selectedLanguage), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("pinned-header")) }
                     items(snapshot.pinned, key = { it.note.id }) { item ->
-                        FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked)
+                        FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked, selectedLanguage)
                     }
                 }
                 if (snapshot.standard.isNotEmpty()) {
                     if (snapshot.pinned.isNotEmpty()) item(span = StaggeredGridItemSpan.FullLine) { Text(StringCatalog.text("feed.notesHeading", selectedLanguage), style = MaterialTheme.typography.titleMedium) }
                     items(snapshot.standard, key = { it.note.id }) { item ->
-                        FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked)
+                        FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked, selectedLanguage)
                     }
                 }
             }
@@ -828,13 +830,13 @@ private fun FeedResults(
         if (snapshot.pinned.isNotEmpty()) {
             item { Text(StringCatalog.text("feed.pinned", selectedLanguage), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp).testTag("pinned-header")) }
             items(snapshot.pinned, key = { it.note.id }) { item ->
-                FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked)
+                FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked, selectedLanguage)
             }
         }
         if (snapshot.standard.isNotEmpty()) {
             if (snapshot.pinned.isNotEmpty()) item { Text(StringCatalog.text("feed.notesHeading", selectedLanguage), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp)) }
             items(snapshot.standard, key = { it.note.id }) { item ->
-                FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked)
+                FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked, selectedLanguage)
             }
         }
     }
@@ -845,7 +847,8 @@ private fun FeedResults(
 private fun FeedNoteCard(
     item: FeedNote, repository: NotesRepository?, viewMode: FeedViewMode, selected: Boolean, status: NoteStatus,
     onClick: () -> Unit, onLongPress: () -> Unit, onRestore: (String) -> Unit, onUnarchive: (String) -> Unit,
-    onChecklistItemChecked: (ChecklistItem, Boolean) -> Unit
+    onChecklistItemChecked: (ChecklistItem, Boolean) -> Unit,
+    selectedLanguage: String
 ) {
     val note = item.note
     val token = StickyNotePalette.colors.firstOrNull { it.name.equals(note.colorId, true) }
