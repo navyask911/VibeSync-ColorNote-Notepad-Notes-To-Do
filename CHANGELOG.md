@@ -15,6 +15,7 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 - Set the Android application ID to `com.vibesyncNotepad.android`.
 - Enabled R8 release minification and resource shrinking.
 - Refreshed Android release and signing documentation.
+- Production AdMob IDs and Billing key configured.
 
 ## [Unreleased]
 
