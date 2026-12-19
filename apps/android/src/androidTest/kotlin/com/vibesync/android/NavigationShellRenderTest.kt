@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import android.content.Context
 import android.content.res.Configuration
 import android.os.LocaleList
+import org.xmlpull.v1.XmlPullParser
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -189,6 +190,26 @@ class NavigationShellRenderTest {
             )
             assertEquals(52, LanguageCatalog.androidApplicationLocales.size)
             assertEquals(expectedAndroidTags, LanguageCatalog.androidApplicationLocales.map { it.tag })
+
+            // Keep Android 13+ system per-app language settings aligned with the in-app picker.
+            val localeConfigParser = composeRule.activity.resources.getXml(com.vibesync.android.R.xml.locales_config)
+            val configuredTags = try {
+                buildList {
+                    var event = localeConfigParser.eventType
+                    while (event != XmlPullParser.END_DOCUMENT) {
+                        if (event == XmlPullParser.START_TAG && localeConfigParser.name == "locale") {
+                            localeConfigParser.getAttributeValue(
+                                "http://schemas.android.com/apk/res/android",
+                                "name"
+                            )?.let(::add)
+                        }
+                        event = localeConfigParser.next()
+                    }
+                }
+            } finally {
+                localeConfigParser.close()
+            }
+            assertEquals("The system locale config must expose the same 52 picker locales.", expectedAndroidTags, configuredTags)
 
             val density = composeRule.activity.resources.displayMetrics.density
             val homeLanguageBounds = composeRule.onNodeWithTag("open-language-picker")

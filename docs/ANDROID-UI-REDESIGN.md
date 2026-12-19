@@ -18,6 +18,13 @@ This document records the Android UI alignment on `ui/minimal-redesign`. The thr
 - Navigation order is **Notes Feed**, **Calendar View**, **Archive**, **Trash Bin**, **Backup & Vault**, **Settings**. The active destination uses a full-width rounded deep slate-blue pill with white icon and label; inactive items use charcoal text/icons on a clean light surface.
 - Route selection, deep-link parsing, saved destination state, route history, and system Back handling remain in the existing navigation state holder. Secondary destinations use the shared top-bar Back control.
 
+## Localization and language selection
+
+- A globe/language action is visible in the Home feed app bar and secondary-screen app bars, with a matching selector in Settings. These controls use 48dp touch targets and localized Language accessibility descriptions.
+- The in-app picker and Android per-app language configuration share the same 52 locale tags. Selecting a locale updates the active Compose language and calls `AppCompatDelegate.setApplicationLocales`; the AppCompat locale metadata holder stores the choice so it is restored on the next launch. English (`en-US`) is the default, and untranslated `StringCatalog` keys and Android resources fall back to the English source values.
+- Android's `@xml/locales_config` lists all picker locales for Android system language settings. The app declares RTL support and applies a right-to-left Compose layout for Arabic, Persian, and Hebrew.
+- Translation Batch 1 covers all 15 resource keys in the default `values/strings.xml` across `values-af`, `values-am`, `values-ar`, `values-az-rAZ`, `values-be`, `values-bg`, `values-bn-rBD`, `values-ca`, `values-cs-rCZ`, and `values-da-rDK`. App/product names remain branded in English; any UI content not yet translated in `StringCatalog` uses the English fallback.
+
 ## Checklist editor
 
 - The editor fills the available screen with the selected sticky-note color. Its top bar places Save and the editable 20sp title on the left, then a 48dp color swatch and overflow menu on the right.

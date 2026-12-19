@@ -22,7 +22,7 @@
     <locale android:name="gu" />
     <locale android:name="hi-IN" />
     <locale android:name="hr" />
-    <locale android:name="hu" />
+    <locale android:name="hu-HU" />
     <locale android:name="id" />
     <locale android:name="it-IT" />
     <locale android:name="iw-IL" />
