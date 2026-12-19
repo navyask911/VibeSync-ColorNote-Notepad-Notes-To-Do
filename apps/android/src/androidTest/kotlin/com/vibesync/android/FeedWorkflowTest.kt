@@ -15,6 +15,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertTextEquals
+
 import androidx.compose.ui.test.longClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -398,9 +401,11 @@ class FeedWorkflowTest {
     }
 
     @Test
-    fun longPressEntersBatchModeAndBulkPinUpdatesTheCard() {
+    fun longPressExposesEveryContextActionSelectAllCloseAndPinToggle() {
         withRepository { repository, _ ->
             val note = repository.createNote(title = "Select me")
+            repository.createNote(title = "Also selectable")
+            var openedNoteId: String? = null
             composeRule.setContent {
                 ApplyVibeSyncTheme(VibeTheme.PRIVACY_CLARITY) {
                     NotesFeedContent(
@@ -410,26 +415,106 @@ class FeedWorkflowTest {
                         databaseLoading = false,
                         databaseFailed = false,
                         selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
-                        onOpenNote = {}
+                        onOpenNote = { openedNoteId = it }
                     )
                 }
             }
             composeRule.waitUntil(10_000) {
-                composeRule.onAllNodesWithTag("feed-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
+                composeRule.onAllNodesWithTag("feed-title-" + note.id, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("feed-note-" + note.id).performTouchInput { longClick() }
+
+            // Long-pressing the card header, rather than only its empty padding, selects it.
+            composeRule.onNodeWithTag("feed-title-" + note.id, useUnmergedTree = true).performTouchInput { longClick() }
             composeRule.onNodeWithTag("multiselect-count").assertExists()
+            listOf(
+                "multiselect-close", "multiselect-select-all", "bulk-pin", "bulk-color",
+                "bulk-lock", "bulk-archive", "bulk-trash", "bulk-send", "bulk-duplicate", "bulk-more"
+            ).forEach { composeRule.onNodeWithTag(it).assertExists() }
+            composeRule.onNodeWithTag("feed-create-fab").assertDoesNotExist()
+            composeRule.onNodeWithTag("feed-ad-compact-slot").assertDoesNotExist()
+
+            composeRule.onNodeWithTag("multiselect-select-all").assertTextEquals("Select All")
+            composeRule.onNodeWithTag("multiselect-select-all").performClick()
+            composeRule.onNodeWithTag("multiselect-count").assertTextEquals("2/2")
+            composeRule.onNodeWithTag("multiselect-close").performClick()
+            composeRule.onNodeWithTag("multiselect-count").assertDoesNotExist()
+
+            // A normal tap still opens a note after selection mode is closed.
+            composeRule.onNodeWithTag("feed-note-" + note.id).performClick()
+            assertEquals(note.id, openedNoteId)
+            openedNoteId = null
+
+            composeRule.onNodeWithTag("feed-title-" + note.id, useUnmergedTree = true).performTouchInput { longClick() }
             composeRule.onNodeWithTag("bulk-color").performClick()
             composeRule.onNodeWithTag("bulk-color-pink").performClick()
             composeRule.waitUntil(5_000) { repository.getNote(note.id)?.colorId == "pink" }
-            composeRule.onNodeWithTag("feed-note-" + note.id).performTouchInput { longClick() }
-            composeRule.onNodeWithTag("bulk-more").performClick()
+
+            composeRule.onNodeWithTag("feed-title-" + note.id, useUnmergedTree = true).performTouchInput { longClick() }
+            composeRule.onNodeWithTag("bulk-pin").assertTextEquals("Pin")
             composeRule.onNodeWithTag("bulk-pin").performClick()
             composeRule.waitUntil(5_000) { repository.getNote(note.id)?.isPinned == true }
-            assertTrue(repository.getNote(note.id)?.isPinned == true)
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithTag("pinned-header").fetchSemanticsNodes().isNotEmpty()
             }
+
+            composeRule.onNodeWithTag("feed-title-" + note.id, useUnmergedTree = true).performTouchInput { longClick() }
+            composeRule.onNodeWithTag("bulk-pin").assertTextEquals("Unpin")
+            composeRule.onNodeWithTag("bulk-pin").performClick()
+            composeRule.waitUntil(5_000) { repository.getNote(note.id)?.isPinned == false }
+        }
+    }
+
+    @Test
+    fun feedChecklistCheckboxAndLongPressRemainIndependentAndUnlockUsesGuardedRoute() {
+        withRepository { repository, _ ->
+            val checklist = repository.createNote(type = NoteType.CHECKLIST, title = "Feed checklist")
+            val item = ChecklistItem(
+                id = "feed-check-${checklist.id}",
+                noteId = checklist.id,
+                content = "Buy milk",
+                isChecked = false,
+                sortOrder = 0L,
+                updatedAt = checklist.createdAt
+            )
+            repository.upsertChecklistItem(item)
+            val locked = repository.createNote(title = "Private note")
+            repository.updateNote(locked.id) { it.copy(isLocked = true) }
+            var openedNoteId: String? = null
+            composeRule.setContent {
+                ApplyVibeSyncTheme(VibeTheme.PRIVACY_CLARITY) {
+                    NotesFeedContent(
+                        modifier = Modifier,
+                        repository = repository,
+                        status = NoteStatus.ACTIVE,
+                        databaseLoading = false,
+                        databaseFailed = false,
+                        selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                        onOpenNote = { openedNoteId = it }
+                    )
+                }
+            }
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("feed-checklist-checkbox-${checklist.id}-0", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() &&
+                    composeRule.onAllNodesWithTag("feed-title-" + locked.id, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
+
+            composeRule.onNodeWithTag("feed-checklist-checkbox-${checklist.id}-0", useUnmergedTree = true).performClick()
+            composeRule.waitUntil(5_000) {
+                repository.listChecklistItems(checklist.id).single().isChecked &&
+                    repository.getNote(checklist.id)?.isComplete == true
+            }
+            assertNull("Tapping a feed checklist checkbox must not open its card.", openedNoteId)
+
+            composeRule.onNodeWithTag("feed-title-" + checklist.id, useUnmergedTree = true).performTouchInput { longClick() }
+            composeRule.onNodeWithTag("multiselect-count").assertExists()
+            composeRule.onNodeWithTag("bulk-lock").assertExists()
+            composeRule.onNodeWithTag("multiselect-close").performClick()
+
+            composeRule.onNodeWithTag("feed-title-" + locked.id, useUnmergedTree = true).performTouchInput { longClick() }
+            composeRule.onNodeWithTag("bulk-unlock").assertExists()
+            composeRule.onNodeWithTag("bulk-unlock").performClick()
+            assertEquals("Unlock must route through the existing guarded editor flow.", locked.id, openedNoteId)
+            assertTrue("The feed must not clear the Vault lock itself.", repository.getNote(locked.id)?.isLocked == true)
         }
     }
 

@@ -1,6 +1,9 @@
 package com.vibesync.android
 
 import android.content.Context
+import android.content.ClipData
+import android.content.ClipboardManager
+
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
@@ -11,12 +14,20 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInputSelection
+
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.TextRange
+
 import com.vibesync.shared.data.AutoSaveEngine
 import com.vibesync.shared.data.ChecklistItem
 import com.vibesync.shared.data.EditorSnapshot
@@ -126,6 +137,137 @@ class EditorWorkflowTest {
         }
     }
 
+
+    @Test
+    fun titleAndBodyKeepLongPressSelectionClipboardAndFormattingWithRuledLines() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "editor-selection-${UUID.randomUUID()}.db"
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
+        val bodyText = listOf(
+            "Tinos selection starts here with a wrapped paragraph.",
+            "Kannada text remains selectable: ಕನ್ನಡ ಭಾಷೆಯ ಪಠ್ಯ.",
+            "https://example.com/" + List(12) { "wrapped-path-segment-$it" }.joinToString("/")
+        ).joinToString("\n")
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        try {
+            val note = repository.createNote(
+                type = NoteType.TEXT,
+                title = "Editor title selection",
+                body = bodyText,
+                colorId = "yellow"
+            )
+            composeRule.setContent {
+                VibeSyncNavigationShell(
+                    repository = repository,
+                    initialRoute = "vibesync://notes/${note.id}",
+                    selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                    onThemeSelected = {},
+                    selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                    onLanguageSelected = {},
+                    noteTextSizeSp = 28f
+                )
+            }
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty() &&
+                    composeRule.onAllNodesWithTag("editor-body").fetchSemanticsNodes().isNotEmpty()
+            }
+            val titleNode = composeRule.onNodeWithTag("editor-title")
+            titleNode.performTouchInput { longClick() }
+            composeRule.waitForIdle()
+            val titleSelection = titleNode.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
+            assertTrue("Long-pressing the title must create a text selection.", titleSelection.start < titleSelection.end)
+
+            val bodyNode = composeRule.onNodeWithTag("editor-body")
+            bodyNode.performTouchInput { longClick(Offset(26f, 18f)) }
+            composeRule.waitForIdle()
+            val longPressSelection = bodyNode.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
+            assertTrue("Long-pressing body text must select text above the ruled-line decoration.", longPressSelection.start < longPressSelection.end)
+
+            bodyNode.performTextInputSelection(TextRange(0, 5))
+            bodyNode.performSemanticsAction(SemanticsActions.CopyText) { copy -> copy() }
+            assertEquals("Tinos", clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString())
+
+            clipboard.setPrimaryClip(ClipData.newPlainText("VibeSync selection test", "PASTED"))
+            bodyNode.performTextInputSelection(TextRange(0, 5))
+            bodyNode.performSemanticsAction(SemanticsActions.PasteText) { paste -> paste() }
+            composeRule.waitUntil(10_000) {
+                repository.getNote(note.id)?.body?.startsWith("PASTED") == true
+            }
+            val updatedBody = repository.getNote(note.id)?.body.orEmpty()
+            bodyNode.performTextInputSelection(TextRange(0, updatedBody.length))
+            val selectAllRange = bodyNode.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
+            assertEquals(updatedBody.length, selectAllRange.end - selectAllRange.start)
+
+            composeRule.onNodeWithTag("editor-content-size-28sp").assertExists()
+            composeRule.onNodeWithTag("editor-ruled-lines").assertExists()
+            val textBounds = bodyNode.fetchSemanticsNode().boundsInRoot
+            val ruledBounds = composeRule.onNodeWithTag("editor-ruled-lines").fetchSemanticsNode().boundsInRoot
+            assertEquals(textBounds.left, ruledBounds.left, 0.5f)
+            assertEquals(textBounds.top, ruledBounds.top, 0.5f)
+            assertEquals(textBounds.width, ruledBounds.width, 0.5f)
+            assertEquals(textBounds.height, ruledBounds.height, 0.5f)
+
+            composeRule.onNodeWithTag("editor-overflow").performClick()
+            listOf("Bold", "Italic", "Underline", "Highlight", "Bulleted line", "Find in note")
+                .forEach { composeRule.onNodeWithText(it).assertExists() }
+            composeRule.onNodeWithTag("editor-undo").assertExists()
+            composeRule.onNodeWithTag("editor-redo").assertExists()
+        } finally {
+            leaveEditorAndWait()
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
+    fun checklistItemLongPressKeepsSelectionAndClipboardActionsAvailable() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "checklist-selection-${UUID.randomUUID()}.db"
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        try {
+            val note = repository.createNote(type = NoteType.CHECKLIST, title = "Checklist selection")
+            repository.upsertChecklistItem(
+                ChecklistItem(
+                    id = "selectable-item-${note.id}",
+                    noteId = note.id,
+                    content = "Buy milk and tea",
+                    isChecked = false,
+                    sortOrder = 0L,
+                    updatedAt = note.createdAt
+                )
+            )
+            composeRule.setContent {
+                VibeSyncNavigationShell(
+                    repository = repository,
+                    initialRoute = "vibesync://notes/${note.id}",
+                    selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                    onThemeSelected = {},
+                    selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                    onLanguageSelected = {},
+                    noteTextSizeSp = 28f
+                )
+            }
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("checklist-item-0").fetchSemanticsNodes().isNotEmpty()
+            }
+            val itemNode = composeRule.onNodeWithTag("checklist-item-0")
+            itemNode.performTouchInput { longClick(Offset(32f, 16f)) }
+            composeRule.waitForIdle()
+            val longPressSelection = itemNode.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange]
+            assertTrue("Long-pressing a checklist text field must select text.", longPressSelection.start < longPressSelection.end)
+
+            itemNode.performTextInputSelection(TextRange(0, 3))
+            itemNode.performSemanticsAction(SemanticsActions.CopyText) { copy -> copy() }
+            assertEquals("Buy", clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString())
+        } finally {
+            leaveEditorAndWait()
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
 
     @Test
     fun ruledLinesFollowWrappedIndicPastedTextAndFontScaleChanges() {

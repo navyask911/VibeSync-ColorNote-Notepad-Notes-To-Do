@@ -122,6 +122,14 @@ fun NotesFeedContent(
     val selectedTag = remember(tagCounts, selectedTagId) {
         tagCounts.firstOrNull { it.tag.tagId == selectedTagId }?.tag?.name
     }
+    val selectedNotes = remember(snapshot.all, selectedIds) {
+        snapshot.all.filter { it.note.id in selectedIds }.map { it.note }
+    }
+    val hasSelectedLockedNotes = selectedNotes.any { it.isLocked }
+    val hasSelectedUnlockedNotes = selectedNotes.any { !it.isLocked }
+    val allSelectedPinned = selectedNotes.isNotEmpty() &&
+        selectedNotes.size == selectedIds.size &&
+        selectedNotes.all { it.isPinned }
     val feedTopBarColors = TopAppBarDefaults.topAppBarColors(
         containerColor = Color.White,
         titleContentColor = Color(0xFF26313C),
@@ -253,6 +261,27 @@ fun NotesFeedContent(
         }
     }
 
+    // Unlock through the same guarded note route as a normal card tap. Never clear
+    // isLocked directly from the feed; VaultUnlockDialog verifies the PIN and note key.
+    fun unlockSelected() {
+        val lockedNoteId = selectedNotes.firstOrNull { it.isLocked }?.id ?: return
+        selectedIds = emptyList()
+        onOpenNote(lockedNoteId)
+    }
+
+    fun updateFeedChecklistItem(item: ChecklistItem, checked: Boolean) {
+        val target = repository ?: return
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                target.upsertChecklistItem(item.copy(isChecked = checked))
+                val currentItems = target.listChecklistItems(item.noteId)
+                target.updateNote(item.noteId) { note ->
+                    note.copy(isComplete = currentItems.isNotEmpty() && currentItems.all { it.isChecked })
+                }
+            }
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize().testTag("feed-scaffold"),
         topBar = {
@@ -266,9 +295,11 @@ fun NotesFeedContent(
                             },
                             title = { Text(selectedIds.size.toString() + "/" + snapshot.all.size, modifier = Modifier.testTag("multiselect-count")) },
                             actions = {
-                                IconButton(onClick = { selectedIds = snapshot.all.map { it.note.id } }, modifier = (Modifier.testTag("multiselect-select-all")).vibeIconButtonTarget()) {
-                                    VibeIconGlyph("☑")
-                                }
+                                TextButton(
+                                    onClick = { selectedIds = snapshot.all.map { it.note.id } },
+                                    modifier = (Modifier.testTag("multiselect-select-all")).vibeButtonTarget(),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                ) { VibeButtonLabel("Select All") }
                             },
                             colors = feedTopBarColors
                         )
@@ -328,6 +359,63 @@ fun NotesFeedContent(
                             .padding(horizontal = 6.dp, vertical = 2.dp).testTag("multiselect-bottom-actions"),
                         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
                     ) {
+                        TextButton(
+                            onClick = {
+                                val unpin = allSelectedPinned
+                                runBulk { repo, ids ->
+                                    if (unpin) {
+                                        ids.forEach { id -> repo.updateNote(id) { it.copy(isPinned = false) } }
+                                    } else {
+                                        repo.bulkPin(ids)
+                                    }
+                                }
+                            },
+                            modifier = (Modifier.testTag("bulk-pin")).vibeButtonTarget(),
+                            contentPadding = VibeTextButtonContentPadding
+                        ) { VibeButtonLabel(if (allSelectedPinned) "Unpin" else "Pin") }
+
+                        TextButton(
+                            onClick = { colorSheetVisible = true },
+                            modifier = (Modifier.testTag("bulk-color")).vibeButtonTarget(),
+                            contentPadding = VibeTextButtonContentPadding
+                        ) { VibeButtonLabel("Color") }
+
+                        if (hasSelectedUnlockedNotes) {
+                            TextButton(
+                                onClick = { lockSelected() },
+                                modifier = (Modifier.testTag("bulk-lock")).vibeButtonTarget(),
+                                contentPadding = VibeTextButtonContentPadding
+                            ) { VibeButtonLabel("Lock") }
+                        }
+                        if (hasSelectedLockedNotes) {
+                            TextButton(
+                                onClick = { unlockSelected() },
+                                modifier = (Modifier.testTag("bulk-unlock")).vibeButtonTarget(),
+                                contentPadding = VibeTextButtonContentPadding
+                            ) { VibeButtonLabel("Unlock") }
+                        }
+
+                        TextButton(
+                            onClick = { runBulk { repo, ids -> repo.bulkArchive(ids) } },
+                            modifier = (Modifier.testTag("bulk-archive")).vibeButtonTarget(),
+                            contentPadding = VibeTextButtonContentPadding
+                        ) { VibeButtonLabel("Archive") }
+                        TextButton(
+                            onClick = { runBulk { repo, ids -> repo.bulkMoveToTrash(ids) } },
+                            modifier = (Modifier.testTag("bulk-trash")).vibeButtonTarget(),
+                            contentPadding = VibeTextButtonContentPadding
+                        ) { VibeButtonLabel("Trash") }
+                        TextButton(
+                            onClick = { sendSelected() },
+                            modifier = (Modifier.testTag("bulk-send")).vibeButtonTarget(),
+                            contentPadding = VibeTextButtonContentPadding
+                        ) { VibeButtonLabel("Send") }
+                        TextButton(
+                            onClick = { duplicateSelected() },
+                            modifier = (Modifier.testTag("bulk-duplicate")).vibeButtonTarget(),
+                            contentPadding = VibeTextButtonContentPadding
+                        ) { VibeButtonLabel("Duplicate") }
+
                         Box {
                             Box(
                                 Modifier.requiredSize(width = 64.dp, height = 48.dp)
@@ -337,33 +425,28 @@ fun NotesFeedContent(
                                 contentAlignment = Alignment.Center
                             ) { VibeButtonLabel("More") }
                             DropdownMenu(moreActionsExpanded, onDismissRequest = { moreActionsExpanded = false }) {
-                                DropdownMenuItem(text = { Text("Check") }, onClick = { moreActionsExpanded = false; checkSelected() }, modifier = Modifier.testTag("bulk-check"))
-                                DropdownMenuItem(text = { Text("Duplicate") }, onClick = { moreActionsExpanded = false; duplicateSelected() }, modifier = Modifier.testTag("bulk-duplicate"))
-                                DropdownMenuItem(text = { Text("Pin to the top") }, onClick = { moreActionsExpanded = false; runBulk { repo, ids -> repo.bulkPin(ids) } }, modifier = Modifier.testTag("bulk-pin"))
-                                DropdownMenuItem(text = { Text("Send") }, onClick = { moreActionsExpanded = false; sendSelected() }, modifier = Modifier.testTag("bulk-send"))
-                                DropdownMenuItem(text = { Text("Lock") }, onClick = { moreActionsExpanded = false; lockSelected() }, modifier = Modifier.testTag("bulk-lock"))
+                                DropdownMenuItem(
+                                    text = { Text("Check") },
+                                    onClick = { moreActionsExpanded = false; checkSelected() },
+                                    modifier = Modifier.testTag("bulk-check")
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Reminder") },
+                                    onClick = {
+                                        moreActionsExpanded = false
+                                        val target = repository ?: return@DropdownMenuItem
+                                        val first = selectedIds.firstOrNull() ?: return@DropdownMenuItem
+                                        scope.launch {
+                                            existingReminder = withContext(Dispatchers.IO) {
+                                                target.listReminders(first).firstOrNull { it.isActive }
+                                            }
+                                            reminderPickerVisible = true
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("bulk-reminder")
+                                )
                             }
                         }
-                        TextButton(onClick = { runBulk { repo, ids -> repo.bulkArchive(ids) } }, modifier = (Modifier.testTag("bulk-archive")).vibeButtonTarget(),
-            contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Archive") }
-                        TextButton(onClick = { runBulk { repo, ids -> repo.bulkMoveToTrash(ids) } }, modifier = (Modifier.testTag("bulk-trash")).vibeButtonTarget(),
-            contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Delete") }
-                        TextButton(onClick = { colorSheetVisible = true }, modifier = (Modifier.testTag("bulk-color")).vibeButtonTarget(),
-            contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Color") }
-                        TextButton(onClick = {
-                            val target = repository ?: return@TextButton
-                            val first = selectedIds.firstOrNull() ?: return@TextButton
-                            scope.launch {
-                                existingReminder = withContext(Dispatchers.IO) { target.listReminders(first).firstOrNull { it.isActive } }
-                                reminderPickerVisible = true
-                            }
-                        }, modifier = (Modifier.testTag("bulk-reminder")).vibeButtonTarget(),
-            contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Reminder") }
-
                     }
                 } else if (adsReady && status == NoteStatus.ACTIVE && searchText.isBlank()) {
                     Box(Modifier.fillMaxWidth().height(50.dp).testTag("feed-ad-compact-slot"), contentAlignment = Alignment.Center) {
@@ -511,7 +594,8 @@ fun NotesFeedContent(
                             if (status == NoteStatus.ACTIVE) selectedIds = if (item.note.id in selectedIds) selectedIds - item.note.id else selectedIds + item.note.id
                         },
                         onRestore = { id -> scope.launch { withContext(Dispatchers.IO) { repository.restoreFromTrash(id) } } },
-                        onUnarchive = { id -> scope.launch { withContext(Dispatchers.IO) { repository.setStatus(id, NoteStatus.ACTIVE) } } }
+                        onUnarchive = { id -> scope.launch { withContext(Dispatchers.IO) { repository.setStatus(id, NoteStatus.ACTIVE) } } },
+                        onChecklistItemChecked = ::updateFeedChecklistItem
                     )
                 }
             }
@@ -653,7 +737,8 @@ fun NotesFeedContent(
 private fun FeedResults(
     snapshot: FeedSnapshot, repository: NotesRepository?, viewMode: FeedViewMode, largeGrid: Boolean, selectedIds: Set<String>,
     status: NoteStatus, onCardClick: (FeedNote) -> Unit, onLongPress: (FeedNote) -> Unit,
-    onRestore: (String) -> Unit, onUnarchive: (String) -> Unit
+    onRestore: (String) -> Unit, onUnarchive: (String) -> Unit,
+    onChecklistItemChecked: (ChecklistItem, Boolean) -> Unit
 ) {
     if (viewMode == FeedViewMode.STICKY_GRID) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -667,13 +752,13 @@ private fun FeedResults(
                 if (snapshot.pinned.isNotEmpty()) {
                     item(span = StaggeredGridItemSpan.FullLine) { Text("Pinned", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("pinned-header")) }
                     items(snapshot.pinned, key = { it.note.id }) { item ->
-                        FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
+                        FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked)
                     }
                 }
                 if (snapshot.standard.isNotEmpty()) {
                     if (snapshot.pinned.isNotEmpty()) item(span = StaggeredGridItemSpan.FullLine) { Text("Notes", style = MaterialTheme.typography.titleMedium) }
                     items(snapshot.standard, key = { it.note.id }) { item ->
-                        FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
+                        FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked)
                     }
                 }
             }
@@ -686,13 +771,13 @@ private fun FeedResults(
         if (snapshot.pinned.isNotEmpty()) {
             item { Text("Pinned", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp).testTag("pinned-header")) }
             items(snapshot.pinned, key = { it.note.id }) { item ->
-                FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
+                FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked)
             }
         }
         if (snapshot.standard.isNotEmpty()) {
             if (snapshot.pinned.isNotEmpty()) item { Text("Notes", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp)) }
             items(snapshot.standard, key = { it.note.id }) { item ->
-                FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive)
+                FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked)
             }
         }
     }
@@ -702,7 +787,8 @@ private fun FeedResults(
 @Composable
 private fun FeedNoteCard(
     item: FeedNote, repository: NotesRepository?, viewMode: FeedViewMode, selected: Boolean, status: NoteStatus,
-    onClick: () -> Unit, onLongPress: () -> Unit, onRestore: (String) -> Unit, onUnarchive: (String) -> Unit
+    onClick: () -> Unit, onLongPress: () -> Unit, onRestore: (String) -> Unit, onUnarchive: (String) -> Unit,
+    onChecklistItemChecked: (ChecklistItem, Boolean) -> Unit
 ) {
     val note = item.note
     val token = StickyNotePalette.colors.firstOrNull { it.name.equals(note.colorId, true) }
@@ -721,7 +807,12 @@ private fun FeedNoteCard(
         androidx.compose.ui.graphics.lerp(it, MaterialTheme.colorScheme.surface, 0.16f)
     } ?: MaterialTheme.colorScheme.surface
     Surface(
-        modifier = Modifier.fillMaxWidth().testTag("feed-note-" + note.id).combinedClickable(onClick = onClick, onLongClick = onLongPress),
+        modifier = Modifier.fillMaxWidth().testTag("feed-note-" + note.id).combinedClickable(
+            onClickLabel = "Open note",
+            onLongClickLabel = "Select note",
+            onClick = onClick,
+            onLongClick = onLongPress
+        ),
         color = cardColor,
         shape = RoundedCornerShape(20.dp),
         shadowElevation = 2.dp,
@@ -766,9 +857,12 @@ private fun FeedNoteCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(if (checklistItem.isChecked) "☑" else "□",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = token?.foreground ?: MaterialTheme.colorScheme.onSurface)
+                            Checkbox(
+                                checked = checklistItem.isChecked,
+                                onCheckedChange = { checked -> onChecklistItemChecked(checklistItem, checked) },
+                                enabled = status == NoteStatus.ACTIVE,
+                                modifier = Modifier.testTag("feed-checklist-checkbox-${note.id}-${index}")
+                            )
                             Text(
                                 checklistItem.content,
                                 modifier = Modifier.weight(1f),
