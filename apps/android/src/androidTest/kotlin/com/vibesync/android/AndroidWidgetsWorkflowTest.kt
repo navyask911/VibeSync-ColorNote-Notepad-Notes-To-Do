@@ -210,25 +210,35 @@ class AndroidWidgetsWorkflowTest {
             context.packageName,
             PackageManager.GET_PERMISSIONS
         ).requestedPermissions.orEmpty().toSet()
-        assertEquals(
-            setOf(
-                "android.permission.INTERNET",
-                "com.google.android.gms.permission.AD_ID",
-                "com.android.vending.BILLING"
-            ),
-            permissions.intersect(
-                setOf(
-                    "android.permission.INTERNET",
-                    "com.google.android.gms.permission.AD_ID",
-                    "com.android.vending.BILLING"
-                )
-            )
+        val monetizationNetworkPermissions = setOf(
+            "android.permission.INTERNET",
+            "com.google.android.gms.permission.AD_ID",
+            "com.android.vending.BILLING"
         )
-        assertTrue(permissions.contains("android.permission.SCHEDULE_EXACT_ALARM"))
+        assertEquals(
+            "Only INTERNET and AD_ID are needed for the AdMob-only 1.1.0 monetization model.",
+            setOf("android.permission.INTERNET", "com.google.android.gms.permission.AD_ID"),
+            permissions.intersect(monetizationNetworkPermissions)
+        )
+        assertFalse(
+            "Play Billing is intentionally absent from the 1.1.0 manifest.",
+            permissions.contains("com.android.vending.BILLING")
+        )
+        setOf(
+            "android.permission.RECORD_AUDIO",
+            "android.permission.POST_NOTIFICATIONS",
+            "android.permission.SCHEDULE_EXACT_ALARM",
+            "android.permission.RECEIVE_BOOT_COMPLETED",
+            "android.permission.VIBRATE"
+        ).forEach { permission ->
+            assertTrue("Expected app permission $permission to remain present.", permissions.contains(permission))
+        }
         assertFalse("Advertising and widgets do not require coarse location",
             permissions.contains("android.permission.ACCESS_COARSE_LOCATION"))
         assertFalse("Advertising and widgets do not require fine location",
             permissions.contains("android.permission.ACCESS_FINE_LOCATION"))
+        assertFalse("Advertising and widgets do not require background location",
+            permissions.contains("android.permission.ACCESS_BACKGROUND_LOCATION"))
     }
 
     private fun <T> withRepository(block: (NotesRepository) -> T): T {
