@@ -2,7 +2,19 @@
 
 All notable changes to VibeSync will be documented in this file.
 
-This project follows the spirit of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Until the first application release, this log records architecture, database foundation, and scaffolding changes only.
+This project follows the spirit of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries summarize notable product, platform, and repository changes.
+
+## [1.1.0] — 2026-12-19
+
+### Added
+- Android About Us screen with publisher and app information links.
+- Adaptive Android launcher icon resources alongside the existing launcher icons.
+
+### Changed
+- Refreshed the Android notes feed, navigation, and editor experience, including feed filtering and empty states.
+- Set the Android application ID to `com.vibesyncNotepad.android`.
+- Enabled R8 release minification and resource shrinking.
+- Refreshed Android release and signing documentation.
 
 ## [Unreleased]
 
