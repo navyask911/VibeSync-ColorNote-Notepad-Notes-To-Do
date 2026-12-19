@@ -1,4 +1,6 @@
 package com.vibesync.shared
+
+import com.vibesync.shared.R
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
