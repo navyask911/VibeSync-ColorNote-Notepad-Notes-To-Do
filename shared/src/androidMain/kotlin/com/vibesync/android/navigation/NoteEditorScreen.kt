@@ -10,6 +10,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -69,6 +71,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
@@ -244,6 +247,8 @@ private fun ActiveNoteEditor(
     }
     var title by remember(note.id) { mutableStateOf(note.title) }
     var body by remember(note.id) { mutableStateOf(TextFieldValue(note.body)) }
+    var ruledLineLayoutHeightPx by remember(note.id) { mutableIntStateOf(0) }
+    var ruledLineBottomsPx by remember(note.id) { mutableStateOf(emptyList<Float>()) }
     var bodyFormat by remember(note.id) { mutableStateOf(note.bodyFormat) }
     var items by remember(note.id) { mutableStateOf(initialItems.sortedBy { it.sortOrder }) }
     var colorId by remember(note.id) { mutableStateOf(note.colorId) }
@@ -693,46 +698,71 @@ private fun ActiveNoteEditor(
                 style = MaterialTheme.typography.labelMedium, color = currentColor.foreground
             )
         } else if (editMode) {
-            Box(
+            BoxWithConstraints(
                 Modifier.fillMaxWidth().weight(1f)
                     .background(currentColor.background.copy(alpha = if (highlighted) 0.62f else 0.18f))
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
-                if (ruledLines) {
-                    Canvas(Modifier.matchParentSize()) {
-                        var y = 28.dp.toPx()
-                        while (y < size.height) {
-                            drawLine(
-                                color = currentColor.foreground.copy(alpha = 0.20f),
-                                start = Offset(0f, y), end = Offset(size.width, y),
-                                strokeWidth = 1.dp.toPx()
-                            )
-                            y += 28.dp.toPx()
+                val viewportHeight = maxHeight
+                val measuredTextHeight = with(LocalDensity.current) { ruledLineLayoutHeightPx.toDp() }
+                val contentHeight = maxOf(viewportHeight, measuredTextHeight)
+                val ruledLineScrollState = rememberScrollState()
+                Box(
+                    Modifier.fillMaxWidth()
+                        .heightIn(min = viewportHeight)
+                        .verticalScroll(ruledLineScrollState)
+                        .testTag("editor-ruled-scroll")
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth().heightIn(min = contentHeight)
+                    ) {
+                        if (ruledLines) {
+                            Canvas(Modifier.matchParentSize().testTag("editor-ruled-lines")) {
+                                val strokeWidth = 1.dp.toPx()
+                                ruledLineBottomsPx.forEach { lineBottom ->
+                                    if (lineBottom >= 0f && lineBottom <= size.height) {
+                                        drawLine(
+                                            color = currentColor.foreground.copy(alpha = 0.20f),
+                                            start = Offset(0f, lineBottom),
+                                            end = Offset(size.width, lineBottom),
+                                            strokeWidth = strokeWidth
+                                        )
+                                    }
+                                }
+                            }
                         }
+                        BasicTextField(
+                            value = body,
+                            onValueChange = { next ->
+                                body = next
+                                linkQuery = WikiLinkParser.activeQuery(next.text, next.selection.start)
+                                recordText(nextBody = next.text, deferTextEdit = true, editField = "body")
+                                queueSave(nextBody = next.text)
+                            },
+                            onTextLayout = { layout ->
+                                val lineBottoms = List(layout.lineCount) { line -> layout.getLineBottom(line) }
+                                if (ruledLineBottomsPx != lineBottoms) ruledLineBottomsPx = lineBottoms
+                                if (ruledLineLayoutHeightPx != layout.size.height) {
+                                    ruledLineLayoutHeightPx = layout.size.height
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = contentHeight).testTag("editor-body"),
+                            visualTransformation = WikiLinkVisualTransformation(),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                color = currentColor.foreground,
+                                fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+                                fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
+                                textDecoration = if (underline) TextDecoration.Underline else TextDecoration.None,
+                                lineHeight = 22.sp
+                            ),
+                            decorationBox = { inner ->
+                                if (body.text.isEmpty()) Text(StringCatalog.text("editor.body", selectedLanguage), color = currentColor.foreground.copy(alpha = 0.62f))
+                                inner()
+                            }
+                        )
                     }
                 }
-                BasicTextField(
-                    value = body,
-                    onValueChange = { next ->
-                        body = next
-                        linkQuery = WikiLinkParser.activeQuery(next.text, next.selection.start)
-                        recordText(nextBody = next.text, deferTextEdit = true, editField = "body")
-                        queueSave(nextBody = next.text)
-                    },
-                    modifier = Modifier.fillMaxSize().testTag("editor-body"),
-                    visualTransformation = WikiLinkVisualTransformation(),
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        color = currentColor.foreground,
-                        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-                        fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
-                        textDecoration = if (underline) TextDecoration.Underline else TextDecoration.None,
-                        lineHeight = 22.sp
-                    ),
-                    decorationBox = { inner ->
-                        if (body.text.isEmpty()) Text(StringCatalog.text("editor.body", selectedLanguage), color = currentColor.foreground.copy(alpha = 0.62f))
-                        inner()
-                    }
-                )
+            }
                 DropdownMenu(
                     expanded = linkQuery != null,
                     onDismissRequest = { linkQuery = null }
@@ -760,7 +790,6 @@ private fun ActiveNoteEditor(
                         }
                     }
                 }
-            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("${EditorTextRules.wordCount(body.text)} ${StringCatalog.text("editor.words", selectedLanguage)}")
                 Text("${EditorTextRules.characterCount(body.text)} ${StringCatalog.text("editor.characters", selectedLanguage)}")
