@@ -67,6 +67,7 @@ fun NotesFeedContent(
     selectedLanguage: String,
     onOpenNote: (String) -> Unit,
     onOpenDrawer: () -> Unit = {},
+    onOpenLanguagePicker: () -> Unit = {},
     isPremium: Boolean = false,
     adsReady: Boolean = false,
     feedBannerContent: @Composable () -> Unit = {
@@ -338,6 +339,12 @@ fun NotesFeedContent(
                                 )
                             },
                             actions = {
+                                IconButton(
+                                    onClick = onOpenLanguagePicker,
+                                    modifier = Modifier.testTag("open-language-picker")
+                                        .semantics { contentDescription = StringCatalog.text("settings.language", selectedLanguage) }
+                                        .vibeIconButtonTarget()
+                                ) { VibeIconGlyph("language") }
                                 IconButton(
                                     onClick = {
                                         searchExpanded = !searchExpanded

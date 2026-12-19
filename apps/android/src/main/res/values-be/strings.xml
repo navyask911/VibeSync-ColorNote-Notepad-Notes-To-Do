@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">Пра нас</string>
+    <string name="about_us_mission_heading">Наша місія</string>
+    <string name="about_us_mission">Мы ствараем прадукты і аб’ядноўваем людзей, забяспечваючы прыватнасць і бяспеку. Мы распрацоўваем прадуманыя праграмы для Android і даследуем ідэі наступнага пакалення ў галіне штучнага інтэлекту, прыватнасці і бяспекі, ствараючы тэхналогіі, у цэнтры якіх — чалавек.</string>
+    <string name="about_us_ecosystem">Наша экасістэма мабільных праграм</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">Практычны інструмент для PDF на Android, які дапамагае зручней выконваць штодзённыя задачы з дакументамі ў дарозе.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">Вясёлы досвед малявання і размалёўвання, які дае дзецям простую прастору для развіцця творчасці.</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">Зручны ярлык Android для карыстальнікаў, якім патрэбны хуткі доступ да параметраў распрацоўшчыка на сваіх прыладах.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">Мабільная праграма бяспекі і антывірус наступнага пакалення, якая цяпер распрацоўваецца. Сачыце за навінамі!</string>
+    <string name="about_us_website">Наведаць наш сайт</string>
+    <string name="about_us_more_apps">Больш праграм у Google Play</string>
+</resources>

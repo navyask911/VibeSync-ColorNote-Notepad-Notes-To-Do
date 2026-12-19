@@ -1,6 +1,8 @@
 package com.vibesync.android
 
 import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.activity.compose.setContent
 import android.content.Context
 import androidx.compose.runtime.SideEffect
@@ -136,7 +138,7 @@ class NavigationShellRenderTest {
             )
         }
 
-        listOf("ur", "ar", "fa", "he").forEach { tag ->
+        listOf("ur", "ar", "fa", "he", "iw-IL").forEach { tag ->
             composeRule.runOnIdle { language.value = tag }
             VibeTheme.entries.forEach { selected ->
                 composeRule.runOnIdle { theme.value = selected }
@@ -158,6 +160,52 @@ class NavigationShellRenderTest {
         assertEquals(52, LanguageCatalog.supported.size)
         LanguageCatalog.supported.forEach { locale ->
             assertEquals("Title", StringCatalog.text("editor.title", locale.tag))
+        }
+    }
+
+    @Test
+    fun languageSwitcherIsVisibleOnHomeAndSettingsAndListsAllRequestedLocales() {
+        val language = mutableStateOf("en-US")
+        composeRule.setContent {
+            VibeSyncNavigationShell(
+                repository = null,
+                selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                onThemeSelected = {},
+                selectedLanguage = language.value,
+                onLanguageSelected = { language.value = it }
+            )
+        }
+        assertEquals(52, LanguageCatalog.androidApplicationLocales.size)
+        composeRule.onNodeWithTag("open-language-picker").assertExists().performClick()
+        listOf("language-option-af", "language-option-am", "language-option-ar")
+            .forEach { composeRule.onNodeWithTag(it).assertExists() }
+        composeRule.onNodeWithTag("language-picker-close").performClick()
+        composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+        composeRule.onNodeWithTag("drawer-destination-settings").performClick()
+        composeRule.onNodeWithTag("settings-language-current").assertExists()
+        composeRule.onNodeWithTag("open-language-picker-secondary").assertExists()
+        composeRule.onNodeWithTag("settings-language-selector").assertExists().performClick()
+        composeRule.onNodeWithTag("language-option-ar").assertExists()
+        composeRule.onNodeWithTag("language-picker-close").performClick()
+    }
+
+    @Test
+    fun appCompatBatchOneLocalesAndEnglishFallbackAreAvailable() {
+        val original = AppCompatDelegate.getApplicationLocales()
+        try {
+            listOf("ar", "da-DK", "az-AZ").forEach { tag ->
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                assertTrue(
+                    "The requested per-app locale must be retained: $tag",
+                    AppCompatDelegate.getApplicationLocales().toLanguageTags().equals(tag, ignoreCase = true)
+                )
+                assertEquals(
+                    "Cancel",
+                    StringCatalog.text("editor.cancel", tag)
+                )
+            }
+        } finally {
+            AppCompatDelegate.setApplicationLocales(original)
         }
     }
 

@@ -6,14 +6,14 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.fragment.app.FragmentActivity
+import androidx.appcompat.app.AppCompatActivity
 import com.vibesync.android.navigation.VibeSyncNavigationApp
 import com.vibesync.shared.data.AutoSaveLifecycle
 import com.vibesync.shared.security.AndroidVaultManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
-class MainActivity : FragmentActivity() {
+class MainActivity : AppCompatActivity() {
     private var deepLinkRoute by mutableStateOf<String?>(null)
     private var appLocked by mutableStateOf(false)
     private lateinit var vaultManager: AndroidVaultManager

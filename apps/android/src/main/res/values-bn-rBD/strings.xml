@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">আমাদের সম্পর্কে</string>
+    <string name="about_us_mission_heading">আমাদের লক্ষ্য</string>
+    <string name="about_us_mission">গোপনীয়তা ও নিরাপত্তা বজায় রেখে পণ্য তৈরি করা এবং মানুষকে সংযুক্ত করাই আমাদের লক্ষ্য। আমরা যত্নসহকারে Android অ্যাপ তৈরি করি এবং কৃত্রিম বুদ্ধিমত্তা, গোপনীয়তা ও নিরাপত্তার পরবর্তী প্রজন্মের ধারণা নিয়ে কাজ করি—যাতে প্রযুক্তিতে মানুষই সবার আগে থাকে।</string>
+    <string name="about_us_ecosystem">আমাদের মোবাইল অ্যাপের ইকোসিস্টেম</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">চলতে-ফিরতে দৈনন্দিন নথির কাজ সহজ করার জন্য তৈরি একটি ব্যবহারিক Android PDF টুল।</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">শিশুদের সৃজনশীলতা আবিষ্কারের সহজ সুযোগ দেয় এমন আনন্দময় আঁকা ও রং করার অভিজ্ঞতা।</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">যেসব ব্যবহারকারী তাঁদের ডিভাইসে Developer Options দ্রুত খুলতে চান, তাঁদের জন্য সুবিধাজনক Android শর্টকাট।</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">পরবর্তী প্রজন্মের মোবাইল নিরাপত্তা ও অ্যান্টিভাইরাস অ্যাপ, যা বর্তমানে তৈরি হচ্ছে। সঙ্গে থাকুন!</string>
+    <string name="about_us_website">আমাদের ওয়েবসাইট দেখুন</string>
+    <string name="about_us_more_apps">Google Play-তে আরও অ্যাপ</string>
+</resources>

@@ -2,6 +2,8 @@ package com.vibesync.android.navigation
 
 import android.app.Activity
 import android.content.ContextWrapper
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -226,6 +228,16 @@ internal fun VibeIconGlyph(glyph: String) {
                 line(9f, 16f, 12f, 19f)
                 line(15f, 16f, 12f, 19f)
             }
+            "language", "globe" -> {
+                drawCircle(ink, 9f * unit, point(12f, 12f), style = outline)
+                line(3f, 12f, 21f, 12f)
+                val meridian = Path().apply {
+                    moveTo(12f * unit, 3f * unit)
+                    cubicTo(6f * unit, 7f * unit, 6f * unit, 17f * unit, 12f * unit, 21f * unit)
+                    cubicTo(18f * unit, 17f * unit, 18f * unit, 7f * unit, 12f * unit, 3f * unit)
+                }
+                drawPath(meridian, SolidColor(ink), style = outline)
+            }
             "settings", "⚙" -> {
                 drawCircle(ink, 7.2f * unit, point(12f, 12f), style = outline)
                 drawCircle(ink, 2.2f * unit, point(12f, 12f), style = outline)
@@ -300,7 +312,11 @@ internal fun VibeIconGlyph(glyph: String) {
 }
 
 private fun isRightToLeftAndroidLocale(languageTag: String): Boolean =
-    languageTag.substringBefore('-').lowercase() in setOf("ar", "fa", "he", "ur")
+    languageTag.substringBefore('-').lowercase() in setOf("ar", "fa", "he", "iw", "ur")
+
+private fun currentAndroidApplicationLanguageTag(): String =
+    AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore(',')
+        .takeIf { it.isNotBlank() } ?: "en-US"
 
 private val navigationStateSaver = listSaver<ShellNavigationState, String>(
     save = { it.toSavedEntries() },
@@ -347,7 +363,12 @@ fun VibeSyncNavigationApp(
         appContext.getSharedPreferences("vibesync.appearance", android.content.Context.MODE_PRIVATE)
     }
     var selectedTheme by rememberSaveable { mutableStateOf(VibeTheme.PRIVACY_CLARITY) }
-    var selectedLanguage by rememberSaveable { mutableStateOf(LanguageCatalog.DEFAULT_LANGUAGE_TAG) }
+    var selectedLanguage by remember { mutableStateOf(currentAndroidApplicationLanguageTag()) }
+    LaunchedEffect(Unit) {
+        if (AppCompatDelegate.getApplicationLocales().toLanguageTags().isBlank()) {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en-US"))
+        }
+    }
     var customHexColor by rememberSaveable { mutableStateOf(monetizationPreferences.getString("custom_hex_color", "") ?: "") }
     var savedCustomHexThemes by rememberSaveable { mutableStateOf(monetizationPreferences.getString("custom_hex_themes", "") ?: "") }
     var fontScale by rememberSaveable { mutableStateOf(monetizationPreferences.getFloat("font_scale", 1f)) }
@@ -516,7 +537,14 @@ fun VibeSyncNavigationShell(
     val stateHolder = rememberSaveableStateHolder()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val drawerScope = rememberCoroutineScope()
+    var languagePickerVisible by rememberSaveable { mutableStateOf(false) }
     val currentDestination = navigation.current.destination
+    val openLanguagePicker = { languagePickerVisible = true }
+    val selectApplicationLanguage: (String) -> Unit = { languageTag ->
+        onLanguageSelected(languageTag)
+        languagePickerVisible = false
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(languageTag))
+    }
 
     val customPrimary = remember(customHexColor) {
         if (!customHexColor.matches(Regex("^#[0-9A-Fa-f]{6}$"))) null
@@ -661,6 +689,14 @@ fun VibeSyncNavigationShell(
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
+                                        },
+                                        actions = {
+                                            IconButton(
+                                                onClick = openLanguagePicker,
+                                                modifier = Modifier.testTag("open-language-picker-secondary")
+                                                    .semantics { contentDescription = StringCatalog.text("settings.language", selectedLanguage) }
+                                                    .vibeIconButtonTarget()
+                                            ) { VibeIconGlyph("language") }
                                         }
                                     )
                                 }
@@ -711,6 +747,39 @@ fun VibeSyncNavigationShell(
                         }
                     }
                 }
+                if (languagePickerVisible) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { languagePickerVisible = false },
+                        title = { Text(StringCatalog.text("settings.language", selectedLanguage)) },
+                        text = {
+                            LazyColumn(Modifier.heightIn(max = 440.dp)) {
+                                items(LanguageCatalog.androidApplicationLocales, key = { it.tag }) { language ->
+                                    TextButton(
+                                        onClick = { selectApplicationLanguage(language.tag) },
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                            .testTag("language-option-" + language.tag.lowercase().replace("-", "_")),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                                    ) {
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            VibeButtonLabel(language.englishName)
+                                            if (language.tag.equals(selectedLanguage, ignoreCase = true)) {
+                                                Spacer(Modifier.weight(1f))
+                                                Text("✓", color = MaterialTheme.colorScheme.primary)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(
+                                onClick = { languagePickerVisible = false },
+                                modifier = Modifier.testTag("language-picker-close").vibeButtonTarget(),
+                                contentPadding = VibeTextButtonContentPadding
+                            ) { VibeButtonLabel(StringCatalog.text("editor.cancel", selectedLanguage)) }
+                        }
+                    )
+                }
             }
         }
     }
@@ -726,7 +795,7 @@ private fun ShellDestinationContent(
     selectedTheme: VibeTheme,
     onThemeSelected: (VibeTheme) -> Unit,
     selectedLanguage: String,
-    onLanguageSelected: (String) -> Unit,
+    onOpenLanguagePicker: () -> Unit,
     databaseLoading: Boolean,
     databaseFailed: Boolean,
     onOpenNote: (String) -> Unit,
@@ -785,6 +854,7 @@ private fun ShellDestinationContent(
             selectedLanguage = selectedLanguage,
             onOpenNote = onOpenNote,
             onOpenDrawer = onOpenDrawer,
+            onOpenLanguagePicker = onOpenLanguagePicker,
             isPremium = isPremium,
             adsReady = adsReady && !isPremium && route.destination == ShellDestination.NOTES_FEED,
             feedBannerContent = feedBannerContent
@@ -794,7 +864,7 @@ private fun ShellDestinationContent(
             selectedTheme = selectedTheme,
             onThemeSelected = onThemeSelected,
             selectedLanguage = selectedLanguage,
-            onLanguageSelected = onLanguageSelected,
+            onOpenLanguagePicker = onOpenLanguagePicker,
             vaultManager = vaultManager,
             customHexColor = customHexColor,
             onCustomHexColorChange = onCustomHexColorChange,
@@ -841,6 +911,7 @@ private fun NotesFeedScreen(
     selectedLanguage: String,
     onOpenNote: (String) -> Unit,
     onOpenDrawer: () -> Unit = {},
+    onOpenLanguagePicker: () -> Unit,
     isPremium: Boolean = false,
     adsReady: Boolean = false,
     feedBannerContent: @Composable () -> Unit
@@ -854,6 +925,7 @@ private fun NotesFeedScreen(
         selectedLanguage = selectedLanguage,
         onOpenNote = onOpenNote,
         onOpenDrawer = onOpenDrawer,
+        onOpenLanguagePicker = onOpenLanguagePicker,
         isPremium = isPremium,
         adsReady = adsReady,
         feedBannerContent = feedBannerContent
@@ -876,7 +948,7 @@ private fun SettingsScreen(
     selectedTheme: VibeTheme,
     onThemeSelected: (VibeTheme) -> Unit,
     selectedLanguage: String,
-    onLanguageSelected: (String) -> Unit,
+    onOpenLanguagePicker: () -> Unit,
     vaultManager: AndroidVaultManager,
     customHexColor: String,
     onCustomHexColorChange: (String) -> Unit,
@@ -895,7 +967,6 @@ private fun SettingsScreen(
 ) {
     var showBiometricSetup by remember { mutableStateOf(false) }
     var themeMenuExpanded by rememberSaveable { mutableStateOf(false) }
-    var languageMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(24.dp),
@@ -924,22 +995,18 @@ private fun SettingsScreen(
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(StringCatalog.text("settings.language", selectedLanguage))
-            TextButton(
-            modifier = Modifier.vibeButtonTarget(),onClick = { languageMenuExpanded = true },
-            contentPadding = VibeTextButtonContentPadding,
-        ) {
-                VibeButtonLabel(LanguageCatalog.find(selectedLanguage).englishName)
-            }
-            DropdownMenu(languageMenuExpanded, onDismissRequest = { languageMenuExpanded = false }) {
-                LanguageCatalog.supported.forEach { language ->
-                    DropdownMenuItem(
-                        text = { Text(language.englishName) },
-                        onClick = {
-                            onLanguageSelected(language.tag)
-                            languageMenuExpanded = false
-                        }
-                    )
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    LanguageCatalog.findAndroidApplicationLocale(selectedLanguage).englishName,
+                    modifier = Modifier.weight(1f).testTag("settings-language-current"),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                IconButton(
+                    onClick = onOpenLanguagePicker,
+                    modifier = Modifier.testTag("settings-language-selector")
+                        .semantics { contentDescription = StringCatalog.text("settings.language", selectedLanguage) }
+                        .vibeIconButtonTarget()
+                ) { VibeIconGlyph("language") }
             }
             Text(
                 StringCatalog.text("settings.languageHelp", selectedLanguage),
