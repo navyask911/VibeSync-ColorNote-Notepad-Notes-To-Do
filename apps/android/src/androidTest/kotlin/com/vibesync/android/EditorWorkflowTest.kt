@@ -1,7 +1,9 @@
 package com.vibesync.android
 
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -9,9 +11,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.compose.ui.unit.Density
 import com.vibesync.shared.data.AutoSaveEngine
 import com.vibesync.shared.data.ChecklistItem
 import com.vibesync.shared.data.EditorSnapshot
@@ -114,6 +118,91 @@ class EditorWorkflowTest {
                 composeRule.onNodeWithTag("settings-theme-selector").assertExists()
                 composeRule.onNodeWithText(ThemeCatalog.tokensFor(theme).displayName).assertExists()
             }
+        } finally {
+            leaveEditorAndWait()
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+
+    @Test
+    fun ruledLinesFollowWrappedIndicPastedTextAndFontScaleChanges() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "ruled-lines-${UUID.randomUUID()}.db"
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
+        val longUrl = "https://example.com/" +
+            List(18) { index -> "wrapped-section-$index-with-a-long-path-segment" }.joinToString("/")
+        val initialBody = listOf(
+            "First pasted line",
+            "Second line with a longer sentence to verify wrapping against the actual text layout.",
+            longUrl,
+            "ಕನ್ನಡ ಭಾಷೆಯ ಸಾಲುಗಳು ಮತ್ತು ಅಕ್ಷರಗಳ ಎತ್ತರವನ್ನು ಪರೀಕ್ಷಿಸಿ.",
+            "Last initial line"
+        ).joinToString("\n")
+        val fontScale = mutableStateOf(1f)
+        try {
+            val note = repository.createNote(
+                type = NoteType.TEXT,
+                title = "Ruled line geometry",
+                body = initialBody,
+                colorId = "yellow"
+            )
+            composeRule.setContent {
+                val baseDensity = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(baseDensity.density, fontScale.value)
+                ) {
+                    VibeSyncNavigationShell(
+                        repository = repository,
+                        initialRoute = "vibesync://notes/${note.id}",
+                        selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                        onThemeSelected = {},
+                        selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                        onLanguageSelected = {}
+                    )
+                }
+            }
+
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("editor-body").fetchSemanticsNodes().isNotEmpty() &&
+                    composeRule.onAllNodesWithTag("editor-ruled-lines").fetchSemanticsNodes().isNotEmpty()
+            }
+
+            fun assertRuledCanvasMatchesTextField() {
+                val bodyBounds = composeRule.onNodeWithTag("editor-body").fetchSemanticsNode().boundsInRoot
+                val ruledBounds = composeRule.onNodeWithTag("editor-ruled-lines").fetchSemanticsNode().boundsInRoot
+                assertEquals("Ruled lines must share the text field's horizontal origin.", bodyBounds.left, ruledBounds.left, 0.5f)
+                assertEquals("Ruled lines must share the text field's vertical origin.", bodyBounds.top, ruledBounds.top, 0.5f)
+                assertEquals("Ruled lines must span exactly the text field width.", bodyBounds.width, ruledBounds.width, 0.5f)
+                assertEquals("Ruled lines must share the text field's scrollable content height.", bodyBounds.height, ruledBounds.height, 0.5f)
+            }
+
+            assertRuledCanvasMatchesTextField()
+            composeRule.onNodeWithTag("editor-body").performTextInput(
+                "\nPasted paragraph one with several words.\nPasted paragraph two includes Kannada: ಕನ್ನಡ ಪಠ್ಯ.\n" +
+                    "https://example.org/" + List(14) { "additional-wrapped-part-$it" }.joinToString("/")
+            )
+            composeRule.waitUntil(10_000) {
+                repository.getNote(note.id)?.body?.contains("Pasted paragraph two") == true
+            }
+            composeRule.waitForIdle()
+            assertRuledCanvasMatchesTextField()
+
+            composeRule.onNodeWithTag("editor-color-swatch").performClick()
+            composeRule.onNodeWithTag("editor-color-blue").performClick()
+            composeRule.waitUntil(10_000) { repository.getNote(note.id)?.colorId == "blue" }
+            composeRule.waitForIdle()
+            assertRuledCanvasMatchesTextField()
+
+            composeRule.onNodeWithTag("editor-ruled-scroll").performTouchInput { swipeUp() }
+            composeRule.waitForIdle()
+            assertRuledCanvasMatchesTextField()
+
+            composeRule.runOnIdle { fontScale.value = 1.35f }
+            composeRule.waitForIdle()
+            assertRuledCanvasMatchesTextField()
         } finally {
             leaveEditorAndWait()
             database.close()
