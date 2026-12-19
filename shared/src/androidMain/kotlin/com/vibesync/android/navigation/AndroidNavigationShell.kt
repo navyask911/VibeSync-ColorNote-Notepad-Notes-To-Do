@@ -76,7 +76,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -89,6 +88,7 @@ import com.vibesync.shared.StringCatalog
 import com.vibesync.shared.ThemeCatalog
 import com.vibesync.shared.VibeTheme
 import com.vibesync.shared.VibeSyncTypography
+import com.vibesync.shared.resolveVibeSyncAndroidFontFamily
 import com.vibesync.shared.data.AndroidNotesContainer
 import com.vibesync.shared.data.Note
 import com.vibesync.shared.data.NoteStatus
@@ -351,7 +351,8 @@ fun VibeSyncNavigationApp(
     var customHexColor by rememberSaveable { mutableStateOf(monetizationPreferences.getString("custom_hex_color", "") ?: "") }
     var savedCustomHexThemes by rememberSaveable { mutableStateOf(monetizationPreferences.getString("custom_hex_themes", "") ?: "") }
     var fontScale by rememberSaveable { mutableStateOf(monetizationPreferences.getFloat("font_scale", 1f)) }
-    var fontFamilyChoice by rememberSaveable { mutableStateOf(monetizationPreferences.getString("font_family", "sans") ?: "sans") }
+    var fontFamilyChoice by rememberSaveable { mutableStateOf(monetizationPreferences.getString("font_family", "serif") ?: "serif") }
+    var noteTextSizeSp by rememberSaveable { mutableStateOf(AndroidNoteTextSizePreferences.read(monetizationPreferences)) }
     var adsReady by remember { mutableStateOf(false) }
     var consentResolved by remember { mutableStateOf(false) }
     val vaultManager = remember(appContext) { AndroidVaultManager(appContext) }
@@ -443,6 +444,8 @@ fun VibeSyncNavigationApp(
             fontFamilyChoice = it
             monetizationPreferences.edit().putString("font_family", it).apply()
         },
+        noteTextSizeSp = noteTextSizeSp,
+        onNoteTextSizeSpChange = { noteTextSizeSp = AndroidNoteTextSizePreferences.write(monetizationPreferences, it) },
         privacyOptionsRequired = consentResolved && monetization.privacyOptionsRequired(),
         onPrivacyOptions = {
             activity?.let { host -> monetization.showPrivacyOptions(host) {} }
@@ -487,8 +490,10 @@ fun VibeSyncNavigationShell(
     onSelectCustomHexTheme: (String) -> Unit = {},
     fontScale: Float = 1f,
     onFontScaleChange: (Float) -> Unit = {},
-    fontFamilyChoice: String = "sans",
+    fontFamilyChoice: String = "serif",
     onFontFamilyChoice: (String) -> Unit = {},
+    noteTextSizeSp: Float = AndroidNoteTextSizePreferences.DEFAULT_SP,
+    onNoteTextSizeSpChange: (Float) -> Unit = {},
     privacyOptionsRequired: Boolean = false,
     onPrivacyOptions: () -> Unit = {},
     startColorNoteImport: Boolean = false,
@@ -528,12 +533,8 @@ fun VibeSyncNavigationShell(
         val base = baseTypography
         val typographyControlsEnabled = true
         val scale = if (typographyControlsEnabled) fontScale.coerceIn(0.75f, 1.6f) else 1f
-        val family: FontFamily = if (!typographyControlsEnabled) FontFamily.SansSerif else when (fontFamilyChoice) {
-            "serif" -> FontFamily.Serif
-            "mono" -> FontFamily.Monospace
-            "cursive" -> FontFamily.Cursive
-            else -> FontFamily.SansSerif
-        }
+        val family = if (!typographyControlsEnabled) resolveVibeSyncAndroidFontFamily("serif")
+            else resolveVibeSyncAndroidFontFamily(fontFamilyChoice)
         base.copy(
             displayLarge = base.displayLarge.copy(fontSize = base.displayLarge.fontSize * scale, fontFamily = family),
             displayMedium = base.displayMedium.copy(fontSize = base.displayMedium.fontSize * scale, fontFamily = family),
@@ -697,6 +698,8 @@ fun VibeSyncNavigationShell(
                                             onFontScaleChange = onFontScaleChange,
                                             fontFamilyChoice = fontFamilyChoice,
                                             onFontFamilyChoice = onFontFamilyChoice,
+                                            noteTextSizeSp = noteTextSizeSp,
+                                            onNoteTextSizeSpChange = onNoteTextSizeSpChange,
                                             privacyOptionsRequired = privacyOptionsRequired,
                                             onPrivacyOptions = onPrivacyOptions,
                                             startColorNoteImport = startColorNoteImport,
@@ -742,6 +745,8 @@ private fun ShellDestinationContent(
     onFontScaleChange: (Float) -> Unit,
     fontFamilyChoice: String,
     onFontFamilyChoice: (String) -> Unit,
+    noteTextSizeSp: Float,
+    onNoteTextSizeSpChange: (Float) -> Unit,
     privacyOptionsRequired: Boolean,
     onPrivacyOptions: () -> Unit,
     startColorNoteImport: Boolean,
@@ -757,6 +762,7 @@ private fun ShellDestinationContent(
             manager = vaultManager,
             noteId = route.noteId,
             selectedLanguage = selectedLanguage,
+            noteTextSizeSp = noteTextSizeSp,
             onBack = onBackFromNote,
             onOpenNote = onOpenNote,
         )
@@ -799,6 +805,8 @@ private fun ShellDestinationContent(
             onFontScaleChange = onFontScaleChange,
             fontFamilyChoice = fontFamilyChoice,
             onFontFamilyChoice = onFontFamilyChoice,
+            noteTextSizeSp = noteTextSizeSp,
+            onNoteTextSizeSpChange = onNoteTextSizeSpChange,
             privacyOptionsRequired = privacyOptionsRequired,
             onPrivacyOptions = onPrivacyOptions,
             onOpenAbout = onOpenAbout
@@ -879,6 +887,8 @@ private fun SettingsScreen(
     onFontScaleChange: (Float) -> Unit,
     fontFamilyChoice: String,
     onFontFamilyChoice: (String) -> Unit,
+    noteTextSizeSp: Float,
+    onNoteTextSizeSpChange: (Float) -> Unit,
     privacyOptionsRequired: Boolean,
     onPrivacyOptions: () -> Unit,
     onOpenAbout: () -> Unit
@@ -1023,6 +1033,15 @@ private fun SettingsScreen(
                     modifier = Modifier.testTag("settings-typography-scale")
                 )
                 Text("Scale: " + (fontScale * 100f).toInt() + "%")
+                Text("Note text size")
+                Slider(
+                    value = noteTextSizeSp.coerceIn(AndroidNoteTextSizePreferences.MIN_SP, AndroidNoteTextSizePreferences.MAX_SP),
+                    onValueChange = onNoteTextSizeSpChange,
+                    valueRange = AndroidNoteTextSizePreferences.MIN_SP..AndroidNoteTextSizePreferences.MAX_SP,
+                    steps = 15,
+                    modifier = Modifier.testTag("settings-note-text-size")
+                )
+                Text("Note text: ${noteTextSizeSp.toInt()} sp", modifier = Modifier.testTag("settings-note-text-size-value"))
             }
         }
 
@@ -1070,6 +1089,7 @@ private fun GuardedNoteEditor(
     manager: AndroidVaultManager,
     noteId: String,
     selectedLanguage: String,
+    noteTextSizeSp: Float = AndroidNoteTextSizePreferences.DEFAULT_SP,
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
 ) {
@@ -1148,6 +1168,7 @@ private fun GuardedNoteEditor(
                     database = database,
                     noteId = noteId,
                     selectedLanguage = selectedLanguage,
+                    noteTextSizeSp = noteTextSizeSp,
                     onBack = onBack,
                     onOpenNote = onOpenNote,
                 )
@@ -1158,6 +1179,7 @@ private fun GuardedNoteEditor(
             database = database,
             noteId = noteId,
             selectedLanguage = selectedLanguage,
+            noteTextSizeSp = noteTextSizeSp,
             onBack = onBack,
             onOpenNote = onOpenNote,
         )

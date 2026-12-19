@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import androidx.compose.ui.text.font.FontFamily
 
 class ThemeAndLanguageTest {
     @Test
@@ -16,6 +17,18 @@ class ThemeAndLanguageTest {
             ),
             ThemeCatalog.themes.map { it.id }.toSet()
         )
+    }
+
+    @Test
+    fun allMaterialTypographySlotsUseSerifFamily() {
+        val slots = listOf(
+            VibeSyncTypography.displayLarge, VibeSyncTypography.displayMedium, VibeSyncTypography.displaySmall,
+            VibeSyncTypography.headlineLarge, VibeSyncTypography.headlineMedium, VibeSyncTypography.headlineSmall,
+            VibeSyncTypography.titleLarge, VibeSyncTypography.titleMedium, VibeSyncTypography.titleSmall,
+            VibeSyncTypography.bodyLarge, VibeSyncTypography.bodyMedium, VibeSyncTypography.bodySmall,
+            VibeSyncTypography.labelLarge, VibeSyncTypography.labelMedium, VibeSyncTypography.labelSmall
+        )
+        assertTrue(slots.all { it.fontFamily == FontFamily.Serif })
     }
 
     @Test

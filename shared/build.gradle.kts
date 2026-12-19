@@ -16,6 +16,9 @@ kotlin {
             }
         }
         minSdk = 24
+        androidResources {
+            enable = true
+        }
     }
 
     val iosTargets = listOf(iosArm64(), iosSimulatorArm64())

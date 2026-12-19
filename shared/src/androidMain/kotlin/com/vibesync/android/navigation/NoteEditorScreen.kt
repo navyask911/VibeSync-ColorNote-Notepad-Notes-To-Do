@@ -136,6 +136,7 @@ fun NoteEditorScreen(
     database: SqlDatabase? = null,
     noteId: String,
     selectedLanguage: String,
+    noteTextSizeSp: Float = AndroidNoteTextSizePreferences.DEFAULT_SP,
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
 ) {
@@ -155,7 +156,7 @@ fun NoteEditorScreen(
             Text(StringCatalog.text("editor.noteMissing", selectedLanguage))
         }
         is EditorLoadState.Ready -> ActiveNoteEditor(
-            repository!!, database, state.note, state.items, state.reminders, selectedLanguage, onBack, onOpenNote,
+            repository!!, database, state.note, state.items, state.reminders, selectedLanguage, noteTextSizeSp, onBack, onOpenNote,
         )
     }
 }
@@ -223,11 +224,13 @@ private fun ActiveNoteEditor(
     initialItems: List<ChecklistItem>,
     initialReminders: List<LocalReminder>,
     selectedLanguage: String,
+    noteTextSizeSp: Float,
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val bodyTextSizeSp = AndroidNoteTextSizePreferences.normalize(noteTextSizeSp)
     val vaultManager = remember(context) { AndroidVaultManager(context.applicationContext) }
     val engine = remember(note.id, repository) { AutoSaveEngine(repository) }
     val saveState by engine.state.collectAsState()
@@ -249,6 +252,7 @@ private fun ActiveNoteEditor(
     var body by remember(note.id) { mutableStateOf(TextFieldValue(note.body)) }
     var ruledLineLayoutHeightPx by remember(note.id) { mutableIntStateOf(0) }
     var ruledLineBottomsPx by remember(note.id) { mutableStateOf(emptyList<Float>()) }
+    var ruledLineMeasuredSizeSp by remember(note.id) { mutableStateOf(0f) }
     var bodyFormat by remember(note.id) { mutableStateOf(note.bodyFormat) }
     var items by remember(note.id) { mutableStateOf(initialItems.sortedBy { it.sortOrder }) }
     var colorId by remember(note.id) { mutableStateOf(note.colorId) }
@@ -691,7 +695,8 @@ private fun ActiveNoteEditor(
         if (checklist) {
             ChecklistEditorContent(
                 noteId = note.id, items = items, editMode = editMode, accent = currentColor,
-                selectedLanguage = selectedLanguage, onItemsChanged = ::updateItems
+                selectedLanguage = selectedLanguage, noteTextSizeSp = bodyTextSizeSp,
+                onItemsChanged = ::updateItems
             )
             Text(
                 if (completed) StringCatalog.text("editor.completed", selectedLanguage) else "${items.count { it.isChecked }} / ${items.size} completed",
@@ -715,18 +720,21 @@ private fun ActiveNoteEditor(
                 ) {
                     Box(
                         Modifier.fillMaxWidth().heightIn(min = contentHeight)
+                            .testTag("editor-content-size-${bodyTextSizeSp.toInt()}sp")
                     ) {
                         if (ruledLines) {
                             Canvas(Modifier.matchParentSize().testTag("editor-ruled-lines")) {
                                 val strokeWidth = 1.dp.toPx()
-                                ruledLineBottomsPx.forEach { lineBottom ->
-                                    if (lineBottom >= 0f && lineBottom <= size.height) {
-                                        drawLine(
-                                            color = currentColor.foreground.copy(alpha = 0.20f),
-                                            start = Offset(0f, lineBottom),
-                                            end = Offset(size.width, lineBottom),
-                                            strokeWidth = strokeWidth
-                                        )
+                                if (ruledLineMeasuredSizeSp == bodyTextSizeSp) {
+                                    ruledLineBottomsPx.forEach { lineBottom ->
+                                        if (lineBottom >= 0f && lineBottom <= size.height) {
+                                            drawLine(
+                                                color = currentColor.foreground.copy(alpha = 0.20f),
+                                                start = Offset(0f, lineBottom),
+                                                end = Offset(size.width, lineBottom),
+                                                strokeWidth = strokeWidth
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -745,18 +753,29 @@ private fun ActiveNoteEditor(
                                 if (ruledLineLayoutHeightPx != layout.size.height) {
                                     ruledLineLayoutHeightPx = layout.size.height
                                 }
+                                ruledLineMeasuredSizeSp = bodyTextSizeSp
                             },
                             modifier = Modifier.fillMaxWidth().heightIn(min = contentHeight).testTag("editor-body"),
                             visualTransformation = WikiLinkVisualTransformation(),
                             textStyle = MaterialTheme.typography.bodyLarge.copy(
                                 color = currentColor.foreground,
+                                fontSize = bodyTextSizeSp.sp,
                                 fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
                                 fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
                                 textDecoration = if (underline) TextDecoration.Underline else TextDecoration.None,
-                                lineHeight = 22.sp
+                                lineHeight = (bodyTextSizeSp * 1.5f).sp
                             ),
                             decorationBox = { inner ->
-                                if (body.text.isEmpty()) Text(StringCatalog.text("editor.body", selectedLanguage), color = currentColor.foreground.copy(alpha = 0.62f))
+                                if (body.text.isEmpty()) {
+                                    Text(
+                                        StringCatalog.text("editor.body", selectedLanguage),
+                                        style = MaterialTheme.typography.bodyLarge.copy(
+                                            fontSize = bodyTextSizeSp.sp,
+                                            lineHeight = (bodyTextSizeSp * 1.5f).sp
+                                        ),
+                                        color = currentColor.foreground.copy(alpha = 0.62f)
+                                    )
+                                }
                                 inner()
                             }
                         )
@@ -800,7 +819,7 @@ private fun ActiveNoteEditor(
                     .background(currentColor.background.copy(alpha = if (highlighted) 0.62f else 0.18f))
                     .padding(10.dp)
             ) {
-                EntityAwareBody(body.text, currentColor.foreground, bold, italic, underline, resolvedWikiLinks, onOpenNote)
+                EntityAwareBody(body.text, currentColor.foreground, bold, italic, underline, resolvedWikiLinks, onOpenNote, bodyTextSizeSp)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("${EditorTextRules.wordCount(body.text)} ${StringCatalog.text("editor.words", selectedLanguage)}")
@@ -1079,6 +1098,7 @@ private fun ChecklistEditorContent(
     editMode: Boolean,
     accent: StickyNoteColor,
     selectedLanguage: String,
+    noteTextSizeSp: Float,
     onItemsChanged: (List<ChecklistItem>) -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
@@ -1157,10 +1177,19 @@ private fun ChecklistEditorContent(
                         singleLine = true,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(
                             color = accent.foreground,
+                            fontSize = noteTextSizeSp.sp,
+                            lineHeight = (noteTextSizeSp * 1.5f).sp,
                             textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None
                         ),
                         decorationBox = { innerTextField ->
-                            if (item.content.isEmpty()) Text(StringCatalog.text("editor.checklistAdd", selectedLanguage), color = accent.foreground.copy(alpha = 0.62f))
+                            if (item.content.isEmpty()) Text(
+                                StringCatalog.text("editor.checklistAdd", selectedLanguage),
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = noteTextSizeSp.sp,
+                                    lineHeight = (noteTextSizeSp * 1.5f).sp
+                                ),
+                                color = accent.foreground.copy(alpha = 0.62f)
+                            )
                             innerTextField()
                         },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -1187,8 +1216,16 @@ private fun ChecklistEditorContent(
                             onItemsChanged(ChecklistEditorOperations.toggle(items, item.id))
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         })
-                        Text(item.content, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = accent.foreground,
-                            textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None)
+                        Text(
+                            item.content,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = noteTextSizeSp.sp,
+                                lineHeight = (noteTextSizeSp * 1.5f).sp
+                            ),
+                            color = accent.foreground,
+                            textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None
+                        )
                     }
                 }
             }
@@ -1203,10 +1240,21 @@ private fun ChecklistEditorContent(
                         .focusRequester(draftFocusRequester)
                         .testTag("checklist-new-item"),
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = accent.foreground),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        color = accent.foreground,
+                        fontSize = noteTextSizeSp.sp,
+                        lineHeight = (noteTextSizeSp * 1.5f).sp
+                    ),
                     decorationBox = { innerTextField ->
                         if (draftText.isEmpty()) {
-                            Text(StringCatalog.text("editor.checklistAdd", selectedLanguage), color = accent.foreground.copy(alpha = 0.62f))
+                            Text(
+                                StringCatalog.text("editor.checklistAdd", selectedLanguage),
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontSize = noteTextSizeSp.sp,
+                                    lineHeight = (noteTextSizeSp * 1.5f).sp
+                                ),
+                                color = accent.foreground.copy(alpha = 0.62f)
+                            )
                         }
                         innerTextField()
                     },
@@ -1226,7 +1274,8 @@ private fun EntityAwareBody(
     italic: Boolean,
     underline: Boolean,
     wikiLinks: List<ResolvedWikiLink>,
-    onOpenNote: (String) -> Unit
+    onOpenNote: (String) -> Unit,
+    fontSizeSp: Float
 ) {
     val context = LocalContext.current
     val annotated = remember(text, contentColor, wikiLinks) {
@@ -1268,6 +1317,8 @@ private fun EntityAwareBody(
         modifier = Modifier.testTag("wiki-body"),
         style = MaterialTheme.typography.bodyLarge.copy(
             color = contentColor,
+            fontSize = fontSizeSp.sp,
+            lineHeight = (fontSizeSp * 1.5f).sp,
             fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
             fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
             textDecoration = if (underline) TextDecoration.Underline else TextDecoration.None
