@@ -314,9 +314,12 @@ internal fun VibeIconGlyph(glyph: String) {
 private fun isRightToLeftAndroidLocale(languageTag: String): Boolean =
     languageTag.substringBefore('-').lowercase() in setOf("ar", "fa", "he", "iw", "ur")
 
-private fun currentAndroidApplicationLanguageTag(): String =
-    AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore(',')
-        .takeIf { it.isNotBlank() } ?: "en-US"
+private fun currentAndroidApplicationLanguageTag(): String {
+    // Android/ICU may canonicalize the legacy Hebrew picker tag "iw-IL" to "he-IL".
+    val activeTag = AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore(',')
+        .takeIf { it.isNotBlank() } ?: LanguageCatalog.DEFAULT_ANDROID_APPLICATION_LOCALE_TAG
+    return LanguageCatalog.findAndroidApplicationLocale(activeTag).tag
+}
 
 private val navigationStateSaver = listSaver<ShellNavigationState, String>(
     save = { it.toSavedEntries() },
@@ -366,7 +369,9 @@ fun VibeSyncNavigationApp(
     var selectedLanguage by remember { mutableStateOf(currentAndroidApplicationLanguageTag()) }
     LaunchedEffect(Unit) {
         if (AppCompatDelegate.getApplicationLocales().toLanguageTags().isBlank()) {
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en-US"))
+            AppCompatDelegate.setApplicationLocales(
+                LocaleListCompat.forLanguageTags(LanguageCatalog.DEFAULT_ANDROID_APPLICATION_LOCALE_TAG)
+            )
         }
     }
     var customHexColor by rememberSaveable { mutableStateOf(monetizationPreferences.getString("custom_hex_color", "") ?: "") }
@@ -541,9 +546,12 @@ fun VibeSyncNavigationShell(
     val currentDestination = navigation.current.destination
     val openLanguagePicker = { languagePickerVisible = true }
     val selectApplicationLanguage: (String) -> Unit = { languageTag ->
-        onLanguageSelected(languageTag)
+        val selectedTag = LanguageCatalog.findAndroidApplicationLocale(languageTag).tag
+        onLanguageSelected(selectedTag)
         languagePickerVisible = false
-        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(languageTag))
+        // Keep the requested legacy picker code while using Android's canonical BCP-47 tag.
+        val platformTag = if (selectedTag.equals("iw-IL", ignoreCase = true)) "he-IL" else selectedTag
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(platformTag))
     }
 
     val customPrimary = remember(customHexColor) {

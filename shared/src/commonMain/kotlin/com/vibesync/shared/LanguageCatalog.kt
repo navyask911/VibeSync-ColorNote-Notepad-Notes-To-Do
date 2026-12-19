@@ -7,6 +7,7 @@ data class AppLanguage(
 
 object LanguageCatalog {
     const val DEFAULT_LANGUAGE_TAG = "en"
+    const val DEFAULT_ANDROID_APPLICATION_LOCALE_TAG = "en-US"
 
     val supported: List<AppLanguage> = listOf(
         AppLanguage("en", "English"),
@@ -121,11 +122,17 @@ object LanguageCatalog {
 
     fun findAndroidApplicationLocale(tag: String): AppLanguage {
         val normalized = tag.replace('_', '-')
-        return androidApplicationLocales.firstOrNull { it.tag.equals(normalized, ignoreCase = true) }
+        // Android can report Hebrew as he-IL although the requested picker entry is iw-IL.
+        val lookupTag = when {
+            normalized.equals("he", ignoreCase = true) -> "iw"
+            normalized.startsWith("he-", ignoreCase = true) -> "iw" + normalized.substringAfter("he")
+            else -> normalized
+        }
+        return androidApplicationLocales.firstOrNull { it.tag.equals(lookupTag, ignoreCase = true) }
             ?: androidApplicationLocales.firstOrNull {
-                it.tag.substringBefore('-').equals(normalized.substringBefore('-'), ignoreCase = true)
+                it.tag.substringBefore('-').equals(lookupTag.substringBefore('-'), ignoreCase = true)
             }
-            ?: androidApplicationLocales.first { it.tag == "en-US" }
+            ?: androidApplicationLocales.first { it.tag == DEFAULT_ANDROID_APPLICATION_LOCALE_TAG }
     }
 
     fun find(tag: String): AppLanguage =
