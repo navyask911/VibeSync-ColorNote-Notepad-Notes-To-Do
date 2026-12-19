@@ -392,26 +392,23 @@ fun NotesFeedContent(
                             openReminderPicker()
                         }
                         Box(
-                            Modifier.weight(1f).widthIn(min = 48.dp).heightIn(min = 48.dp),
+                            Modifier.weight(1f)
+                                .widthIn(min = 48.dp)
+                                .height(48.dp)
+                                .clickable(
+                                    onClickLabel = "More actions",
+                                    role = Role.Button
+                                ) { moreActionsExpanded = true }
+                                .testTag("bulk-more"),
                             contentAlignment = Alignment.Center
                         ) {
-                            Box(
-                                Modifier.fillMaxSize()
-                                    .clickable(
-                                        onClickLabel = "More actions",
-                                        role = Role.Button
-                                    ) { moreActionsExpanded = true }
-                                    .testTag("bulk-more"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    "More",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
+                            Text(
+                                "More",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                             DropdownMenu(
                                 moreActionsExpanded,
                                 onDismissRequest = { moreActionsExpanded = false }

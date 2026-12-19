@@ -690,6 +690,9 @@ class FeedWorkflowTest {
             }
             composeRule.onNodeWithTag("feed-note-" + checklist.id).performTouchInput { longClick() }
             composeRule.onNodeWithTag("bulk-more").performClick()
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithTag("bulk-check").fetchSemanticsNodes().isNotEmpty()
+            }
             composeRule.onNodeWithTag("bulk-duplicate").assertExists()
             composeRule.onNodeWithTag("bulk-send").assertExists()
             composeRule.onNodeWithTag("bulk-check").performClick()
