@@ -368,18 +368,9 @@ class PortableBackupWorkflowTest {
     }
 
     @Test
-    fun freeTierCannotScheduleAutomatedLocalBackupsThroughRepositoryApi() {
+    fun workManagerScheduleUsesLocalStorageAndBillingPermissionIsAbsent() {
         val destination = Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ADocuments")
-        val failure = runCatching {
-            ScheduledLocalBackup.schedule(context, destination, ScheduledBackupFrequency.DAILY, isPremium = false)
-        }.exceptionOrNull()
-        assertTrue(failure is IllegalArgumentException)
-    }
-
-    @Test
-    fun workManagerScheduleUsesLocalStorageAndAdsBillingPermissionsAreScoped() {
-        val destination = Uri.parse("content://com.android.externalstorage.documents/tree/primary%3ADocuments")
-        ScheduledLocalBackup.schedule(context, destination, ScheduledBackupFrequency.DAILY, isPremium = true)
+        ScheduledLocalBackup.schedule(context, destination, ScheduledBackupFrequency.DAILY)
         try {
             val infos = WorkManager.getInstance(context)
                 .getWorkInfosForUniqueWork(ScheduledLocalBackup.UNIQUE_WORK_NAME)
@@ -388,7 +379,7 @@ class PortableBackupWorkflowTest {
             assertEquals(destination, ScheduledLocalBackup.destination(context))
             assertEquals(ScheduledBackupFrequency.DAILY, ScheduledLocalBackup.frequency(context))
 
-            ScheduledLocalBackup.schedule(context, destination, ScheduledBackupFrequency.WEEKLY, isPremium = true)
+            ScheduledLocalBackup.schedule(context, destination, ScheduledBackupFrequency.WEEKLY)
             val weekly = WorkManager.getInstance(context)
                 .getWorkInfosForUniqueWork(ScheduledLocalBackup.UNIQUE_WORK_NAME)
                 .get(10, TimeUnit.SECONDS)
@@ -400,6 +391,7 @@ class PortableBackupWorkflowTest {
             )
             val permissions = packageInfo.requestedPermissions.orEmpty().toSet()
             assertTrue(permissions.contains("android.permission.INTERNET"))
+            assertFalse("Android 1.1.0 must not declare Play Billing.", permissions.contains("com.android.vending.BILLING"))
             assertFalse(permissions.contains("android.permission.ACCESS_COARSE_LOCATION"))
             assertFalse(permissions.contains("android.permission.ACCESS_FINE_LOCATION"))
         } finally {

@@ -72,7 +72,7 @@ jobs:
           test_release=false
           case "$build_mode" in
             production)
-              echo "Production mode selected; production monetization configuration is mandatory."
+              echo "Production mode selected; committed production AdMob app/banner IDs are used unless optional overrides are supplied."
               ;;
             test-smoke)
               if [[ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]]; then
@@ -82,7 +82,7 @@ jobs:
                 fail_preflight "build_mode=test-smoke is allowed only when dispatched from refs/heads/main."
               fi
               test_release=true
-              echo "Test-smoke mode selected; only Google's pinned test AdMob IDs and an empty Billing key will be used."
+              echo "Test-smoke mode selected; only Google's pinned test AdMob app and banner IDs will be used."
               ;;
             *)
               fail_preflight "Invalid or missing build_mode input. Select exactly one choice: production or test-smoke."
@@ -105,7 +105,7 @@ jobs:
               echo "- Expected artifact label: TEST-ADS-DEVICE-SMOKE (device testing only; never for Play Console)."
             else
               echo "- Production AdMob IDs are available from committed release defaults when optional Actions Variables are absent."
-              echo "- A missing Play Billing key falls back to a testing placeholder that the Android purchase verifier rejects; real billing remains unavailable until the Play Console RSA key is configured."
+              echo "- Android 1.1.0 does not include Play Billing or in-app purchases."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           echo "Preflight passed for build_mode=$build_mode."
@@ -157,7 +157,6 @@ jobs:
           VIBESYNC_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           VIBESYNC_ADMOB_APP_ID: ${{ vars.VIBESYNC_ADMOB_APP_ID }}
           VIBESYNC_ADMOB_BANNER_UNIT_ID: ${{ vars.VIBESYNC_ADMOB_BANNER_UNIT_ID }}
-          VIBESYNC_PLAY_BILLING_PUBLIC_KEY: ${{ vars.VIBESYNC_PLAY_BILLING_PUBLIC_KEY }}
           TEST_RELEASE: ${{ needs.check-release-configuration.outputs.test_release }}
         run: |
           set -euo pipefail
@@ -173,7 +172,6 @@ jobs:
               -PallowTestAds=true
               -PvibesyncAdmobAppId=ca-app-pub-3940256099942544~3347511713
               -PvibesyncAdmobBannerUnitId=ca-app-pub-3940256099942544/6300978111
-              -PvibesyncPlayBillingPublicKey=
             )
           else
             echo "Building production-strict signed release APK/AAB."

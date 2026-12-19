@@ -83,8 +83,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vibesync.android.monetization.AndroidMonetizationRuntime
-import com.vibesync.android.monetization.PremiumFeatureAccess
-import com.vibesync.android.monetization.SubscriptionRepository
 import com.vibesync.shared.LanguageCatalog
 import com.vibesync.shared.StickyNotePalette
 import com.vibesync.shared.StringCatalog
@@ -345,55 +343,24 @@ fun VibeSyncNavigationApp(
         ShellRoute(ShellDestination.BACKUP_VAULT).deepLink
     } else startRoute
     val monetization = remember(appContext) { AndroidMonetizationRuntime(appContext) }
-    val subscriptionRepository = monetization.subscriptionRepository
-    val entitlement by subscriptionRepository.status.collectAsState()
     val monetizationPreferences = remember(appContext) {
-        appContext.getSharedPreferences("vibesync.premium.appearance", android.content.Context.MODE_PRIVATE)
+        appContext.getSharedPreferences("vibesync.appearance", android.content.Context.MODE_PRIVATE)
     }
     var selectedTheme by rememberSaveable { mutableStateOf(VibeTheme.PRIVACY_CLARITY) }
-    var selectedLanguage by rememberSaveable {
-        mutableStateOf(LanguageCatalog.DEFAULT_LANGUAGE_TAG)
-    }
-    var customHexColor by rememberSaveable {
-        mutableStateOf(monetizationPreferences.getString("custom_hex_color", "") ?: "")
-    }
-    var savedCustomHexThemes by rememberSaveable {
-        mutableStateOf(monetizationPreferences.getString("custom_hex_themes", "") ?: "")
-    }
-    var fontScale by rememberSaveable {
-        mutableStateOf(monetizationPreferences.getFloat("font_scale", 1f))
-    }
-    var fontFamilyChoice by rememberSaveable {
-        mutableStateOf(monetizationPreferences.getString("font_family", "sans") ?: "sans")
-    }
+    var selectedLanguage by rememberSaveable { mutableStateOf(LanguageCatalog.DEFAULT_LANGUAGE_TAG) }
+    var customHexColor by rememberSaveable { mutableStateOf(monetizationPreferences.getString("custom_hex_color", "") ?: "") }
+    var savedCustomHexThemes by rememberSaveable { mutableStateOf(monetizationPreferences.getString("custom_hex_themes", "") ?: "") }
+    var fontScale by rememberSaveable { mutableStateOf(monetizationPreferences.getFloat("font_scale", 1f)) }
+    var fontFamilyChoice by rememberSaveable { mutableStateOf(monetizationPreferences.getString("font_family", "sans") ?: "sans") }
     var adsReady by remember { mutableStateOf(false) }
     var consentResolved by remember { mutableStateOf(false) }
-    var entitlementResolved by remember { mutableStateOf(false) }
-    var showPremiumUpgrade by rememberSaveable { mutableStateOf(false) }
-    val monetizationScope = rememberCoroutineScope()
     val vaultManager = remember(appContext) { AndroidVaultManager(appContext) }
 
-    LaunchedEffect(monetization) {
-        // A valid cached Premium entitlement takes effect before any Play network call.
-        val cached = subscriptionRepository.restoreCachedEntitlement()
-        if (cached.isPremium) entitlementResolved = true
-        monetization.start()
-        entitlementResolved = true
-    }
-    LaunchedEffect(entitlementResolved, entitlement.tier) {
-        if (entitlementResolved && entitlement.tier == com.vibesync.android.monetization.EntitlementTier.FREE) {
-            withContext(Dispatchers.IO) {
-                com.vibesync.shared.backup.ScheduledLocalBackup.cancel(appContext)
-            }
-        }
-    }
-    LaunchedEffect(entitlement.tier, activity, entitlementResolved) {
+    LaunchedEffect(monetization, activity) {
         adsReady = false
         consentResolved = false
-        if (entitlementResolved && entitlement.canShowFreeAds && activity != null) {
-            adsReady = monetization.prepareFreeAds(activity) {
-                subscriptionRepository.status.value.isPremium
-            }
+        if (activity != null) {
+            adsReady = monetization.prepareFreeAds(activity)
             consentResolved = true
         }
     }
@@ -414,17 +381,11 @@ fun VibeSyncNavigationApp(
         }
     }
 
-    LaunchedEffect(databaseState, entitlementResolved, entitlement.tier) {
+    LaunchedEffect(databaseState) {
         val ready = databaseState as? LocalDatabaseState.Ready
-        if (ready != null && entitlementResolved && entitlement.isResolved) {
-            withContext(Dispatchers.IO) {
-                AndroidRevisionRetention.pruneAll(
-                    ready.value.database,
-                    isPremium = entitlement.isPremium,
-                    nowMillis = System.currentTimeMillis()
-                )
-                ready.value.repository.notifyExternalDatabaseMutation()
-            }
+        if (ready != null) withContext(Dispatchers.IO) {
+            AndroidRevisionRetention.pruneAll(ready.value.database, nowMillis = System.currentTimeMillis())
+            ready.value.repository.notifyExternalDatabaseMutation()
         }
     }
 
@@ -454,12 +415,8 @@ fun VibeSyncNavigationApp(
         vaultManager = vaultManager,
         appLocked = appLocked,
         onAppUnlocked = onAppUnlocked,
-        isPremium = entitlement.isPremium,
-        entitlementResolved = entitlementResolved && entitlement.isResolved,
-        adsReady = adsReady && !entitlement.isPremium,
-        subscriptionRepository = subscriptionRepository,
-        onPremiumUpgrade = { showPremiumUpgrade = true },
-        onRestorePurchases = { monetizationScope.launch { subscriptionRepository.restorePurchases() } },
+        isPremium = false,
+        adsReady = adsReady,
         customHexColor = customHexColor,
         onCustomHexColorChange = {
             customHexColor = it
@@ -486,15 +443,11 @@ fun VibeSyncNavigationApp(
             fontFamilyChoice = it
             monetizationPreferences.edit().putString("font_family", it).apply()
         },
-        privacyOptionsRequired = entitlementResolved && consentResolved &&
-            entitlement.canShowFreeAds && monetization.privacyOptionsRequired(isPremium = false),
+        privacyOptionsRequired = consentResolved && monetization.privacyOptionsRequired(),
         onPrivacyOptions = {
             activity?.let { host -> monetization.showPrivacyOptions(host) {} }
         }
     )
-    if (showPremiumUpgrade) {
-        PremiumUpgradeDialog(subscriptionRepository) { showPremiumUpgrade = false }
-    }
 }
 
 private sealed interface LocalDatabaseState {
@@ -520,7 +473,6 @@ fun VibeSyncNavigationShell(
     appLocked: Boolean = false,
     onAppUnlocked: () -> Unit = {},
     isPremium: Boolean = false,
-    entitlementResolved: Boolean = false,
     adsReady: Boolean = false,
     feedBannerContent: @Composable () -> Unit = {
         com.vibesync.android.monetization.AdMobFeedBanner(
@@ -528,9 +480,6 @@ fun VibeSyncNavigationShell(
                 .testTag("feed-ad-banner")
         )
     },
-    subscriptionRepository: SubscriptionRepository? = null,
-    onPremiumUpgrade: () -> Unit = {},
-    onRestorePurchases: () -> Unit = {},
     customHexColor: String = "",
     onCustomHexColorChange: (String) -> Unit = {},
     savedCustomHexThemes: String = "",
@@ -564,9 +513,8 @@ fun VibeSyncNavigationShell(
     val drawerScope = rememberCoroutineScope()
     val currentDestination = navigation.current.destination
 
-    val customPrimary = remember(customHexColor, isPremium) {
-        if (!PremiumFeatureAccess.canUseCustomHexThemes(isPremium) ||
-            !customHexColor.matches(Regex("^#[0-9A-Fa-f]{6}$"))) null
+    val customPrimary = remember(customHexColor) {
+        if (!customHexColor.matches(Regex("^#[0-9A-Fa-f]{6}$"))) null
         else runCatching {
             androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(customHexColor))
         }.getOrNull()
@@ -576,11 +524,11 @@ fun VibeSyncNavigationShell(
         customPrimary?.let { base.copy(primary = it, secondary = it) } ?: base
     }
     val baseTypography = VibeSyncTypography
-    val themedTypography = remember(fontScale, fontFamilyChoice, isPremium, baseTypography) {
+    val themedTypography = remember(fontScale, fontFamilyChoice, baseTypography) {
         val base = baseTypography
-        val premiumTypography = PremiumFeatureAccess.canUseTypographyControls(isPremium)
-        val scale = if (premiumTypography) fontScale.coerceIn(0.75f, 1.6f) else 1f
-        val family: FontFamily = if (!premiumTypography) FontFamily.SansSerif else when (fontFamilyChoice) {
+        val typographyControlsEnabled = true
+        val scale = if (typographyControlsEnabled) fontScale.coerceIn(0.75f, 1.6f) else 1f
+        val family: FontFamily = if (!typographyControlsEnabled) FontFamily.SansSerif else when (fontFamilyChoice) {
             "serif" -> FontFamily.Serif
             "mono" -> FontFamily.Monospace
             "cursive" -> FontFamily.Cursive
@@ -738,12 +686,8 @@ fun VibeSyncNavigationShell(
                                             onOpenAbout = { navigation = navigation.navigate(ShellRoute(ShellDestination.ABOUT_US)) },
                                             onOpenDrawer = { drawerScope.launch { drawerState.open() } },
                                             isPremium = isPremium,
-                                            entitlementResolved = entitlementResolved,
                                             adsReady = adsReady,
                                             feedBannerContent = feedBannerContent,
-                                            subscriptionRepository = subscriptionRepository,
-                                            onPremiumUpgrade = onPremiumUpgrade,
-                                            onRestorePurchases = onRestorePurchases,
                                             customHexColor = customHexColor,
                                             onCustomHexColorChange = onCustomHexColorChange,
                                             savedCustomHexThemes = savedCustomHexThemes,
@@ -787,12 +731,8 @@ private fun ShellDestinationContent(
     onOpenAbout: () -> Unit,
     onOpenDrawer: () -> Unit,
     isPremium: Boolean,
-    entitlementResolved: Boolean,
     adsReady: Boolean,
     feedBannerContent: @Composable () -> Unit,
-    subscriptionRepository: SubscriptionRepository?,
-    onPremiumUpgrade: () -> Unit,
-    onRestorePurchases: () -> Unit,
     customHexColor: String,
     onCustomHexColorChange: (String) -> Unit,
     savedCustomHexThemes: String,
@@ -819,9 +759,6 @@ private fun ShellDestinationContent(
             selectedLanguage = selectedLanguage,
             onBack = onBackFromNote,
             onOpenNote = onOpenNote,
-            isPremium = isPremium,
-            entitlementResolved = entitlementResolved,
-            onPremiumUpgrade = onPremiumUpgrade
         )
         return
     }
@@ -853,9 +790,6 @@ private fun ShellDestinationContent(
             selectedLanguage = selectedLanguage,
             onLanguageSelected = onLanguageSelected,
             vaultManager = vaultManager,
-            isPremium = isPremium,
-            onPremiumUpgrade = onPremiumUpgrade,
-            onRestorePurchases = onRestorePurchases,
             customHexColor = customHexColor,
             onCustomHexColorChange = onCustomHexColorChange,
             savedCustomHexThemes = savedCustomHexThemes,
@@ -882,9 +816,6 @@ private fun ShellDestinationContent(
             repository = repository,
             database = vaultDatabase,
             vaultManager = vaultManager,
-            isPremium = isPremium,
-            entitlementResolved = entitlementResolved,
-            onPremiumUpgrade = onPremiumUpgrade,
             startColorNoteImport = startColorNoteImport,
             onWelcomeImportStarted = onWelcomeImportStarted,
             modifier = screenModifier
@@ -939,9 +870,6 @@ private fun SettingsScreen(
     selectedLanguage: String,
     onLanguageSelected: (String) -> Unit,
     vaultManager: AndroidVaultManager,
-    isPremium: Boolean,
-    onPremiumUpgrade: () -> Unit,
-    onRestorePurchases: () -> Unit,
     customHexColor: String,
     onCustomHexColorChange: (String) -> Unit,
     savedCustomHexThemes: String,
@@ -1009,50 +937,34 @@ private fun SettingsScreen(
                 color = MaterialTheme.colorScheme.secondary
             )
         }
-        androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("VibeSync Notes Premium", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    if (isPremium) "Premium is active — this device is ad-free."
-                    else "₹299/year in India. Google Play displays the localized price for your region."
-                )
-                if (!isPremium) {
-                    Button(onClick = onPremiumUpgrade, modifier = (Modifier.testTag("settings-upgrade-premium")).vibeButtonTarget(),
-            contentPadding = VibeFilledButtonContentPadding,
-        ) {
-                        VibeButtonLabel("Explore Premium")
-                    }
-                }
-                OutlinedButton(onClick = onRestorePurchases, modifier = (Modifier.testTag("settings-restore-purchases")).vibeButtonTarget(),
-            contentPadding = VibeFilledButtonContentPadding,
-        ) {
-                    VibeButtonLabel("Restore purchases")
-                }
-                if (privacyOptionsRequired && !isPremium) {
+        if (privacyOptionsRequired) {
+            androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Advertising privacy", style = MaterialTheme.typography.titleMedium)
+                    Text("Manage the advertising consent choices available for this device.")
                     TextButton(
-            modifier = Modifier.vibeButtonTarget(),onClick = onPrivacyOptions,
-            contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Privacy options") }
+                        modifier = Modifier.vibeButtonTarget(),
+                        onClick = onPrivacyOptions,
+                        contentPadding = VibeTextButtonContentPadding
+                    ) { VibeButtonLabel("Privacy options") }
                 }
             }
         }
 
         androidx.compose.material3.Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Custom appearance · Premium", style = MaterialTheme.typography.titleMedium)
+                Text("Custom appearance", style = MaterialTheme.typography.titleMedium)
                 OutlinedTextField(
                     value = customHexColor,
                     onValueChange = onCustomHexColorChange,
-                    enabled = PremiumFeatureAccess.canUseCustomHexThemes(isPremium),
                     label = { Text("Custom hex color (#RRGGBB)") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("premium-custom-hex")
+                    modifier = Modifier.fillMaxWidth().testTag("settings-custom-hex")
                 )
                 Button(
-                    enabled = PremiumFeatureAccess.canUseCustomHexThemes(isPremium) &&
-                        customHexColor.matches(Regex("^#[0-9A-Fa-f]{6}$")),
+                    enabled = customHexColor.matches(Regex("^#[0-9A-Fa-f]{6}$")),
                     onClick = onSaveCustomHexTheme,
-                    modifier = (Modifier.testTag("premium-save-custom-hex-theme")).vibeButtonTarget(),
+                    modifier = (Modifier.testTag("settings-save-custom-hex-theme")).vibeButtonTarget(),
             contentPadding = VibeFilledButtonContentPadding,
         ) { VibeButtonLabel("Save custom accent theme") }
                 val savedColors = remember(savedCustomHexThemes) {
@@ -1060,9 +972,9 @@ private fun SettingsScreen(
                 }
                 var savedThemeMenuExpanded by remember { mutableStateOf(false) }
                 OutlinedButton(
-                    enabled = PremiumFeatureAccess.canUseCustomHexThemes(isPremium) && savedColors.isNotEmpty(),
+                    enabled = savedColors.isNotEmpty(),
                     onClick = { savedThemeMenuExpanded = true },
-                    modifier = (Modifier.testTag("premium-saved-hex-themes")).vibeButtonTarget(),
+                    modifier = (Modifier.testTag("settings-saved-hex-themes")).vibeButtonTarget(),
             contentPadding = VibeFilledButtonContentPadding,
         ) { VibeButtonLabel("Saved accent themes (" + savedColors.size + ")") }
                 DropdownMenu(savedThemeMenuExpanded, onDismissRequest = { savedThemeMenuExpanded = false }) {
@@ -1076,13 +988,12 @@ private fun SettingsScreen(
                         )
                     }
                 }
-                Text("Typography family · Premium")
+                Text("Typography family")
                 var fontFamilyMenuExpanded by remember { mutableStateOf(false) }
                 Box {
                     OutlinedButton(
-                        enabled = PremiumFeatureAccess.canUseTypographyControls(isPremium),
                         onClick = { fontFamilyMenuExpanded = true },
-                        modifier = (Modifier.testTag("premium-typography-family")).vibeButtonTarget(),
+                        modifier = (Modifier.testTag("settings-typography-family")).vibeButtonTarget(),
             contentPadding = VibeFilledButtonContentPadding,
         ) { VibeButtonLabel(
                         when (fontFamilyChoice) {
@@ -1104,27 +1015,19 @@ private fun SettingsScreen(
                         }
                     }
                 }
-                Text("Typography size · Premium")
+                Text("Typography size")
                 Slider(
                     value = fontScale.coerceIn(0.75f, 1.6f),
                     onValueChange = onFontScaleChange,
                     valueRange = 0.75f..1.6f,
-                    enabled = PremiumFeatureAccess.canUseTypographyControls(isPremium),
-                    modifier = Modifier.testTag("premium-typography-scale")
+                    modifier = Modifier.testTag("settings-typography-scale")
                 )
                 Text("Scale: " + (fontScale * 100f).toInt() + "%")
-                if (!isPremium) {
-                    Text("Unlock custom hex themes and adjustable typography with Premium.")
-                    TextButton(
-            modifier = Modifier.vibeButtonTarget(),onClick = onPremiumUpgrade,
-            contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Upgrade to Premium") }
-                }
             }
         }
 
         Text(
-            "Individual note AES Vault lock is a Premium creation feature. Existing locked notes can still be unlocked on Free.",
+            "Protect individual notes with the on-device Vault. A master PIN and optional biometrics keep locked note content private.",
             style = MaterialTheme.typography.bodySmall
         )
         androidx.compose.material3.Card(Modifier.fillMaxWidth().testTag("settings-about-vibesync-notes")) {
@@ -1169,9 +1072,6 @@ private fun GuardedNoteEditor(
     selectedLanguage: String,
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
-    isPremium: Boolean,
-    entitlementResolved: Boolean,
-    onPremiumUpgrade: () -> Unit
 ) {
     // In the production shell, read only the is_locked metadata column before authentication.
     // Do not load Note.body/title/checklist content from the repository while a note is locked.
@@ -1250,9 +1150,6 @@ private fun GuardedNoteEditor(
                     selectedLanguage = selectedLanguage,
                     onBack = onBack,
                     onOpenNote = onOpenNote,
-                    isPremium = isPremium,
-                    entitlementResolved = entitlementResolved,
-                    onPremiumUpgrade = onPremiumUpgrade
                 )
             }
         }
@@ -1263,9 +1160,6 @@ private fun GuardedNoteEditor(
             selectedLanguage = selectedLanguage,
             onBack = onBack,
             onOpenNote = onOpenNote,
-            isPremium = isPremium,
-            entitlementResolved = entitlementResolved,
-            onPremiumUpgrade = onPremiumUpgrade
         )
     }
 }

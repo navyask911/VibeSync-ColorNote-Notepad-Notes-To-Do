@@ -10,7 +10,6 @@ val googleTestAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
 val googleTestAdmobBannerUnitId = "ca-app-pub-3940256099942544/6300978111"
 val productionAdmobAppId = "ca-app-pub-4783826505860771~3032591391"
 val productionAdmobBannerUnitId = "ca-app-pub-4783826505860771/8747952501"
-val testingBillingKeyPlaceholder = "TESTING_BILLING_KEY_PLACEHOLDER"
 val allowTestAdsForRelease = providers.gradleProperty("allowTestAds")
     .map { value ->
         value.toBooleanStrictOrNull()
@@ -34,20 +33,6 @@ val admobBannerUnitId = providers.gradleProperty("vibesyncAdmobBannerUnitId").or
         ?.trim()
         ?.takeIf { it.isNotEmpty() }
     ?: productionAdmobBannerUnitId
-
-// Test-smoke always keeps Billing blank; production packaging gets a non-granting placeholder
-// unless an actual Play Console public key is supplied through a Gradle property or environment.
-val playBillingPublicKey = if (allowTestAdsForRelease) {
-    providers.gradleProperty("vibesyncPlayBillingPublicKey").orNull ?: ""
-} else {
-    providers.gradleProperty("vibesyncPlayBillingPublicKey").orNull
-        ?.trim()
-        ?.takeIf { it.isNotEmpty() }
-        ?: providers.environmentVariable("VIBESYNC_PLAY_BILLING_PUBLIC_KEY").orNull
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-        ?: testingBillingKeyPlaceholder
-}
 
 val copyBrandingLauncherIcons = tasks.register<Copy>("copyBrandingLauncherIcons") {
     from(rootProject.file("branding/android")) {
@@ -178,7 +163,6 @@ android {
         // Debug variants always use Google's official test AdMob identifiers.
         manifestPlaceholders["admobAppId"] = googleTestAdmobAppId
         manifestPlaceholders["admobBannerUnitId"] = googleTestAdmobBannerUnitId
-        manifestPlaceholders["playBillingPublicKey"] = playBillingPublicKey
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -208,8 +192,8 @@ android {
     }
 }
 
-// Production release packaging remains strict by default. The explicitly opted-in
-// test mode accepts only Google's exact test IDs and an empty Play Billing key.
+// Android 1.1.0 ships without in-app purchases. Release monetization validates
+// only the production AdMob app and banner IDs; test-smoke remains explicitly opted in.
 val verifyProductionMonetization = tasks.register("verifyProductionMonetization") {
     group = "verification"
     description = "Checks production monetization configuration or the explicitly opted-in test-only release mode."
@@ -221,19 +205,12 @@ val verifyProductionMonetization = tasks.register("verifyProductionMonetization"
             check(admobBannerUnitId == googleTestAdmobBannerUnitId) {
                 "Test release requires Google's exact official test AdMob banner unit ID."
             }
-            check(playBillingPublicKey.isBlank()) {
-                "Test release must leave the Play Billing public key blank; real purchase verification is unavailable."
-            }
-            logger.lifecycle("Explicit test-only monetization configuration accepted; Play Billing purchase verification is unavailable.")
         } else {
             check(admobAppId.isNotBlank() && !admobAppId.startsWith("ca-app-pub-3940256099942544")) {
                 "Set VIBESYNC_ADMOB_APP_ID or -PvibesyncAdmobAppId to the production AdMob app ID."
             }
             check(admobBannerUnitId.isNotBlank() && !admobBannerUnitId.startsWith("ca-app-pub-3940256099942544")) {
                 "Set VIBESYNC_ADMOB_BANNER_UNIT_ID or -PvibesyncAdmobBannerUnitId to the production banner unit ID."
-            }
-            check(playBillingPublicKey.isNotBlank()) {
-                "Set VIBESYNC_PLAY_BILLING_PUBLIC_KEY or -PvibesyncPlayBillingPublicKey to the Play Console license public key."
             }
         }
     }

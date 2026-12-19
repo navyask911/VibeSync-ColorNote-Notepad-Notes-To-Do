@@ -544,8 +544,10 @@ class FeedWorkflowTest {
 
 
     @Test
-    fun multiSelectMoreMenuDuplicatesChecksAndProtectsLockEntitlement() {
+    fun multiSelectMoreMenuDuplicatesChecksAndAllowsVaultLockWithoutPurchase() {
         withRepository { repository, _ ->
+            val targetContext = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+            com.vibesync.shared.security.AndroidVaultManager(targetContext).setMasterPin("6428")
             val checklist = repository.createNote(type = NoteType.CHECKLIST, title = "Actions checklist")
             repository.upsertChecklistItem(
                 ChecklistItem("action-item", checklist.id, "Finish draft", false, 0L, 1_000L)
@@ -595,10 +597,43 @@ class FeedWorkflowTest {
             composeRule.onNodeWithTag("feed-note-" + checklist.id).performTouchInput { longClick() }
             composeRule.onNodeWithTag("bulk-more").performClick()
             composeRule.onNodeWithTag("bulk-lock").performClick()
-            assertEquals("Free users must not gain a Vault lock through multi-select.", false, repository.getNote(checklist.id)?.isLocked)
+            composeRule.waitUntil(5_000) { repository.getNote(checklist.id)?.isLocked == true }
+            assertTrue("Vault lock creation is available without an in-app purchase.", repository.getNote(checklist.id)?.isLocked == true)
         }
     }
 
+
+    @Test
+    fun homeFeedShowsExactlyOneBannerPlacementWhenAdsAreReady() {
+        withRepository { repository, _ ->
+            composeRule.setContent {
+                ApplyVibeSyncTheme(VibeTheme.PRIVACY_CLARITY) {
+                    NotesFeedContent(
+                        modifier = Modifier,
+                        repository = repository,
+                        status = NoteStatus.ACTIVE,
+                        databaseLoading = false,
+                        databaseFailed = false,
+                        selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
+                        onOpenNote = {},
+                        isPremium = false,
+                        adsReady = true,
+                        feedBannerContent = {
+                            androidx.compose.foundation.layout.Box(Modifier.testTag("feed-ad-banner"))
+                        }
+                    )
+                }
+            }
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithTag("feed-ad-banner").fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals(
+                "Only one Home Feed banner placement should be rendered.",
+                1,
+                composeRule.onAllNodesWithTag("feed-ad-banner").fetchSemanticsNodes().size
+            )
+        }
+    }
 
     @Test
     fun notesFeedHeaderFilterStripAndDesignedEmptyStateKeepBothQuickCreateFlows() {

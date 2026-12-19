@@ -15,7 +15,7 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 - Set the Android application ID to `com.vibesyncNotepad.android`.
 - Enabled R8 release minification and resource shrinking.
 - Refreshed Android release and signing documentation.
-- Production AdMob defaults are configured; Play Billing remains on a fail-closed testing placeholder until the real Play Console RSA key is supplied.
+- Removed Play Billing and IAP for the initial 1.1.0 release; all app features are free and supported by the consent-gated Home Feed AdMob banner.
 
 ## [Unreleased]
 

@@ -24,9 +24,9 @@ object AndroidRevisionRetention {
         }
     }
 
-    fun pruneAll(database: SqlDatabase, isPremium: Boolean, nowMillis: Long) {
-        val olderThan = if (isPremium) nowMillis - NINETY_DAYS_MILLIS else Long.MIN_VALUE
-        val maxCount = if (isPremium) 0 else 1
+    fun pruneAll(database: SqlDatabase, nowMillis: Long) {
+        val olderThan = nowMillis - NINETY_DAYS_MILLIS
+        val maxCount = 0
         database.transaction {
             val noteIds = database.query(
                 "SELECT DISTINCT note_id FROM local_revisions"

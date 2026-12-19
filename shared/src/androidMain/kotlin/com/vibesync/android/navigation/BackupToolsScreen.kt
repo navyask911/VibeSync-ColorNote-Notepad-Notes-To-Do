@@ -39,7 +39,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
-import com.vibesync.android.monetization.PremiumFeatureAccess
 import com.vibesync.shared.backup.BackupRestoreMode
 import com.vibesync.shared.backup.ColorNoteImportPreview
 import com.vibesync.shared.backup.ColorNoteImporter
@@ -102,9 +101,6 @@ fun BackupToolsScreen(
     repository: NotesRepository?,
     database: SqlDatabase?,
     vaultManager: AndroidVaultManager,
-    isPremium: Boolean = false,
-    entitlementResolved: Boolean = false,
-    onPremiumUpgrade: () -> Unit = {},
     startColorNoteImport: Boolean = false,
     onWelcomeImportStarted: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -135,13 +131,6 @@ fun BackupToolsScreen(
     }
 
     LaunchedEffect(repository) { reloadNotes() }
-    LaunchedEffect(isPremium, entitlementResolved) {
-        if (entitlementResolved && !isPremium) {
-            ScheduledLocalBackup.cancel(context)
-            backupDueAt = 0L
-        }
-    }
-
     fun fileName(uri: Uri): String {
         val cursor = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
         return cursor?.use { if (it.moveToFirst()) it.getString(0) else null }
@@ -286,11 +275,6 @@ fun BackupToolsScreen(
     }
 
     fun beginNoteExport(note: Note, format: String) {
-        if (format == "pdf" && !PremiumFeatureAccess.canExportPdf(isPremium)) {
-            onPremiumUpgrade()
-            status = "Formatted PDF export is a Premium feature."
-            return
-        }
         val repo = repository ?: return
         scope.launch {
             try {
@@ -298,7 +282,7 @@ fun BackupToolsScreen(
                 val content = when (format) {
                     "txt" -> OfflineNoteExporter.plainText(note, items).toByteArray(Charsets.UTF_8)
                     "md" -> OfflineNoteExporter.markdown(note, items).toByteArray(Charsets.UTF_8)
-                    // Premium-only PDF rendering remains entirely on-device.
+                    // Formatted PDF rendering remains entirely on-device.
                     "pdf" -> withContext(Dispatchers.Default) { OfflineNoteExporter.pdf(note, items) }
                     else -> error("Unsupported export format.")
                 }
@@ -322,12 +306,6 @@ fun BackupToolsScreen(
     }
 
     fun runBackup(password: CharArray, scheduled: Boolean) {
-        if (scheduled && !PremiumFeatureAccess.canScheduleBackups(isPremium)) {
-            password.fill('\u0000')
-            onPremiumUpgrade()
-            status = "Automated scheduled local backups require Premium."
-            return
-        }
         val db = database ?: return
         scope.launch {
             var archive: ByteArray? = null
@@ -496,7 +474,7 @@ fun BackupToolsScreen(
                     enabled = database != null,
             contentPadding = VibeFilledButtonContentPadding,
         ) { VibeButtonLabel("Restore a .vibesync archive…") }
-                if (isPremium && backupDueAt > 0L) {
+                if (backupDueAt > 0L) {
                     Text("A scheduled backup is due. Enter the password to complete it.", color = MaterialTheme.colorScheme.primary)
                     Button(
             modifier = Modifier.vibeButtonTarget(),onClick = { startBackup(BackupPasswordAction.EXPORT_SCHEDULED) },
@@ -511,15 +489,8 @@ fun BackupToolsScreen(
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Scheduled local backups", style = MaterialTheme.typography.titleMedium)
-                Text("Automatic daily and weekly backups are a Premium feature. The background worker only marks a backup as due; open the app and enter the archive password to complete it. No password or key is stored.")
-                if (!isPremium) {
-                    Button(onClick = onPremiumUpgrade, modifier = (Modifier.testTag("premium-scheduled-backup-upgrade")).vibeButtonTarget(),
-            contentPadding = VibeFilledButtonContentPadding,
-        ) {
-                        VibeButtonLabel("Unlock scheduled backups")
-                    }
-                } else {
-                    Text("Destination: ${selectedTreeUri?.lastPathSegment ?: "Not selected"}")
+                Text("Schedule on-device Daily or Weekly backup reminders. The worker only marks a backup as due; open the app and enter the archive password to write the encrypted archive. No password or key is stored.")
+                Text("Destination: ${selectedTreeUri?.lastPathSegment ?: "Not selected"}")
                     OutlinedButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { folderOpenLauncher.launch(null) },
             contentPadding = VibeFilledButtonContentPadding,
@@ -534,12 +505,8 @@ fun BackupToolsScreen(
             modifier = Modifier.vibeButtonTarget(),
                         enabled = selectedTreeUri != null,
                         onClick = {
-                            if (!PremiumFeatureAccess.canScheduleBackups(isPremium)) {
-                                onPremiumUpgrade()
-                                return@Button
-                            }
                             runCatching {
-                                ScheduledLocalBackup.schedule(context, requireNotNull(selectedTreeUri), frequency, isPremium)
+                                ScheduledLocalBackup.schedule(context, requireNotNull(selectedTreeUri), frequency)
                                 status = "${frequency.name.lowercase().replaceFirstChar { it.uppercase() }} local backup due reminder scheduled."
                             }.onFailure { status = "Could not schedule local backup: ${it.message}" }
                         },
@@ -554,7 +521,6 @@ fun BackupToolsScreen(
                     },
             contentPadding = VibeTextButtonContentPadding,
         ) { VibeButtonLabel("Cancel schedule") }
-                }
             }
         }
 
@@ -579,7 +545,7 @@ fun BackupToolsScreen(
         }
 
         Text("Export an individual note or checklist", style = MaterialTheme.typography.titleMedium)
-        Text("TXT and Markdown exports are Free. Formatted PDF export is Premium and is rendered locally on this device.")
+        Text("Export notes and checklists as TXT, Markdown or formatted PDF. Rendering remains on this device.")
         OutlinedTextField(
             value = noteFilter,
             onValueChange = { noteFilter = it },
@@ -611,7 +577,7 @@ fun BackupToolsScreen(
                             TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { beginNoteExport(note, "pdf") },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel(if (isPremium) ".pdf" else ".pdf · Premium") }
+        ) { VibeButtonLabel(".pdf") }
                         }
                     }
                 }

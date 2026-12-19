@@ -27,12 +27,7 @@
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 
-# Google Play Billing 9.2.1 (com.android.billingclient).
-# AndroidMonetization.kt uses BillingClient, ProductDetails, Purchase and its
-# listener interfaces through direct typed calls. No app-owned Billing class
-# is loaded by name, so a package-wide keep rule would unnecessarily pin SDK code.
-
-# GMA Next-Gen 1.7.0 and UMP 4.0.0.
+# GMA Next-Gen 1.7.0 and UMP 4.0.0 (the only Android monetization SDKs).
 # The app calls their public APIs directly. Keep the SDK AAR consumer rules
 # intact; no app-side reflective adapter/model class was found that needs a
 # manual keep rule. Do not keep the entire ads or UMP packages.
@@ -44,7 +39,7 @@
 
 # Tink, Gson, OkHttp and Okio.
 # No direct dependency or app source call site is present in the Android
-# version catalog/source audit. Billing persistence uses org.json JSONObject,
+# version catalog/source audit. Local JSON parsing uses org.json JSONObject,
 # while backup serialization uses the app's explicit format. Do not add broad
 # keeps for absent or merely transitive packages; any adopted AAR consumer
 # rules are merged by R8 automatically.

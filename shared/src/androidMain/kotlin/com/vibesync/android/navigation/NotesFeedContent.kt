@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vibesync.android.monetization.AdMobFeedBanner
-import com.vibesync.android.monetization.PremiumFeatureAccess
 import com.vibesync.shared.StickyNotePalette
 import com.vibesync.shared.StringCatalog
 import com.vibesync.shared.data.*
@@ -228,10 +227,6 @@ fun NotesFeedContent(
         }
     }
     fun lockSelected() {
-        if (!PremiumFeatureAccess.canCreateVaultLocks(isPremium)) {
-            Toast.makeText(context, "Creating a new Vault lock requires Premium.", Toast.LENGTH_LONG).show()
-            return
-        }
         if (!vaultManager.hasMasterPin()) {
             Toast.makeText(context, "Set a master PIN in Settings before locking notes.", Toast.LENGTH_LONG).show()
             return

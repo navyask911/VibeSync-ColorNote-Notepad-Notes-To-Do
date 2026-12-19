@@ -5,7 +5,6 @@
     <uses-feature android:name="android.hardware.biometrics" android:required="false" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
-    <uses-permission android:name="com.android.vending.BILLING" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- User-created reminders require user-approved exact scheduling access on Android 12+. -->
@@ -24,8 +23,7 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <!-- Remove both legacy and GMA Next-Gen eager startup providers. Premium entitlement
-             must resolve before any Mobile Ads SDK initialization or ad-network request. -->
+        <!-- Remove eager Ads providers; the app initializes GMA Next-Gen only after UMP consent. -->
         <provider
             android:name="com.google.android.gms.ads.MobileAdsInitProvider"
             tools:node="remove" />
@@ -38,9 +36,6 @@
         <meta-data
             android:name="com.vibesync.android.ADMOB_BANNER_ID"
             android:value="${admobBannerUnitId}" />
-        <meta-data
-            android:name="com.vibesync.android.PLAY_BILLING_PUBLIC_KEY"
-            android:value="${playBillingPublicKey}" />
         <receiver
             android:name="com.vibesync.android.navigation.ReminderActionReceiver"
             android:enabled="true"

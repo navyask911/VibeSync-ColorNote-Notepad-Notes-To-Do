@@ -167,7 +167,6 @@ class NavigationShellRenderTest {
         val databaseName = "monetization-shell-" + UUID.randomUUID() + ".db"
         val database = AndroidEncryptedDatabase.open(context, databaseName)
         val repository = NotesRepository(database) { System.currentTimeMillis() }
-        val premiumState = mutableStateOf(false)
         try {
             repository.createNote(title = "Monetization route note", body = "Local content only")
             composeRule.setContent {
@@ -179,7 +178,6 @@ class NavigationShellRenderTest {
                             onThemeSelected = {},
                             selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
                             onLanguageSelected = {},
-                            isPremium = premiumState.value,
                             adsReady = true,
                             feedBannerContent = {
                                 Layout(
@@ -282,11 +280,6 @@ class NavigationShellRenderTest {
             composeRule.waitUntil(timeoutMillis = 10_000) {
                 composeRule.onAllNodesWithTag("test-free-home-feed-banner")
                     .fetchSemanticsNodes().size == 1
-            }
-            premiumState.value = true
-            composeRule.waitUntil(timeoutMillis = 10_000) {
-                composeRule.onAllNodesWithTag("test-free-home-feed-banner")
-                    .fetchSemanticsNodes().isEmpty()
             }
         } finally {
             composeRule.runOnUiThread { composeRule.activity.setContent { } }

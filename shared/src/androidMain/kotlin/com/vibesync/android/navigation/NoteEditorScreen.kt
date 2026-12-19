@@ -117,7 +117,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import com.vibesync.android.monetization.PremiumFeatureAccess
 import android.widget.Toast
 import java.util.UUID
 import kotlin.math.abs
@@ -136,9 +135,6 @@ fun NoteEditorScreen(
     selectedLanguage: String,
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
-    isPremium: Boolean = false,
-    entitlementResolved: Boolean = false,
-    onPremiumUpgrade: () -> Unit = {}
 ) {
     val loadState by produceState<EditorLoadState>(EditorLoadState.Loading, repository, noteId) {
         value = if (repository == null) EditorLoadState.Missing else withContext(Dispatchers.IO) {
@@ -157,7 +153,6 @@ fun NoteEditorScreen(
         }
         is EditorLoadState.Ready -> ActiveNoteEditor(
             repository!!, database, state.note, state.items, state.reminders, selectedLanguage, onBack, onOpenNote,
-            isPremium, entitlementResolved, onPremiumUpgrade
         )
     }
 }
@@ -227,9 +222,6 @@ private fun ActiveNoteEditor(
     selectedLanguage: String,
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
-    isPremium: Boolean,
-    entitlementResolved: Boolean,
-    onPremiumUpgrade: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -244,12 +236,10 @@ private fun ActiveNoteEditor(
     var revisionJob by remember(note.id) { mutableStateOf<Job?>(null) }
     var revisionRows by remember(note.id) { mutableStateOf(emptyList<com.vibesync.shared.data.LocalRevision>()) }
     var showVersionHistory by remember(note.id) { mutableStateOf(false) }
-    LaunchedEffect(note.id, isPremium, entitlementResolved) {
-        if (entitlementResolved) {
-            val cutoff = if (isPremium) System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L else Long.MIN_VALUE
-            withContext(Dispatchers.IO) {
-                repository.pruneAndroidRevisions(database, note.id, cutoff, if (isPremium) 0 else 1)
-            }
+    LaunchedEffect(note.id) {
+        val cutoff = System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
+        withContext(Dispatchers.IO) {
+            repository.pruneAndroidRevisions(database, note.id, cutoff, 0)
         }
     }
     var title by remember(note.id) { mutableStateOf(note.title) }
@@ -343,17 +333,8 @@ private fun ActiveNoteEditor(
                 if (pending != previous) {
                     withContext(Dispatchers.IO) {
                         repository.saveRevision(note.id, encodeLocalRevision(previous))
-                        val cutoff = when {
-                            !entitlementResolved -> Long.MIN_VALUE
-                            isPremium -> System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
-                            else -> Long.MIN_VALUE
-                        }
-                        repository.pruneAndroidRevisions(
-                            database,
-                            note.id,
-                            cutoff,
-                            if (!entitlementResolved || isPremium) 0 else 1
-                        )
+                        val cutoff = System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
+                        repository.pruneAndroidRevisions(database, note.id, cutoff, 0)
                     }
                     revisionBaseline = pending
                     revisionPending = null
@@ -371,17 +352,8 @@ private fun ActiveNoteEditor(
         if (pending != previous) {
             withContext(Dispatchers.IO) {
                 repository.saveRevision(note.id, encodeLocalRevision(previous))
-                val cutoff = when {
-                    !entitlementResolved -> Long.MIN_VALUE
-                    isPremium -> System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
-                    else -> Long.MIN_VALUE
-                }
-                repository.pruneAndroidRevisions(
-                    database,
-                    note.id,
-                    cutoff,
-                    if (!entitlementResolved || isPremium) 0 else 1
-                )
+                val cutoff = System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
+                repository.pruneAndroidRevisions(database, note.id, cutoff, 0)
             }
             revisionBaseline = pending
             revisionPending = null
@@ -390,10 +362,6 @@ private fun ActiveNoteEditor(
     }
 
     fun openVersionHistory() {
-        if (!PremiumFeatureAccess.canViewNinetyDayHistory(isPremium)) {
-            onPremiumUpgrade()
-            return
-        }
         scope.launch {
             val cutoff = System.currentTimeMillis() - 90L * 24L * 60L * 60L * 1000L
             revisionRows = withContext(Dispatchers.IO) {
@@ -575,11 +543,7 @@ private fun ActiveNoteEditor(
                         DropdownMenuItem(text = { Text(if (locked) "Unlock" else "Lock") }, onClick = {
                             overflowExpanded = false
                             val nextLocked = !locked
-                            if (nextLocked && !PremiumFeatureAccess.canCreateVaultLocks(isPremium)) {
-                                Toast.makeText(context, "Individual note Vault lock is a Premium feature.", Toast.LENGTH_LONG).show()
-                                onPremiumUpgrade()
-                                saveError = false
-                            } else if (nextLocked && !vaultManager.hasMasterPin()) {
+                            if (nextLocked && !vaultManager.hasMasterPin()) {
                                 saveError = true
                             } else {
                                 scope.launch {
@@ -687,10 +651,10 @@ private fun ActiveNoteEditor(
                                 overflowExpanded = false
                             }, modifier = Modifier.testTag("checklist-uncheck-all"))
                         }
-                        DropdownMenuItem(text = { Text(if (isPremium) "Version history" else "Version history · Premium") }, onClick = {
+                        DropdownMenuItem(text = { Text("Version history") }, onClick = {
                             overflowExpanded = false
                             openVersionHistory()
-                        }, modifier = Modifier.testTag("premium-version-history"))
+                        }, modifier = Modifier.testTag("version-history"))
                     }
                 }
             }

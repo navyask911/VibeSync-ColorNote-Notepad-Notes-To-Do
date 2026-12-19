@@ -1,7 +1,6 @@
 package com.vibesync.shared.backup
 
 import android.content.Context
-import com.vibesync.android.monetization.PremiumFeatureAccess
 import android.net.Uri
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -35,7 +34,6 @@ enum class ScheduledBackupFrequency(val intervalDays: Long) {
 }
 
 /**
- * PREMIUM CAPABILITY (entitlement enforcement intentionally deferred to Phase 4 Step 2):
  * WorkManager schedules a local due event, not a credential-bearing silent export.
  * Since the backup password and derived key may never be persisted, a periodic worker
  * cannot safely create a password-encrypted archive without the user present. The worker
@@ -53,12 +51,8 @@ object ScheduledLocalBackup {
     fun schedule(
         context: Context,
         destination: Uri,
-        frequency: ScheduledBackupFrequency,
-        isPremium: Boolean
+        frequency: ScheduledBackupFrequency
     ) {
-        require(PremiumFeatureAccess.canScheduleBackups(isPremium)) {
-            "Automated scheduled local backups require VibeSync Premium."
-        }
         DeviceLocalStoragePolicy.requireDeviceLocal(destination)
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         check(prefs.edit()

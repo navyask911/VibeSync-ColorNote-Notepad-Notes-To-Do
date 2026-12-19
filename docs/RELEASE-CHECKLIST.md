@@ -9,7 +9,7 @@
 - [ ] PR validation on the final commit: Android debug APK assemble succeeds.
 - [ ] KVM hardware acceleration verification succeeds.
 - [ ] Android SQLCipher / FTS5 instrumentation succeeds with no failures, errors or skipped tests.
-- [ ] Existing Phase 4 baseline is preserved: 81 tests across 12 suites (AndroidVault 6, AndroidWidgets 7, Editor 6, EncryptedRepository 3, Feed 9, Monetization 13, NavigationRouting 6, NavigationShellRender 3, Phase3Step1 11, PortableBackup 10, SqlCipherFts5Smoke 1, Step3 6).
+- [ ] Keep the current Android feature/instrumentation suite green. The Android 1.1.0 monetization tests cover UMP-before-GMA ordering, denied-consent gating, the default `npa=1` extra and disabled GMA SDK crash handler; the Feed suite covers the single Home Feed banner placement.
 - [ ] Phase 5 welcome/import, RTL, compact banner and ad-request-extras tests pass.
 - [ ] `verifyAndroidPrivacyDependencies` passes on debug and release runtime classpaths. Review the resolved module list emitted in CI.
 - [ ] Confirm no workflow changes or iOS gate changes are included in the release PR.
@@ -18,9 +18,9 @@
 ## 2. Privacy, SDK and network review
 
 - [ ] Recheck [PRIVACY-AUDIT.md](PRIVACY-AUDIT.md) against the exact release source and AAB.
-- [ ] Confirm note titles/bodies, checklists, search, reminders, filenames and backup content never appear in Billing, UMP or ad request payloads.
-- [ ] Perform a controlled physical-device network capture using synthetic notes. Review Free and Premium-first startup, local edits/search/reminders/widgets, local import/export and backup/restore.
-- [ ] Confirm Premium-first startup performs no UMP call, GMA initialization or ad request. Distinguish Google Play Billing entitlement checks from advertising traffic.
+- [ ] Confirm note titles/bodies, checklists, search, reminders, filenames and backup content never appear in UMP or ad request payloads.
+- [ ] Perform a controlled physical-device network capture using synthetic notes. Review UMP consent handling, GMA initialization, the Home Feed banner, local edits/search/reminders/widgets, local import/export and backup/restore.
+- [ ] Confirm UMP consent handling occurs before GMA initialization and that a single Home Feed banner is the only ad placement. Android 1.1.0 has no Play Billing or in-app purchase network flow.
 - [ ] Inspect the resolved Android runtime graph for analytics, tracking, telemetry and crash-reporting SDK additions. Compare all changes against the approved SDK list.
 - [ ] Verify the release AAB uses `InitializationConfig.Builder.disableSdkCrashReporting()`; the Android test must assert GMA's default uncaught-exception handler is disabled. This does not waive other GMA diagnostic/interaction disclosures.
 - [ ] Verify exact GMA Next-Gen 1.7.0 and UMP 4.0.0 data disclosures. Complete [PLAY-DATA-SAFETY.md](PLAY-DATA-SAFETY.md) against the production AAB; do not submit a tier-specific declaration for one package.
@@ -36,7 +36,7 @@ Test at least one current device from each OEM family, recording model, Android 
 - [ ] Test app lock on a physical device with enrolled strong biometric authentication.
 - [ ] Test master-PIN fallback, wrong PIN, background timeout and cold-start lock behavior.
 - [ ] Test per-note Vault unlock and locked-widget masking.
-- [ ] Record Android Keystore security level (TEE or StrongBox) from the actual device. Verify encrypted entitlement persistence across restart. Test a device without hardware-backed storage and confirm the fail-closed behavior.
+- [ ] Record Android Keystore security level (TEE or StrongBox) from the actual device. Verify Vault key protection, per-note locks, master-PIN fallback and biometric unlock across restart.
 - [ ] Test credential invalidation and reinstall/restore behavior where practical.
 
 ### Widgets
@@ -86,17 +86,14 @@ OEM reminders:
 - [ ] Test scheduled due markers across Doze, reboot, app restart and OEM battery restrictions. Confirm user must re-enter the backup password to write the archive; no password or derived key is persisted.
 - [ ] Test TXT, Markdown and PDF local exports.
 
-## 4. Real Google Play Billing and AdMob / UMP QA
+## 4. Android 1.1.0 AdMob / UMP QA — no in-app purchases
 
-- [ ] Configure Play subscription `vibesync_premium_annual` with an auto-renewing annual `P1Y` phase and infinite recurring mode.
-- [ ] Configure ₹299/year India reference pricing and storefront-specific localized prices.
-- [ ] Test real purchase, pending purchase, cancellation, renewal, refund/revocation, restore and account switching using Play test tracks / authorized testers.
-- [ ] Verify purchase signature, product, package, purchased state and acknowledgement.
-- [ ] Test 365-day offline entitlement continuity, stale-cache expiry and hardware-Keystore-unavailable fail-closed behavior.
-- [ ] Supply production AdMob application ID, banner unit ID and Play Console RSA public key externally. Keep all publisher secrets out of Git.
+- [ ] Confirm the Android release contains no Play Billing SDK, Billing client, `com.android.vending.BILLING` permission, purchase verifier, restore-purchases action, subscription SKU or Premium upgrade UI.
+- [ ] Confirm all app features are available without payment: local PDF export, encrypted backup/restore, scheduled local backup reminders, custom themes, typography, Vault locks, widgets and 90-day revision history.
 - [ ] Test UMP consent and privacy-options UI for relevant regions, consent denied/restricted states, and cached consent.
-- [ ] Verify a single anchored adaptive banner only on the main Home Feed, no content on ad requests and the `npa=1` extra.
-- [ ] Verify Premium-first startup skips UMP and GMA; verify an in-process Free-to-Premium upgrade removes the banner and stops subsequent app-created banner requests (the SDK cannot be unloaded once initialized).
+- [ ] Verify a single adaptive banner only on the active main Home Feed, no other ad formats/placements, no note content in ad requests and the `npa=1` extra.
+- [ ] Verify GMA initialization occurs only after UMP consent handling; verify no ad banner is rendered on editor, checklist, Archive, Trash, calendar, Backup & Vault, About Us or Settings screens.
+- [ ] Confirm the production AdMob app ID and banner unit ID in the Android release configuration are the real publisher IDs and do not use Google's test-ID prefix.
 - [ ] Complete the exact-version Google Play Data Safety and privacy-policy review.
 
 ## 5. App-ads.txt and store listing
@@ -116,9 +113,9 @@ The **Android Signed Release** workflow runs only for pushes to `main`,
 signing configuration remain unchanged.
 
 - [ ] Confirm the four Actions secrets are configured: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
-- [ ] For `build_mode=production` (the safe default and all push/tag runs), configure all three production Actions variables: `VIBESYNC_ADMOB_APP_ID`, `VIBESYNC_ADMOB_BANNER_UNIT_ID`, and `VIBESYNC_PLAY_BILLING_PUBLIC_KEY`. They must be production values, not Google test IDs.
+- [ ] For `build_mode=production` (the safe default and all push/tag runs), confirm the committed production AdMob app ID and banner unit ID are correct. Gradle property and environment overrides are optional; the production guard rejects Google's test-ID prefix.
 - [ ] Confirm the installed application ID is `com.vibesyncNotepad.android` (Android Gradle namespace remains `com.vibesync.android`), `versionName` is `1.1.0`, and `versionCode` is `2`; verify the version code is accepted by Play Console before release.
-- [ ] R8 minification and resource shrinking are enabled for the release build only. After merge, dispatch **Android Signed Release** from `main` with `build_mode=test-smoke`, inspect the minified APK/AAB, install the test-smoke APK on a physical device, and exercise SQLCipher, Billing, widgets and core Compose flows. The Android PR-validation gate builds the debug APK and does not exercise the minified release variant.
+- [ ] R8 minification and resource shrinking are enabled for the release build only. Inspect the signed release APK/AAB and exercise SQLCipher, Vault, widgets, AdMob consent/banner behavior and core Compose flows. The Android PR-validation gate builds the debug APK and does not exercise the minified release variant.
 
 ### Automated production release from a version tag
 
@@ -126,8 +123,8 @@ A push of a version tag matching `v*` starts **Android Signed Release**
 automatically in production mode. A tag push has no `workflow_dispatch`
 inputs; preflight resolves it to `build_mode=production`. Do not expect
 or set a mode input for a tag. The production run requires all four signing
-secrets and all three production Actions variables; a missing item makes
-preflight fail with a non-zero workflow result before keystore decode/build.
+secrets. Production AdMob IDs are provided by the committed release defaults
+and may be overridden with optional environment variables or Gradle properties.
 
 From a local checkout positioned on the release commit on `main`, after
 checking the release version/code and confirming the tag is unused, run:
@@ -181,10 +178,10 @@ The exact non-secret input is `build_mode=test-smoke`. Do not look for or set
 a second `allow_test_ads` boolean; it has been removed. Test-smoke mode is
 accepted only for manual dispatch from `main`.
 
-- [ ] Confirm the four signing secrets are configured. Production AdMob/Billing variables are not needed for this mode.
+- [ ] Confirm the four signing secrets are configured. Test-smoke uses Google's pinned test AdMob IDs and does not use Play Billing.
 - [ ] Confirm the workflow summary reports `build_mode=test-smoke` and preflight is READY.
 - [ ] Confirm the artifact is labeled `TEST-ADS-DEVICE-SMOKE` and contains only Google's pinned test app/banner IDs.
-- [ ] The test build has an empty Billing public key. Purchase signature verification returns no verified purchase; real purchase/restore flows remain untested. Do not interpret the absence of purchase verification as a successful test purchase.
+- [ ] Confirm the test-smoke artifact is clearly labeled `TEST-ADS-DEVICE-SMOKE` and is never uploaded to Play Console.
 - [ ] Never upload test-ad artifacts to Play Console.
 
 ### Fail-closed preflight behavior
@@ -195,11 +192,12 @@ completed preflight successfully while skipping the signed-build job. That
 is no longer an acceptable outcome.
 
 The revised preflight records the selected mode and received non-secret
-input in the job summary. An invalid/missing mode, missing signing secret,
-or missing production variable in production mode exits non-zero and fails
-the workflow run. The summary lists missing setting names and states why
-the build did not start; values are never printed. A preflight failure cannot
-appear as a green workflow with a skipped build.
+input in the job summary. An invalid/missing mode or missing signing secret exits non-zero and fails
+the workflow run. The summary lists missing signing-secret names and states why
+the build did not start; values are never printed. Production AdMob values
+come from committed release defaults with optional overrides; the Gradle
+guard rejects Google's test-ID prefix. A preflight failure cannot appear as
+a green workflow with a skipped build.
 
 ## 7. Explicitly deferred
 
