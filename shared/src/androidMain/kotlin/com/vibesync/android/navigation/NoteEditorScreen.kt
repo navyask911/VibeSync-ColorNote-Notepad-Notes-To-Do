@@ -790,7 +790,6 @@ private fun ActiveNoteEditor(
                         }
                     }
                 }
-            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("${EditorTextRules.wordCount(body.text)} ${StringCatalog.text("editor.words", selectedLanguage)}")
                 Text("${EditorTextRules.characterCount(body.text)} ${StringCatalog.text("editor.characters", selectedLanguage)}")
