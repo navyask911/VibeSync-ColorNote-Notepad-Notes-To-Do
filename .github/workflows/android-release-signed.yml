@@ -40,9 +40,6 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          VIBESYNC_ADMOB_APP_ID: ${{ vars.VIBESYNC_ADMOB_APP_ID }}
-          VIBESYNC_ADMOB_BANNER_UNIT_ID: ${{ vars.VIBESYNC_ADMOB_BANNER_UNIT_ID }}
-          VIBESYNC_PLAY_BILLING_PUBLIC_KEY: ${{ vars.VIBESYNC_PLAY_BILLING_PUBLIC_KEY }}
         run: |
           set -euo pipefail
           set +x
@@ -96,11 +93,6 @@ jobs:
           [[ -n "${KEYSTORE_PASSWORD:-}" ]] || missing+=("KEYSTORE_PASSWORD (Actions secret)")
           [[ -n "${KEY_ALIAS:-}" ]] || missing+=("KEY_ALIAS (Actions secret)")
           [[ -n "${KEY_PASSWORD:-}" ]] || missing+=("KEY_PASSWORD (Actions secret)")
-          if [[ "$test_release" != "true" ]]; then
-            [[ -n "${VIBESYNC_ADMOB_APP_ID:-}" ]] || missing+=("VIBESYNC_ADMOB_APP_ID (Actions variable)")
-            [[ -n "${VIBESYNC_ADMOB_BANNER_UNIT_ID:-}" ]] || missing+=("VIBESYNC_ADMOB_BANNER_UNIT_ID (Actions variable)")
-            [[ -n "${VIBESYNC_PLAY_BILLING_PUBLIC_KEY:-}" ]] || missing+=("VIBESYNC_PLAY_BILLING_PUBLIC_KEY (Actions variable)")
-          fi
           if (( ${#missing[@]} > 0 )); then
             fail_preflight "Missing required settings for build_mode=$build_mode: ${missing[*]}. The signed build job was not started."
           fi
@@ -112,8 +104,8 @@ jobs:
               echo "- Production monetization variables are not required in test-smoke mode."
               echo "- Expected artifact label: TEST-ADS-DEVICE-SMOKE (device testing only; never for Play Console)."
             else
-              echo "- All three production monetization variables are present (presence checked only; values are never displayed)."
-              echo "- Production monetization remains strict; the Gradle production guard is unchanged."
+              echo "- Production AdMob IDs are available from committed release defaults when optional Actions Variables are absent."
+              echo "- A missing Play Billing key falls back to a testing placeholder that the Android purchase verifier rejects; real billing remains unavailable until the Play Console RSA key is configured."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           echo "Preflight passed for build_mode=$build_mode."

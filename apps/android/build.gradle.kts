@@ -8,6 +8,9 @@ plugins {
 
 val googleTestAdmobAppId = "ca-app-pub-3940256099942544~3347511713"
 val googleTestAdmobBannerUnitId = "ca-app-pub-3940256099942544/6300978111"
+val productionAdmobAppId = "ca-app-pub-4783826505860771~3032591391"
+val productionAdmobBannerUnitId = "ca-app-pub-4783826505860771/8747952501"
+val testingBillingKeyPlaceholder = "TESTING_BILLING_KEY_PLACEHOLDER"
 val allowTestAdsForRelease = providers.gradleProperty("allowTestAds")
     .map { value ->
         value.toBooleanStrictOrNull()
@@ -16,18 +19,35 @@ val allowTestAdsForRelease = providers.gradleProperty("allowTestAds")
     .orElse(false)
     .get()
 
-val admobAppId = providers.gradleProperty("vibesyncAdmobAppId")
-    .orElse(providers.environmentVariable("VIBESYNC_ADMOB_APP_ID"))
-    .orElse(googleTestAdmobAppId)
-    .get()
-val admobBannerUnitId = providers.gradleProperty("vibesyncAdmobBannerUnitId")
-    .orElse(providers.environmentVariable("VIBESYNC_ADMOB_BANNER_UNIT_ID"))
-    .orElse(googleTestAdmobBannerUnitId)
-    .get()
-val playBillingPublicKey = providers.gradleProperty("vibesyncPlayBillingPublicKey")
-    .orElse(providers.environmentVariable("VIBESYNC_PLAY_BILLING_PUBLIC_KEY"))
-    .orElse("")
-    .get()
+// Blank or unset Actions Variables must not override the committed production AdMob defaults.
+val admobAppId = providers.gradleProperty("vibesyncAdmobAppId").orNull
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: providers.environmentVariable("VIBESYNC_ADMOB_APP_ID").orNull
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+    ?: productionAdmobAppId
+val admobBannerUnitId = providers.gradleProperty("vibesyncAdmobBannerUnitId").orNull
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: providers.environmentVariable("VIBESYNC_ADMOB_BANNER_UNIT_ID").orNull
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+    ?: productionAdmobBannerUnitId
+
+// Test-smoke always keeps Billing blank; production packaging gets a non-granting placeholder
+// unless an actual Play Console public key is supplied through a Gradle property or environment.
+val playBillingPublicKey = if (allowTestAdsForRelease) {
+    providers.gradleProperty("vibesyncPlayBillingPublicKey").orNull ?: ""
+} else {
+    providers.gradleProperty("vibesyncPlayBillingPublicKey").orNull
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?: providers.environmentVariable("VIBESYNC_PLAY_BILLING_PUBLIC_KEY").orNull
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+        ?: testingBillingKeyPlaceholder
+}
 
 val copyBrandingLauncherIcons = tasks.register<Copy>("copyBrandingLauncherIcons") {
     from(rootProject.file("branding/android")) {

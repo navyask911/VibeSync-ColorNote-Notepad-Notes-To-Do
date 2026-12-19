@@ -228,6 +228,41 @@ class MonetizationWorkflowTest {
     }
 
     @Test
+    fun testingBillingPlaceholderNeverVerifiesValidPurchaseOrGrantsPremium() = runBlocking {
+        val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+        val purchaseTime = 1_800_000_000_000L
+        val purchaseToken = "testing-placeholder-purchase-token"
+        val json = """{"productId":"vibesync_premium_annual","purchaseTime":$purchaseTime,"purchaseState":0,"packageName":"${context.packageName}","purchaseToken":"$purchaseToken"}"""
+        val signer = Signature.getInstance("SHA1withRSA")
+        signer.initSign(pair.private)
+        signer.update(json.toByteArray(Charsets.UTF_8))
+        val signature = Base64.encodeToString(signer.sign(), Base64.NO_WRAP)
+        val purchase = StorePurchase(
+            productIds = listOf(PREMIUM_PRODUCT_ID),
+            purchased = true,
+            pending = false,
+            purchaseTimeMillis = purchaseTime,
+            originalJson = json,
+            signature = signature,
+            purchaseToken = purchaseToken,
+            acknowledged = false
+        )
+        val verifier = GooglePlayPurchaseVerifier("TESTING_BILLING_KEY_PLACEHOLDER", context.packageName)
+
+        assertNull(verifier.verify(purchase))
+
+        val cache = MemoryEntitlementStore()
+        val billing = FakeBillingGateway(PurchasesQuery.Success(listOf(purchase)))
+        val repository = SubscriptionRepository(billing, cache, verifier) { purchaseTime }
+        val status = repository.refresh()
+
+        assertEquals(EntitlementTier.FREE, status.tier)
+        assertFalse(status.isPremium)
+        assertEquals(EntitlementTier.FREE, cache.snapshot?.tier)
+        assertTrue(billing.acknowledgedTokens.isEmpty())
+    }
+
+    @Test
     fun gmaInitializationConfigDisablesSdkCrashHandler() {
         assertTrue(GoogleAdsController.isSdkCrashReportingDisabledForTesting())
     }

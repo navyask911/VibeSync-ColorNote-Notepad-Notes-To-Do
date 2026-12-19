@@ -83,6 +83,7 @@ private const val FREE_CACHE_VALIDITY_MILLIS = 6L * MILLIS_PER_HOUR
 private const val ADS_APPLICATION_ID_META = "com.google.android.gms.ads.APPLICATION_ID"
 private const val ADS_BANNER_META = "com.vibesync.android.ADMOB_BANNER_ID"
 private const val PLAY_PUBLIC_KEY_META = "com.vibesync.android.PLAY_BILLING_PUBLIC_KEY"
+private const val TESTING_BILLING_KEY_PLACEHOLDER = "TESTING_BILLING_KEY_PLACEHOLDER"
 
 enum class EntitlementTier { UNKNOWN, FREE, PREMIUM }
 
@@ -163,10 +164,11 @@ class GooglePlayPurchaseVerifier(
     private val expectedPackageName: String? = null
 ) : PurchaseVerifier {
     override fun verify(purchase: StorePurchase): VerifiedPurchase? = runCatching {
-        if (publicKeyBase64.isBlank()) return null
+        val configuredPublicKey = publicKeyBase64.trim()
+        if (configuredPublicKey.isBlank() || configuredPublicKey == TESTING_BILLING_KEY_PLACEHOLDER) return null
         if (PREMIUM_PRODUCT_ID !in purchase.productIds || !purchase.purchased || purchase.pending) return null
         require(purchase.purchaseTimeMillis > 0L)
-        val publicKeyBytes = Base64.decode(publicKeyBase64.trim(), Base64.DEFAULT)
+        val publicKeyBytes = Base64.decode(configuredPublicKey, Base64.DEFAULT)
         val publicKey = KeyFactory.getInstance("RSA").generatePublic(X509EncodedKeySpec(publicKeyBytes))
         publicKeyBytes.fill(0)
         val verifier = Signature.getInstance("SHA1withRSA")
