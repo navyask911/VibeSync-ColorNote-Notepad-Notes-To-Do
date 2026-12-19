@@ -37,6 +37,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.vibesync.shared.LanguageCatalog
+import com.vibesync.shared.StringCatalog
 import com.vibesync.shared.StickyNotePalette
 import com.vibesync.shared.data.ChecklistItem
 import com.vibesync.shared.data.LocalReminder
@@ -57,7 +59,8 @@ import java.util.Locale
 fun ReminderCalendarScreen(
     modifier: Modifier,
     repository: NotesRepository?,
-    onOpenNote: (String) -> Unit
+    onOpenNote: (String) -> Unit,
+    selectedLanguage: String = LanguageCatalog.DEFAULT_LANGUAGE_TAG
 ) {
     val now = System.currentTimeMillis()
     val initialMonth = remember {
@@ -211,7 +214,7 @@ fun ReminderCalendarScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (repository == null) {
-            Text("Local notes are unavailable until the encrypted database opens.", color = MaterialTheme.colorScheme.error)
+            Text(StringCatalog.text("calendar.databaseUnavailable", selectedLanguage), color = MaterialTheme.colorScheme.error)
         }
     }
 
@@ -259,11 +262,11 @@ fun ReminderCalendarScreen(
                     TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { selectedDay = null },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Close") }
+        ) { VibeButtonLabel(StringCatalog.text("editor.close", selectedLanguage)) }
                 }
-                Text("Notes and tasks", style = MaterialTheme.typography.titleSmall)
+                Text(StringCatalog.text("calendar.notesAndTasks", selectedLanguage), style = MaterialTheme.typography.titleSmall)
                 if (selectedNotes.isEmpty() && selectedReminders.isEmpty()) {
-                    Text("Nothing scheduled or created on this date.", style = MaterialTheme.typography.bodyMedium)
+                    Text(StringCatalog.text("calendar.emptyDay", selectedLanguage), style = MaterialTheme.typography.bodyMedium)
                 }
                 LazyColumn(Modifier.heightIn(max = 180.dp)) {
                     items(selectedNotes, key = { "note-${it.id}" }) { note ->
@@ -273,7 +276,7 @@ fun ReminderCalendarScreen(
                                 modifier = (Modifier.fillMaxWidth().testTag("calendar-note-${note.id}")).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
         ) {
-                                Text(if (note.isLocked) "Locked note · Tap to unlock" else note.title.ifBlank { "Untitled note" },
+                                Text(if (note.isLocked) StringCatalog.text("feed.lockedNoteHint", selectedLanguage) else note.title.ifBlank { StringCatalog.text("common.untitledNote", selectedLanguage) },
                                     modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelLarge,
                                     maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
@@ -292,7 +295,7 @@ fun ReminderCalendarScreen(
                         }
                     }
                     items(selectedReminders, key = { "reminder-${it.second.id}" }) { pair ->
-                        val title = if (pair.first.isLocked) "Reminder" else pair.first.title.ifBlank { "Untitled note" }
+                        val title = if (pair.first.isLocked) StringCatalog.text("calendar.reminderFallbackTitle", selectedLanguage) else pair.first.title.ifBlank { StringCatalog.text("common.untitledNote", selectedLanguage) }
                         Text(
                             "${if (pair.second.reminderType == ReminderType.PIN) "📌" else "⏰"} $title",
                             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -308,7 +311,7 @@ fun ReminderCalendarScreen(
                             val note = withContext(Dispatchers.IO) {
                                 repo.createNoteAt(
                                     createdAt = start,
-                                    title = "Daily Journal — ${dayKey(start)}"
+                                    title = StringCatalog.text("calendar.dailyJournalTitle", selectedLanguage, dayKey(start))
                                 )
                             }
                             selectedDay = null
@@ -317,7 +320,7 @@ fun ReminderCalendarScreen(
                     },
                     modifier = (Modifier.fillMaxWidth().testTag("calendar-create-journal")).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Write Daily Journal Note") }
+        ) { VibeButtonLabel(StringCatalog.text("calendar.writeDailyJournal", selectedLanguage)) }
                 Spacer(Modifier.height(12.dp))
             }
         }

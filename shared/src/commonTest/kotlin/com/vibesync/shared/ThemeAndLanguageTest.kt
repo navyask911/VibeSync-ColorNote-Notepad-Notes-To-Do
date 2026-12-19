@@ -32,6 +32,32 @@ class ThemeAndLanguageTest {
     }
 
     @Test
+    fun canonicalEnglishCatalogContainsTheCompleteNewUiAndFormatsPlaceholders() {
+        val requiredKeys = setOf(
+            "settings.advertisingPrivacyTitle",
+            "feed.searchAccessibility",
+            "editor.offlineSpeechPackRequiredDescription",
+            "backup.restoreComplete",
+            "calendar.writeDailyJournal",
+            "reminder.pinMode",
+            "vault.enableBiometricDescription",
+            "welcome.privacyTagline",
+            "theme.privacy_clarity",
+            "color.yellow",
+            "notification.markDone"
+        )
+        assertTrue(StringCatalog.englishKeys.containsAll(requiredKeys))
+        assertEquals("All colors (9)", StringCatalog.text("feed.allColors", "en-US", 9))
+        assertEquals("Copy of Meeting", StringCatalog.text("feed.copyOfTitle", "af", "Meeting"))
+        assertEquals("Scale: 90%", StringCatalog.text("settings.scalePercent", "en-US", 90))
+        assertEquals(
+            "Imported 3 notes from notes.vibesync; 2 unsupported/deleted/folder records skipped.",
+            StringCatalog.text("backup.importedNotes", "en-US", 3, "notes.vibesync", 2)
+        )
+        assertEquals("not.a.catalog.key", StringCatalog.text("not.a.catalog.key", "unsupported"))
+    }
+
+    @Test
     fun exposesExactlyNineStickyColors() {
         assertEquals(9, StickyNotePalette.colors.size)
         assertEquals(9, StickyNotePalette.colors.map { it.name }.toSet().size)

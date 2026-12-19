@@ -520,7 +520,7 @@ private fun ActiveNoteEditor(
                         textDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None
                     ),
                     decorationBox = { innerTextField ->
-                        if (title.isEmpty()) Text("Title", style = MaterialTheme.typography.titleLarge, color = currentColor.foreground.copy(alpha = 0.62f))
+                        if (title.isEmpty()) Text(StringCatalog.text("editor.title", selectedLanguage), style = MaterialTheme.typography.titleLarge, color = currentColor.foreground.copy(alpha = 0.62f))
                         innerTextField()
                     }
                 )
@@ -539,16 +539,16 @@ private fun ActiveNoteEditor(
                         modifier = (Modifier.testTag("editor-overflow")).vibeIconButtonTarget()
                     ) { VibeIconGlyph("⋮") }
                     DropdownMenu(overflowExpanded, onDismissRequest = { overflowExpanded = false }) {
-                        DropdownMenuItem(text = { Text(if (pinned) "Unpin" else "Pin") }, onClick = {
+                        DropdownMenuItem(text = { Text(StringCatalog.text(if (pinned) "editor.unpin" else "editor.pin", selectedLanguage)) }, onClick = {
                             pinned = !pinned
                             queueSave(nextPinned = pinned)
                             overflowExpanded = false
                         }, modifier = Modifier.testTag("editor-menu-pin"))
-                        DropdownMenuItem(text = { Text("Reminder") }, onClick = {
+                        DropdownMenuItem(text = { Text(StringCatalog.text("editor.reminder", selectedLanguage)) }, onClick = {
                             reminderDialogVisible = true
                             overflowExpanded = false
                         }, modifier = Modifier.testTag("editor-menu-reminder"))
-                        DropdownMenuItem(text = { Text(if (locked) "Unlock" else "Lock") }, onClick = {
+                        DropdownMenuItem(text = { Text(StringCatalog.text(if (locked) "editor.unlock" else "editor.lock", selectedLanguage)) }, onClick = {
                             overflowExpanded = false
                             val nextLocked = !locked
                             if (nextLocked && !vaultManager.hasMasterPin()) {
@@ -574,7 +574,7 @@ private fun ActiveNoteEditor(
                                 }
                             }
                         }, modifier = Modifier.testTag("editor-menu-lock"))
-                        DropdownMenuItem(text = { Text("Archive") }, onClick = {
+                        DropdownMenuItem(text = { Text(StringCatalog.text("navigation.archive", selectedLanguage)) }, onClick = {
                             overflowExpanded = false
                             scope.launch {
                                 withContext(Dispatchers.IO) { repository.setStatus(note.id, com.vibesync.shared.data.NoteStatus.ARCHIVED) }
@@ -583,7 +583,7 @@ private fun ActiveNoteEditor(
                                 onBack()
                             }
                         }, modifier = Modifier.testTag("editor-menu-archive"))
-                        DropdownMenuItem(text = { Text("Delete") }, onClick = {
+                        DropdownMenuItem(text = { Text(StringCatalog.text("editor.delete", selectedLanguage)) }, onClick = {
                             overflowExpanded = false
                             scope.launch {
                                 withContext(Dispatchers.IO) { repository.setStatus(note.id, com.vibesync.shared.data.NoteStatus.TRASH) }
@@ -592,10 +592,10 @@ private fun ActiveNoteEditor(
                                 onBack()
                             }
                         }, modifier = Modifier.testTag("editor-menu-delete"))
-                        DropdownMenuItem(text = { Text("Export / Send") }, onClick = {
+                        DropdownMenuItem(text = { Text(StringCatalog.text("editor.exportSend", selectedLanguage)) }, onClick = {
                             overflowExpanded = false
                             val shareText = buildString {
-                                append(title.ifBlank { "Untitled note" })
+                                append(title.ifBlank { StringCatalog.text("common.untitledNote", selectedLanguage) })
                                 if (body.text.isNotBlank()) append("\n").append(body.text)
                                 if (checklist) items.forEach { item ->
                                     append("\n").append(if (item.isChecked) "[x] " else "[ ] ").append(item.content)
@@ -606,34 +606,34 @@ private fun ActiveNoteEditor(
                                     type = "text/plain"
                                     putExtra(Intent.EXTRA_TEXT, shareText)
                                 }, "Share note"))
-                            }.onFailure { Toast.makeText(context, "No app is available to share this note.", Toast.LENGTH_SHORT).show() }
+                            }.onFailure { Toast.makeText(context, StringCatalog.text("editor.noAppToShare", selectedLanguage), Toast.LENGTH_SHORT).show() }
                         }, modifier = Modifier.testTag("editor-menu-export"))
-                        DropdownMenuItem(text = { Text(if (editMode) "Preview" else "Edit") }, onClick = {
+                        DropdownMenuItem(text = { Text(StringCatalog.text(if (editMode) "editor.view" else "editor.edit", selectedLanguage)) }, onClick = {
                             editMode = !editMode
                             overflowExpanded = false
                         })
                         if (!checklist) {
-                            DropdownMenuItem(text = { Text(if (ruledLines) "Hide ruled lines" else "Show ruled lines") }, onClick = {
+                            DropdownMenuItem(text = { Text(StringCatalog.text(if (ruledLines) "editor.hideRuledLines" else "editor.showRuledLines", selectedLanguage)) }, onClick = {
                                 ruledLines = !ruledLines
                                 overflowExpanded = false
                             })
-                            DropdownMenuItem(text = { Text("Find in note") }, onClick = {
+                            DropdownMenuItem(text = { Text(StringCatalog.text("editor.find", selectedLanguage)) }, onClick = {
                                 findVisible = !findVisible
                                 overflowExpanded = false
                             })
-                            DropdownMenuItem(text = { Text(if (bold) "Remove bold" else "Bold") }, onClick = {
+                            DropdownMenuItem(text = { Text(StringCatalog.text(if (bold) "editor.removeBold" else "editor.bold", selectedLanguage)) }, onClick = {
                                 val next = !bold; bold = next; updateFormatting('b', next); overflowExpanded = false
                             })
-                            DropdownMenuItem(text = { Text(if (italic) "Remove italic" else "Italic") }, onClick = {
+                            DropdownMenuItem(text = { Text(StringCatalog.text(if (italic) "editor.removeItalic" else "editor.italic", selectedLanguage)) }, onClick = {
                                 val next = !italic; italic = next; updateFormatting('i', next); overflowExpanded = false
                             })
-                            DropdownMenuItem(text = { Text(if (underline) "Remove underline" else "Underline") }, onClick = {
+                            DropdownMenuItem(text = { Text(StringCatalog.text(if (underline) "editor.removeUnderline" else "editor.underline", selectedLanguage)) }, onClick = {
                                 val next = !underline; underline = next; updateFormatting('u', next); overflowExpanded = false
                             })
-                            DropdownMenuItem(text = { Text(if (highlighted) "Remove highlight" else "Highlight") }, onClick = {
+                            DropdownMenuItem(text = { Text(StringCatalog.text(if (highlighted) "editor.removeHighlight" else "editor.highlight", selectedLanguage)) }, onClick = {
                                 val next = !highlighted; highlighted = next; updateFormatting('h', next); overflowExpanded = false
                             })
-                            DropdownMenuItem(text = { Text("Bulleted line") }, onClick = {
+                            DropdownMenuItem(text = { Text(StringCatalog.text("editor.bulletedLine", selectedLanguage)) }, onClick = {
                                 bulletMode = !bulletMode
                                 val raw = body.text
                                 val cursor = body.selection.start.coerceIn(0, raw.length)
@@ -645,21 +645,21 @@ private fun ActiveNoteEditor(
                                 queueSave(nextBody = next)
                                 overflowExpanded = false
                             })
-                            DropdownMenuItem(text = { Text("Voice input") }, onClick = {
+                            DropdownMenuItem(text = { Text(StringCatalog.text("editor.voiceInput", selectedLanguage)) }, onClick = {
                                 overflowExpanded = false
                                 startOfflineVoiceInput()
                             }, modifier = Modifier.testTag("editor-voice-input"))
                         } else {
-                            DropdownMenuItem(text = { Text("Move checked to bottom") }, onClick = {
+                            DropdownMenuItem(text = { Text(StringCatalog.text("editor.moveChecked", selectedLanguage)) }, onClick = {
                                 updateItems(ChecklistEditorOperations.moveCheckedToBottom(items))
                                 overflowExpanded = false
                             }, modifier = Modifier.testTag("checklist-move-checked"))
-                            DropdownMenuItem(text = { Text("Uncheck all") }, onClick = {
+                            DropdownMenuItem(text = { Text(StringCatalog.text("editor.uncheckAll", selectedLanguage)) }, onClick = {
                                 updateItems(ChecklistEditorOperations.uncheckAll(items))
                                 overflowExpanded = false
                             }, modifier = Modifier.testTag("checklist-uncheck-all"))
                         }
-                        DropdownMenuItem(text = { Text("Version history") }, onClick = {
+                        DropdownMenuItem(text = { Text(StringCatalog.text("editor.versionHistory", selectedLanguage)) }, onClick = {
                             overflowExpanded = false
                             openVersionHistory()
                         }, modifier = Modifier.testTag("version-history"))
@@ -672,7 +672,7 @@ private fun ActiveNoteEditor(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Editing", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(StringCatalog.text("editor.editing", selectedLanguage), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(lastEditedAt)),
                 style = MaterialTheme.typography.labelSmall,
@@ -698,7 +698,7 @@ private fun ActiveNoteEditor(
                 onItemsChanged = ::updateItems
             )
             Text(
-                if (completed) StringCatalog.text("editor.completed", selectedLanguage) else "${items.count { it.isChecked }} / ${items.size} completed",
+                if (completed) StringCatalog.text("editor.completed", selectedLanguage) else StringCatalog.text("editor.checklistProgressSpaced", selectedLanguage, items.count { it.isChecked }, items.size),
                 style = MaterialTheme.typography.labelMedium, color = currentColor.foreground
             )
         } else if (editMode) {
@@ -794,7 +794,7 @@ private fun ActiveNoteEditor(
                 ) {
                     if (linkSuggestions.isEmpty()) {
                         DropdownMenuItem(
-                            text = { Text("No matching local notes") },
+                            text = { Text(StringCatalog.text("editor.noMatchingLocalNotes", selectedLanguage)) },
                             onClick = { linkQuery = null },
                             enabled = false
                         )
@@ -836,27 +836,27 @@ private fun ActiveNoteEditor(
             onClick = { backlinksExpanded = !backlinksExpanded },
             modifier = (Modifier.fillMaxWidth().testTag("wiki-backlinks-toggle")).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Linked Backlinks (" + backlinks.size + ")  " + if (backlinksExpanded) "▾" else "▸") }
+        ) { VibeButtonLabel(StringCatalog.text("editor.linkedBacklinks", selectedLanguage, backlinks.size) + " " + if (backlinksExpanded) "▾" else "▸") }
         if (backlinksExpanded) {
             if (backlinks.isEmpty()) {
-                Text("No incoming links.", style = MaterialTheme.typography.bodySmall)
+                Text(StringCatalog.text("editor.noIncomingLinks", selectedLanguage), style = MaterialTheme.typography.bodySmall)
             } else {
                 backlinks.forEach { source ->
                     TextButton(
                         onClick = { onOpenNote(source.id) },
                         modifier = (Modifier.fillMaxWidth().testTag("wiki-backlink-" + source.id)).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel(source.title.ifBlank { "Untitled note" }) }
+        ) { VibeButtonLabel(source.title.ifBlank { StringCatalog.text("common.untitledNote", selectedLanguage) }) }
                 }
             }
         }
         when (val currentVoiceState = voiceState) {
-            OfflineSpeechState.Listening -> Text("Listening with on-device speech recognition…", style = MaterialTheme.typography.bodySmall)
-            OfflineSpeechState.PermissionDenied -> Text("Microphone permission was denied. Enable it in Android app settings to use voice input.", color = MaterialTheme.colorScheme.error)
-            OfflineSpeechState.PermissionRequired -> Text("Microphone permission is required for voice input.", color = MaterialTheme.colorScheme.error)
-            OfflineSpeechState.OfflineLanguagePackMissing -> Text("An offline speech language pack is required. No online fallback is used.", color = MaterialTheme.colorScheme.error)
-            is OfflineSpeechState.Failed -> Text("Offline speech recognition failed (code " + currentVoiceState.errorCode + ").", color = MaterialTheme.colorScheme.error)
-            is OfflineSpeechState.Transcript -> Text("Voice text inserted.", color = MaterialTheme.colorScheme.secondary)
+            OfflineSpeechState.Listening -> Text(StringCatalog.text("editor.listening", selectedLanguage), style = MaterialTheme.typography.bodySmall)
+            OfflineSpeechState.PermissionDenied -> Text(StringCatalog.text("editor.microphonePermissionDenied", selectedLanguage), color = MaterialTheme.colorScheme.error)
+            OfflineSpeechState.PermissionRequired -> Text(StringCatalog.text("editor.microphonePermissionRequired", selectedLanguage), color = MaterialTheme.colorScheme.error)
+            OfflineSpeechState.OfflineLanguagePackMissing -> Text(StringCatalog.text("editor.offlineSpeechPackMissing", selectedLanguage), color = MaterialTheme.colorScheme.error)
+            is OfflineSpeechState.Failed -> Text(StringCatalog.text("editor.offlineSpeechFailed", selectedLanguage, currentVoiceState.errorCode), color = MaterialTheme.colorScheme.error)
+            is OfflineSpeechState.Transcript -> Text(StringCatalog.text("editor.voiceTextInserted", selectedLanguage), color = MaterialTheme.colorScheme.secondary)
             null -> Unit
         }
 
@@ -870,7 +870,7 @@ private fun ActiveNoteEditor(
                 runCatching { context.startActivity(appSettings) }
             },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Open app permission settings") }
+        ) { VibeButtonLabel(StringCatalog.text("editor.openAppPermissionSettings", selectedLanguage)) }
         }
         if (saveError || saveState is SaveState.Failed) {
             Text(StringCatalog.text("editor.saveFailed", selectedLanguage), color = MaterialTheme.colorScheme.error)
@@ -918,9 +918,9 @@ private fun ActiveNoteEditor(
     if (showOfflineLanguagePrompt) {
         AlertDialog(
             onDismissRequest = { showOfflineLanguagePrompt = false },
-            title = { Text("Offline speech language pack required") },
+            title = { Text(StringCatalog.text("editor.offlineSpeechPackRequiredTitle", selectedLanguage)) },
             text = {
-                Text("Install or enable an offline speech-recognition language pack in Android system settings. VibeSync uses only Android's on-device recognizer and will not send audio to a cloud speech service.")
+                Text(StringCatalog.text("editor.offlineSpeechPackRequiredDescription", selectedLanguage))
             },
             confirmButton = {
                 TextButton(
@@ -931,13 +931,13 @@ private fun ActiveNoteEditor(
                     if (!opened) runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
                 },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Open voice settings") }
+        ) { VibeButtonLabel(StringCatalog.text("editor.openVoiceSettings", selectedLanguage)) }
             },
             dismissButton = {
                 TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { showOfflineLanguagePrompt = false },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Cancel") }
+        ) { VibeButtonLabel(StringCatalog.text("editor.cancel", selectedLanguage)) }
             }
         )
     }
@@ -963,7 +963,7 @@ private fun ActiveNoteEditor(
                                         if (token.name.equals(colorId, true)) 3.dp else 1.dp, token.foreground
                                     )
                                 ) {}
-                                Text(token.displayName, style = MaterialTheme.typography.labelSmall)
+                                Text(StringCatalog.text("color.${token.name.lowercase()}", selectedLanguage), style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
@@ -978,8 +978,8 @@ private fun ActiveNoteEditor(
     ) { granted ->
         Toast.makeText(
             context,
-            if (granted) "Notifications enabled. Tap Save reminder again to schedule it."
-            else "Notifications are disabled. This reminder is stored locally but cannot be delivered.",
+            if (granted) StringCatalog.text("editor.notificationsEnabled", selectedLanguage)
+            else StringCatalog.text("editor.notificationsDisabled", selectedLanguage),
             Toast.LENGTH_LONG
         ).show()
     }
@@ -987,6 +987,7 @@ private fun ActiveNoteEditor(
     if (reminderDialogVisible) {
         ReminderPickerSheet(
             noteId = note.id,
+            selectedLanguage = selectedLanguage,
             existing = reminder,
             onSave = { record ->
                 scope.launch {
@@ -995,13 +996,13 @@ private fun ActiveNoteEditor(
                     when (ReminderAlarmScheduler.forContext(context).schedule(record)) {
                         ReminderScheduleResult.SCHEDULED -> {
                             reminderDialogVisible = false
-                            Toast.makeText(context, "Local reminder scheduled.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, StringCatalog.text("editor.localReminderScheduled", selectedLanguage), Toast.LENGTH_SHORT).show()
                         }
                         ReminderScheduleResult.NOTIFICATION_PERMISSION_REQUIRED -> {
                             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
                         ReminderScheduleResult.NOTIFICATIONS_DISABLED -> {
-                            Toast.makeText(context, "Enable VibeSync notifications in Android settings, then save again.", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, StringCatalog.text("editor.enableNotifications", selectedLanguage), Toast.LENGTH_LONG).show()
                             val settingsIntent = if (android.os.Build.VERSION.SDK_INT >= 26) {
                                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                                     .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -1012,11 +1013,11 @@ private fun ActiveNoteEditor(
                             runCatching { context.startActivity(settingsIntent) }
                         }
                         ReminderScheduleResult.EXACT_ALARM_PERMISSION_REQUIRED -> {
-                            Toast.makeText(context, "Allow exact alarms for reliable reminder delivery, then save again.", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, StringCatalog.text("editor.allowExactAlarms", selectedLanguage), Toast.LENGTH_LONG).show()
                             runCatching { context.startActivity(ReminderSettings.exactAlarmSettingsIntent(context)) }
                         }
                         ReminderScheduleResult.SCHEDULING_FAILED -> {
-                            Toast.makeText(context, "Android could not schedule this reminder. It remains saved on this device; try again.", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, StringCatalog.text("editor.reminderSchedulingFailed", selectedLanguage), Toast.LENGTH_LONG).show()
                         }
                     }
                 }
@@ -1038,10 +1039,10 @@ private fun ActiveNoteEditor(
     if (showVersionHistory) {
         AlertDialog(
             onDismissRequest = { showVersionHistory = false },
-            title = { Text("Local version history · 90 days") },
+            title = { Text(StringCatalog.text("editor.versionHistoryTitle", selectedLanguage)) },
             text = {
                 if (revisionRows.isEmpty()) {
-                    Text("No saved versions are available yet. VibeSync saves a previous local version after an edit settles.")
+                    Text(StringCatalog.text("editor.noSavedVersions", selectedLanguage))
                 } else {
                     LazyColumn(Modifier.heightIn(max = 320.dp)) {
                         itemsIndexed(revisionRows, key = { _, revision -> revision.revisionId }) { _, revision ->
@@ -1080,7 +1081,7 @@ private fun ActiveNoteEditor(
                                 modifier = (Modifier.fillMaxWidth().testTag("restore-local-revision-" + revision.revisionId)).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
         ) {
-                                VibeButtonLabel("Restore version · " + saved)
+                                VibeButtonLabel(StringCatalog.text("editor.restoreVersion", selectedLanguage, saved))
                             }
                         }
                     }
@@ -1091,7 +1092,7 @@ private fun ActiveNoteEditor(
                 TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { showVersionHistory = false },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Close") }
+        ) { VibeButtonLabel(StringCatalog.text("editor.close", selectedLanguage)) }
             }
         )
     }
@@ -1337,7 +1338,7 @@ private fun EntityAwareBody(
         }
         val unresolved = annotated.getStringAnnotations("wiki-unresolved", offset, offset).firstOrNull()?.item
         if (unresolved != null) {
-            Toast.makeText(context, "Linked note was renamed or deleted.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, StringCatalog.text("editor.linkedNoteUnavailable", selectedLanguage), Toast.LENGTH_SHORT).show()
             return@ClickableText
         }
         val value = annotated.getStringAnnotations("entity", offset, offset).firstOrNull()?.item ?: return@ClickableText

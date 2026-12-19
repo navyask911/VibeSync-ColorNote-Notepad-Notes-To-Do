@@ -6,29 +6,31 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import com.vibesync.shared.LanguageCatalog
+import com.vibesync.shared.StringCatalog
 
 enum class ReminderRecurrence(val label: String) {
-    NONE("None"),
-    DAILY("Daily"),
-    WEEKDAYS("Weekdays (Mon–Fri)"),
-    WEEKLY("Weekly"),
-    MONTHLY("Monthly"),
-    YEARLY("Yearly"),
-    LUNAR("Lunar calendar (Chinese lunisolar)")
+    NONE(StringCatalog.text("reminder.recurrence.none", LanguageCatalog.DEFAULT_LANGUAGE_TAG)),
+    DAILY(StringCatalog.text("reminder.recurrence.daily", LanguageCatalog.DEFAULT_LANGUAGE_TAG)),
+    WEEKDAYS(StringCatalog.text("reminder.recurrence.weekdays", LanguageCatalog.DEFAULT_LANGUAGE_TAG)),
+    WEEKLY(StringCatalog.text("reminder.recurrence.weekly", LanguageCatalog.DEFAULT_LANGUAGE_TAG)),
+    MONTHLY(StringCatalog.text("reminder.recurrence.monthly", LanguageCatalog.DEFAULT_LANGUAGE_TAG)),
+    YEARLY(StringCatalog.text("reminder.recurrence.yearly", LanguageCatalog.DEFAULT_LANGUAGE_TAG)),
+    LUNAR(StringCatalog.text("reminder.recurrence.lunar", LanguageCatalog.DEFAULT_LANGUAGE_TAG))
 }
 
 enum class ReminderPreset(val label: String) {
-    LATER_TODAY("Later Today"),
-    TOMORROW_MORNING("Tomorrow Morning"),
-    NEXT_WEEK("Next Week"),
-    CUSTOM("Custom Date & Time")
+    LATER_TODAY(StringCatalog.text("reminder.preset.later_today", LanguageCatalog.DEFAULT_LANGUAGE_TAG)),
+    TOMORROW_MORNING(StringCatalog.text("reminder.preset.tomorrow_morning", LanguageCatalog.DEFAULT_LANGUAGE_TAG)),
+    NEXT_WEEK(StringCatalog.text("reminder.preset.next_week", LanguageCatalog.DEFAULT_LANGUAGE_TAG)),
+    CUSTOM(StringCatalog.text("reminder.preset.custom", LanguageCatalog.DEFAULT_LANGUAGE_TAG))
 }
 
 enum class ReminderSnooze(val label: String, val minutes: Int?) {
-    TEN_MINUTES("10m", 10),
-    THIRTY_MINUTES("30m", 30),
-    ONE_HOUR("1h", 60),
-    TOMORROW("Tomorrow", null)
+    TEN_MINUTES(StringCatalog.text("reminder.snooze.ten_minutes", LanguageCatalog.DEFAULT_LANGUAGE_TAG), 10),
+    THIRTY_MINUTES(StringCatalog.text("reminder.snooze.thirty_minutes", LanguageCatalog.DEFAULT_LANGUAGE_TAG), 30),
+    ONE_HOUR(StringCatalog.text("reminder.snooze.one_hour", LanguageCatalog.DEFAULT_LANGUAGE_TAG), 60),
+    TOMORROW(StringCatalog.text("reminder.snooze.tomorrow", LanguageCatalog.DEFAULT_LANGUAGE_TAG), null)
 }
 
 object ReminderRules {

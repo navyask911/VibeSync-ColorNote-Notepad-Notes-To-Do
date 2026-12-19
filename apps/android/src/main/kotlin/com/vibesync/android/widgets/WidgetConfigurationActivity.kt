@@ -6,6 +6,8 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
+import com.vibesync.android.R
+import com.vibesync.android.navigation.currentAndroidUiText
 import com.vibesync.shared.StickyNotePalette
 import com.vibesync.shared.data.Note
 import com.vibesync.shared.data.NoteType
@@ -42,12 +44,20 @@ class WidgetConfigurationActivity : Activity() {
     private fun showQuickOptions() {
         val options = StickyNotePalette.colors.flatMap { color ->
             listOf(
-                QuickOption(NoteType.TEXT, color.name.lowercase(), "New " + color.displayName.lowercase() + " note"),
-                QuickOption(NoteType.CHECKLIST, color.name.lowercase(), "New " + color.displayName.lowercase() + " checklist")
+                QuickOption(
+                    NoteType.TEXT,
+                    color.name.lowercase(),
+                    getString(R.string.widget_new_color_note, currentAndroidUiText("color.${color.name.lowercase()}").lowercase())
+                ),
+                QuickOption(
+                    NoteType.CHECKLIST,
+                    color.name.lowercase(),
+                    getString(R.string.widget_new_color_checklist, currentAndroidUiText("color.${color.name.lowercase()}").lowercase())
+                )
             )
         }
         AlertDialog.Builder(this)
-            .setTitle("Quick Sticky Shortcut")
+            .setTitle(getString(R.string.widget_quick_sticky_shortcut))
             .setSingleChoiceItems(options.map { it.label }.toTypedArray(), 0) { dialog, selected ->
                 val option = options[selected]
                 WidgetPreferences.setQuick(this, widgetId, option.type, option.colorId)
@@ -69,9 +79,9 @@ class WidgetConfigurationActivity : Activity() {
             runOnUiThread {
                 val notes = result.getOrElse {
                     AlertDialog.Builder(this)
-                        .setTitle("VibeSync is unavailable")
-                        .setMessage("The encrypted local notes database could not be opened. No widget data was changed.")
-                        .setPositiveButton("OK") { _, _ -> finish() }
+                        .setTitle(getString(R.string.widget_vibe_sync_unavailable))
+                        .setMessage(getString(R.string.widget_database_unavailable))
+                        .setPositiveButton(android.R.string.ok) { _, _ -> finish() }
                         .show()
                     return@runOnUiThread
                 }
@@ -81,32 +91,32 @@ class WidgetConfigurationActivity : Activity() {
     }
 
     private fun showNoteChoices(notes: List<Note>, pinnedOnly: Boolean) {
-        val title = if (pinnedOnly) "Choose a pinned note" else "Choose a checklist"
+        val title = getString(if (pinnedOnly) R.string.widget_choose_pinned_note else R.string.widget_choose_checklist)
         if (notes.isEmpty()) {
             AlertDialog.Builder(this)
                 .setTitle(title)
                 .setMessage(
                     if (pinnedOnly) {
-                        "No active pinned notes were found. Pin a note in VibeSync, then edit this widget."
+                        getString(R.string.widget_no_active_pinned_notes)
                     } else {
-                        "No active checklist notes were found. Create a checklist in VibeSync, then edit this widget."
+                        getString(R.string.widget_no_active_checklist_notes)
                     }
                 )
-                .setPositiveButton("Done") { _, _ ->
+                .setPositiveButton(getString(R.string.widget_done)) { _, _ ->
                     WidgetPreferences.setNoteId(this, widgetId, "")
                     finishConfigured()
                 }
-                .setNegativeButton("Cancel") { _, _ -> finish() }
+                .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }
                 .show()
             return
         }
 
         val labels = notes.mapIndexed { index, note ->
             if (note.isLocked) {
-                "Locked Note " + (index + 1)
+                getString(R.string.widget_locked_note_number, index + 1)
             } else {
                 note.title.ifBlank {
-                    if (note.type == NoteType.CHECKLIST) "Untitled checklist" else "Untitled note"
+                    if (note.type == NoteType.CHECKLIST) getString(R.string.widget_untitled_checklist) else getString(R.string.widget_untitled_note)
                 }
             }
         }.toTypedArray()

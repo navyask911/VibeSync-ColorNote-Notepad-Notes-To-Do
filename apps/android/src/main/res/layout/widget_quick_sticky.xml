@@ -23,7 +23,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:maxLines="2"
-        android:text="New note"
+        android:text="@string/widget_new_note"
         android:textColor="#FF352A00"
         android:textSize="12sp"
         android:textStyle="bold" />

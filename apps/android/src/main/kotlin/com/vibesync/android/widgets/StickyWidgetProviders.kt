@@ -15,6 +15,7 @@ import com.vibesync.android.R
 import com.vibesync.shared.StickyNotePalette
 import com.vibesync.shared.data.NoteType
 import com.vibesync.android.navigation.AndroidWidgetRefresh
+import com.vibesync.android.navigation.currentAndroidUiText
 
 internal object WidgetPreferences {
     private const val PREFS = "vibesync_home_widget_settings"
@@ -140,7 +141,7 @@ class QuickStickyWidgetProvider : AppWidgetProvider() {
         val views = RemoteViews(context.packageName, R.layout.widget_quick_sticky).apply {
             setTextViewText(
                 R.id.widget_quick_label,
-                if (type == NoteType.CHECKLIST) "New checklist" else "New note"
+                if (type == NoteType.CHECKLIST) context.getString(R.string.widget_new_color_checklist, currentAndroidUiText("color.${colorId.lowercase()}").lowercase()) else context.getString(R.string.widget_new_color_note, currentAndroidUiText("color.${colorId.lowercase()}").lowercase())
             )
             setInt(R.id.widget_quick_root, "setBackgroundColor", token.background.toArgb())
             setTextColor(R.id.widget_quick_label, token.foreground.toArgb())
@@ -185,11 +186,11 @@ class SingleNoteWidgetProvider : AsyncAppWidgetProvider() {
                 setTextColor(R.id.widget_single_body, token.foreground.toArgb())
                 when (state) {
                     SingleNoteWidgetContent.Missing -> {
-                        setTextViewText(R.id.widget_single_title, "Pin a note to show it here")
-                        setTextViewText(R.id.widget_single_body, "Choose a pinned note in widget settings.")
+                        setTextViewText(R.id.widget_single_title, context.getString(R.string.widget_pin_note_prompt))
+                        setTextViewText(R.id.widget_single_body, context.getString(R.string.widget_choose_pinned_in_settings))
                     }
                     is SingleNoteWidgetContent.Locked -> {
-                        setTextViewText(R.id.widget_single_title, "Locked Note • Tap to Unlock")
+                        setTextViewText(R.id.widget_single_title, context.getString(R.string.widget_locked_note_hint))
                         setTextViewText(R.id.widget_single_body, "")
                     }
                     is SingleNoteWidgetContent.Visible -> {
@@ -236,15 +237,15 @@ class ChecklistWidgetProvider : AsyncAppWidgetProvider() {
                 setTextColor(R.id.widget_checklist_empty, token.foreground.toArgb())
                 when (state) {
                     ChecklistWidgetContent.Missing -> {
-                        setTextViewText(R.id.widget_checklist_header, "Choose a checklist")
+                        setTextViewText(R.id.widget_checklist_header, context.getString(R.string.widget_choose_checklist))
                         setViewVisibility(R.id.widget_checklist_locked, android.view.View.GONE)
                         setViewVisibility(R.id.widget_checklist_list, android.view.View.GONE)
                         setViewVisibility(R.id.widget_checklist_empty, android.view.View.VISIBLE)
-                        setTextViewText(R.id.widget_checklist_empty, "Add a checklist widget from the home-screen menu.")
+                        setTextViewText(R.id.widget_checklist_empty, context.getString(R.string.widget_add_checklist_prompt))
                     }
                     is ChecklistWidgetContent.Locked -> {
                         setTextViewText(R.id.widget_checklist_header, "")
-                        setTextViewText(R.id.widget_checklist_locked, "Locked Note • Tap to Unlock")
+                        setTextViewText(R.id.widget_checklist_locked, context.getString(R.string.widget_locked_note_hint))
                         setViewVisibility(R.id.widget_checklist_locked, android.view.View.VISIBLE)
                         setViewVisibility(R.id.widget_checklist_list, android.view.View.GONE)
                         setViewVisibility(R.id.widget_checklist_empty, android.view.View.GONE)
@@ -256,7 +257,7 @@ class ChecklistWidgetProvider : AsyncAppWidgetProvider() {
                         setViewVisibility(R.id.widget_checklist_empty, android.view.View.VISIBLE)
                         setTextViewText(
                             R.id.widget_checklist_empty,
-                            if (state.items.isEmpty()) "No checklist items yet" else " "
+                            if (state.items.isEmpty()) context.getString(R.string.widget_no_checklist_items) else " "
                         )
                         val serviceIntent = Intent(context, ChecklistWidgetService::class.java).apply {
                             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)

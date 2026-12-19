@@ -49,7 +49,7 @@ object ThemeCatalog {
     val themes: List<VibeThemeTokens> = listOf(
         VibeThemeTokens(
             id = VibeTheme.PRIVACY_CLARITY,
-            displayName = "Privacy Clarity",
+            displayName = StringCatalog.text("theme.privacy_clarity", LanguageCatalog.DEFAULT_LANGUAGE_TAG),
             colorScheme = lightColorScheme(
                 primary = Color(0xFF285B79),
                 onPrimary = Color(0xFFFFFFFF),
@@ -61,7 +61,7 @@ object ThemeCatalog {
         ),
         VibeThemeTokens(
             id = VibeTheme.CYBER_SECURE,
-            displayName = "Cyber Secure",
+            displayName = StringCatalog.text("theme.cyber_secure", LanguageCatalog.DEFAULT_LANGUAGE_TAG),
             colorScheme = darkColorScheme(
                 primary = Color(0xFF86C8F4),
                 onPrimary = Color(0xFF062235),
@@ -73,7 +73,7 @@ object ThemeCatalog {
         ),
         VibeThemeTokens(
             id = VibeTheme.SAFETY_WARMTH,
-            displayName = "Safety Warmth",
+            displayName = StringCatalog.text("theme.safety_warmth", LanguageCatalog.DEFAULT_LANGUAGE_TAG),
             colorScheme = lightColorScheme(
                 primary = Color(0xFF8C4D32),
                 onPrimary = Color(0xFFFFFFFF),
@@ -94,15 +94,15 @@ enum class StickyNoteColor(
     val background: Color,
     val foreground: Color
 ) {
-    YELLOW("Yellow", Color(0xFFFFF0A6), Color(0xFF352A00)),
-    ORANGE("Orange", Color(0xFFFFD2A8), Color(0xFF3B210D)),
-    RED("Red", Color(0xFFFFC7C5), Color(0xFF451B1B)),
-    PINK("Pink", Color(0xFFFFD7E7), Color(0xFF3C1F2B)),
-    PURPLE("Purple", Color(0xFFE5D7FF), Color(0xFF2F2147)),
-    BLUE("Blue", Color(0xFFD0E7FF), Color(0xFF142B42)),
-    TEAL("Teal", Color(0xFFC7EEE7), Color(0xFF15352F)),
-    GREEN("Green", Color(0xFFD7EEC8), Color(0xFF1E3217)),
-    GRAY("Gray", Color(0xFFE0E3E6), Color(0xFF24282B))
+    YELLOW(StringCatalog.text("color.yellow", LanguageCatalog.DEFAULT_LANGUAGE_TAG), Color(0xFFFFF0A6), Color(0xFF352A00)),
+    ORANGE(StringCatalog.text("color.orange", LanguageCatalog.DEFAULT_LANGUAGE_TAG), Color(0xFFFFD2A8), Color(0xFF3B210D)),
+    RED(StringCatalog.text("color.red", LanguageCatalog.DEFAULT_LANGUAGE_TAG), Color(0xFFFFC7C5), Color(0xFF451B1B)),
+    PINK(StringCatalog.text("color.pink", LanguageCatalog.DEFAULT_LANGUAGE_TAG), Color(0xFFFFD7E7), Color(0xFF3C1F2B)),
+    PURPLE(StringCatalog.text("color.purple", LanguageCatalog.DEFAULT_LANGUAGE_TAG), Color(0xFFE5D7FF), Color(0xFF2F2147)),
+    BLUE(StringCatalog.text("color.blue", LanguageCatalog.DEFAULT_LANGUAGE_TAG), Color(0xFFD0E7FF), Color(0xFF142B42)),
+    TEAL(StringCatalog.text("color.teal", LanguageCatalog.DEFAULT_LANGUAGE_TAG), Color(0xFFC7EEE7), Color(0xFF15352F)),
+    GREEN(StringCatalog.text("color.green", LanguageCatalog.DEFAULT_LANGUAGE_TAG), Color(0xFFD7EEC8), Color(0xFF1E3217)),
+    GRAY(StringCatalog.text("color.gray", LanguageCatalog.DEFAULT_LANGUAGE_TAG), Color(0xFFE0E3E6), Color(0xFF24282B))
 }
 
 object StickyNotePalette {

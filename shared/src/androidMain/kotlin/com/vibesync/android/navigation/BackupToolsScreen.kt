@@ -39,6 +39,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
+import com.vibesync.shared.LanguageCatalog
+import com.vibesync.shared.StringCatalog
 import com.vibesync.shared.backup.BackupRestoreMode
 import com.vibesync.shared.backup.ColorNoteImportPreview
 import com.vibesync.shared.backup.ColorNoteImporter
@@ -103,7 +105,8 @@ fun BackupToolsScreen(
     vaultManager: AndroidVaultManager,
     startColorNoteImport: Boolean = false,
     onWelcomeImportStarted: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selectedLanguage: String = LanguageCatalog.DEFAULT_LANGUAGE_TAG
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -164,9 +167,9 @@ fun BackupToolsScreen(
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 runCatching { context.startActivity(Intent.createChooser(shareIntent, "Share exported note")) }
-                status = "Saved ${export.fileName}. The original note remains in the encrypted library."
+                status = StringCatalog.text("backup.savedExport", selectedLanguage, export.fileName)
             } catch (failure: Exception) {
-                status = "Export failed: ${failure.message ?: "destination unavailable"}"
+                status = StringCatalog.text("backup.exportFailed", selectedLanguage, failure.message ?: StringCatalog.text("backup.destinationUnavailable", selectedLanguage))
             } finally {
                 export.bytes.fill(0)
                 pendingExport = null
@@ -187,11 +190,11 @@ fun BackupToolsScreen(
                         context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
                             ?: error("Android could not write the backup file.")
                     }
-                    status = "Encrypted backup saved. Keep the password separately; VibeSync does not store it."
+                    status = StringCatalog.text("backup.savedEncryptedBackup", selectedLanguage)
                     ScheduledLocalBackup.markCompleted(context)
                     backupDueAt = 0L
                 } catch (failure: Exception) {
-                    status = "Backup save failed: ${failure.message ?: "destination unavailable"}"
+                    status = StringCatalog.text("backup.backupSaveFailed", selectedLanguage, failure.message ?: StringCatalog.text("backup.destinationUnavailable", selectedLanguage))
                 } finally {
                     bytes.fill(0)
                 }
@@ -209,7 +212,7 @@ fun BackupToolsScreen(
                     selectedArchiveBytes = bytes
                     passwordAction = BackupPasswordAction.RESTORE_ARCHIVE
                 } catch (failure: Exception) {
-                    status = "Could not read backup: ${failure.message ?: "file access failed"}"
+                    status = StringCatalog.text("backup.readBackupFailed", selectedLanguage, failure.message ?: StringCatalog.text("backup.fileAccessFailed", selectedLanguage))
                 }
             }
         }
@@ -235,7 +238,7 @@ fun BackupToolsScreen(
                 } catch (failure: Exception) {
                     importBytes?.fill(0)
                     importBytes = null
-                    status = "Import could not be opened: ${failure.message ?: "unsupported file"}"
+                    status = StringCatalog.text("backup.importOpenFailed", selectedLanguage, failure.message ?: StringCatalog.text("backup.unsupportedFile", selectedLanguage))
                 }
             }
         }
@@ -257,9 +260,9 @@ fun BackupToolsScreen(
                     uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                 )
                 selectedTreeUri = uri
-                status = "Local backup folder selected. Choose Daily or Weekly to schedule a due reminder."
+                status = StringCatalog.text("backup.folderSelected", selectedLanguage)
             } catch (failure: Exception) {
-                status = "Folder permission could not be saved: ${failure.message ?: "access denied"}"
+                status = StringCatalog.text("backup.folderPermissionFailed", selectedLanguage, failure.message ?: StringCatalog.text("backup.accessDenied", selectedLanguage))
             }
         }
     }
@@ -295,7 +298,7 @@ fun BackupToolsScreen(
                     "pdf" -> notePdfLauncher.launch(export.fileName)
                 }
             } catch (failure: Exception) {
-                status = "Note export failed: ${failure.message ?: "rendering error"}"
+                status = StringCatalog.text("backup.noteExportFailed", selectedLanguage, failure.message ?: StringCatalog.text("backup.renderingError", selectedLanguage))
             }
         }
     }
@@ -327,7 +330,7 @@ fun BackupToolsScreen(
                     }
                     ScheduledLocalBackup.markCompleted(context)
                     backupDueAt = 0L
-                    status = "Scheduled encrypted backup saved to the selected local folder."
+                    status = StringCatalog.text("backup.scheduledBackupSaved", selectedLanguage)
                 } else {
                     pendingArchiveBytes = archive
                     archive = null // The SAF result callback now owns and clears this buffer.
@@ -335,7 +338,7 @@ fun BackupToolsScreen(
                     backupCreateLauncher.launch(pendingArchiveName)
                 }
             } catch (failure: Exception) {
-                status = "Backup failed: ${failure.message ?: "encryption or local storage error"}"
+                status = StringCatalog.text("backup.backupFailed", selectedLanguage, failure.message ?: StringCatalog.text("backup.storageFailure", selectedLanguage))
             } finally {
                 archive?.fill(0)
             }
@@ -359,11 +362,12 @@ fun BackupToolsScreen(
                     repository?.let(vaultManager::cleanupDeletedNoteKeys)
                 }
                 status = buildString {
-                    append("Restore complete: ${result.importedNotes} notes, ${result.checklistItems} checklist items, ")
-                    append("${result.tags} new tags, ${result.reminders} reminders, and ${result.revisions} revisions.")
-                    if (result.skippedNoteConflicts > 0) append(" ${result.skippedNoteConflicts} duplicate note IDs were left unchanged.")
+                    append(StringCatalog.text("backup.restoreComplete", selectedLanguage, result.importedNotes, result.checklistItems, result.tags, result.reminders, result.revisions))
+                    if (result.skippedNoteConflicts > 0) {
+                        append(" ").append(StringCatalog.text("backup.duplicateNoteIds", selectedLanguage, result.skippedNoteConflicts))
+                    }
                     if (result.restoredLockedNotesAsUnlocked > 0) {
-                        append(" ${result.restoredLockedNotesAsUnlocked} Vault-locked notes were restored unlocked because Android Keystore keys are device-bound.")
+                        append(" ").append(StringCatalog.text("backup.restoredLockedNotes", selectedLanguage, result.restoredLockedNotesAsUnlocked))
                     }
                 }
                 decodedBackup = null
@@ -371,7 +375,7 @@ fun BackupToolsScreen(
                 selectedArchiveBytes = null
                 reloadNotes()
             } catch (failure: Exception) {
-                status = "Restore was not applied: ${failure.message ?: "archive validation failed"}"
+                status = StringCatalog.text("backup.restoreNotApplied", selectedLanguage, failure.message ?: StringCatalog.text("backup.archiveValidationFailed", selectedLanguage))
             }
         }
     }
@@ -383,14 +387,14 @@ fun BackupToolsScreen(
                 val inserted = withContext(Dispatchers.IO) { ColorNoteImporter.commit(db, preview) }
                 repository?.notifyExternalDatabaseMutation()
                 withContext(Dispatchers.IO) { rescheduleAllLocalReminders(context) }
-                status = "Imported $inserted notes from ${preview.sourceName}; ${preview.skippedRecords} unsupported/deleted/folder records skipped."
+                status = StringCatalog.text("backup.importedNotes", selectedLanguage, inserted, preview.sourceName, preview.skippedRecords)
                 if (preview.warnings.isNotEmpty()) status += " " + preview.warnings.joinToString(" ")
                 importPreview = null
                 importBytes?.fill(0)
                 importBytes = null
                 reloadNotes()
             } catch (failure: Exception) {
-                status = "Import was rolled back: ${failure.message ?: "database write failed"}"
+                status = StringCatalog.text("backup.importRolledBack", selectedLanguage, failure.message ?: StringCatalog.text("backup.databaseWriteFailed", selectedLanguage))
             }
         }
     }
@@ -432,7 +436,7 @@ fun BackupToolsScreen(
                 }
                 importPreview = previews
             } catch (failure: Exception) {
-                status = "Folder import could not be prepared: ${failure.message ?: "local file access failed"}"
+                status = StringCatalog.text("backup.folderImportFailed", selectedLanguage, failure.message ?: StringCatalog.text("backup.localFileAccessFailed", selectedLanguage))
             }
         }
     }
@@ -444,7 +448,7 @@ fun BackupToolsScreen(
                 DeviceLocalStoragePolicy.requireDeviceLocal(uri)
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 importFolder(uri)
-            }.onFailure { status = "Could not access selected folder: ${it.message}" }
+            }.onFailure { status = StringCatalog.text("backup.folderAccessFailed", selectedLanguage, it.message ?: StringCatalog.text("backup.accessDenied", selectedLanguage)) }
         }
     }
 
@@ -452,7 +456,7 @@ fun BackupToolsScreen(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Encrypted backups & offline migration", style = MaterialTheme.typography.titleLarge)
+        Text(StringCatalog.text("backup.screenTitle", selectedLanguage), style = MaterialTheme.typography.titleLarge)
         Text(
             "Backups are encrypted before they leave the app. The password is used only in memory and is never saved. Import and export run locally.",
             style = MaterialTheme.typography.bodyMedium
@@ -460,27 +464,27 @@ fun BackupToolsScreen(
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Portable .vibesync backup", style = MaterialTheme.typography.titleMedium)
-                Text("Includes notes, checklist states, tags, reminders, and local revisions. AES-256-GCM protects the complete archive.")
+                Text(StringCatalog.text("backup.portableTitle", selectedLanguage), style = MaterialTheme.typography.titleMedium)
+                Text(StringCatalog.text("backup.portableDescription", selectedLanguage))
                 Button(
             modifier = Modifier.vibeButtonTarget(),
                     onClick = { startBackup(BackupPasswordAction.EXPORT_FILE) },
                     enabled = database != null,
             contentPadding = VibeFilledButtonContentPadding,
-        ) { VibeButtonLabel("Create encrypted backup…") }
+        ) { VibeButtonLabel(StringCatalog.text("backup.createEncrypted", selectedLanguage)) }
                 OutlinedButton(
             modifier = Modifier.vibeButtonTarget(),
                     onClick = { restoreOpenLauncher.launch(arrayOf("application/octet-stream", "*/*")) },
                     enabled = database != null,
             contentPadding = VibeFilledButtonContentPadding,
-        ) { VibeButtonLabel("Restore a .vibesync archive…") }
+        ) { VibeButtonLabel(StringCatalog.text("backup.restoreArchive", selectedLanguage)) }
                 if (backupDueAt > 0L) {
-                    Text("A scheduled backup is due. Enter the password to complete it.", color = MaterialTheme.colorScheme.primary)
+                    Text(StringCatalog.text("backup.scheduledDue", selectedLanguage), color = MaterialTheme.colorScheme.primary)
                     Button(
             modifier = Modifier.vibeButtonTarget(),onClick = { startBackup(BackupPasswordAction.EXPORT_SCHEDULED) },
             contentPadding = VibeFilledButtonContentPadding,
         ) {
-                        VibeButtonLabel("Complete scheduled backup now")
+                        VibeButtonLabel(StringCatalog.text("backup.completeScheduledNow", selectedLanguage))
                     }
                 }
             }
@@ -488,18 +492,18 @@ fun BackupToolsScreen(
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Scheduled local backups", style = MaterialTheme.typography.titleMedium)
-                Text("Schedule on-device Daily or Weekly backup reminders. The worker only marks a backup as due; open the app and enter the archive password to write the encrypted archive. No password or key is stored.")
-                Text("Destination: ${selectedTreeUri?.lastPathSegment ?: "Not selected"}")
+                Text(StringCatalog.text("backup.scheduledTitle", selectedLanguage), style = MaterialTheme.typography.titleMedium)
+                Text(StringCatalog.text("backup.scheduledDescription", selectedLanguage))
+                Text(StringCatalog.text("backup.destination", selectedLanguage, selectedTreeUri?.lastPathSegment ?: StringCatalog.text("common.notSelected", selectedLanguage)))
                     OutlinedButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { folderOpenLauncher.launch(null) },
             contentPadding = VibeFilledButtonContentPadding,
-        ) { VibeButtonLabel("Choose local folder / SD card…") }
+        ) { VibeButtonLabel(StringCatalog.text("backup.chooseFolder", selectedLanguage)) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RadioButton(selected = frequency == ScheduledBackupFrequency.DAILY, onClick = { frequency = ScheduledBackupFrequency.DAILY })
-                        Text("Daily", modifier = Modifier.align(Alignment.CenterVertically))
+                        Text(StringCatalog.text("reminder.recurrence.daily", selectedLanguage), modifier = Modifier.align(Alignment.CenterVertically))
                         RadioButton(selected = frequency == ScheduledBackupFrequency.WEEKLY, onClick = { frequency = ScheduledBackupFrequency.WEEKLY })
-                        Text("Weekly", modifier = Modifier.align(Alignment.CenterVertically))
+                        Text(StringCatalog.text("reminder.recurrence.weekly", selectedLanguage), modifier = Modifier.align(Alignment.CenterVertically))
                     }
                     Button(
             modifier = Modifier.vibeButtonTarget(),
@@ -507,32 +511,32 @@ fun BackupToolsScreen(
                         onClick = {
                             runCatching {
                                 ScheduledLocalBackup.schedule(context, requireNotNull(selectedTreeUri), frequency)
-                                status = "${frequency.name.lowercase().replaceFirstChar { it.uppercase() }} local backup due reminder scheduled."
-                            }.onFailure { status = "Could not schedule local backup: ${it.message}" }
+                                status = StringCatalog.text("backup.scheduleCreated", selectedLanguage, StringCatalog.text("reminder.recurrence.${frequency.name.lowercase()}", selectedLanguage))
+                            }.onFailure { status = StringCatalog.text("backup.scheduleFailed", selectedLanguage, it.message ?: StringCatalog.text("backup.schedulingFailed", selectedLanguage)) }
                         },
             contentPadding = VibeFilledButtonContentPadding,
-        ) { VibeButtonLabel("Schedule local backup") }
+        ) { VibeButtonLabel(StringCatalog.text("backup.scheduleLocal", selectedLanguage)) }
                     TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = {
                         ScheduledLocalBackup.cancel(context)
                         selectedTreeUri = null
                         backupDueAt = 0L
-                        status = "Local backup schedule cancelled."
+                        status = StringCatalog.text("backup.scheduleCancelled", selectedLanguage)
                     },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Cancel schedule") }
+        ) { VibeButtonLabel(StringCatalog.text("backup.cancelSchedule", selectedLanguage)) }
             }
         }
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Import notes", style = MaterialTheme.typography.titleMedium)
-                Text("Supports compatible encrypted backup files, local JSON records, UTF-8 text files, and folders of Markdown or TXT files. Unsupported versions, damaged files, locked entries and unrepresentable metadata are disclosed; source files are never changed.")
+                Text(StringCatalog.text("backup.importTitle", selectedLanguage), style = MaterialTheme.typography.titleMedium)
+                Text(StringCatalog.text("backup.importDescription", selectedLanguage))
                 Button(
             modifier = Modifier.vibeButtonTarget(),onClick = { importOpenLauncher.launch(arrayOf("*/*")) }, enabled = database != null,
             contentPadding = VibeFilledButtonContentPadding,
         ) {
-                    VibeButtonLabel("Import one file…")
+                    VibeButtonLabel(StringCatalog.text("backup.importOneFile", selectedLanguage))
                 }
                 OutlinedButton(
             modifier = Modifier.vibeButtonTarget(),onClick = {
@@ -540,17 +544,17 @@ fun BackupToolsScreen(
                     importFolderPicker.launch(null)
                 }, enabled = database != null,
             contentPadding = VibeFilledButtonContentPadding,
-        ) { VibeButtonLabel("Import Markdown / TXT folder…") }
+        ) { VibeButtonLabel(StringCatalog.text("backup.importFolder", selectedLanguage)) }
             }
         }
 
-        Text("Export an individual note or checklist", style = MaterialTheme.typography.titleMedium)
-        Text("Export notes and checklists as TXT, Markdown or formatted PDF. Rendering remains on this device.")
+        Text(StringCatalog.text("backup.exportTitle", selectedLanguage), style = MaterialTheme.typography.titleMedium)
+        Text(StringCatalog.text("backup.exportDescription", selectedLanguage))
         OutlinedTextField(
             value = noteFilter,
             onValueChange = { noteFilter = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Filter notes by title or content") },
+            label = { Text(StringCatalog.text("backup.filterNotes", selectedLanguage)) },
             singleLine = true
         )
         val exportNotes = notes.filter { !it.isLocked && (
@@ -558,13 +562,13 @@ fun BackupToolsScreen(
                 it.body.contains(noteFilter, ignoreCase = true)
         ) }
         if (exportNotes.isEmpty()) {
-            Text("No matching unlocked notes are available to export. Unlock a Vault note before exporting it.")
+            Text(StringCatalog.text("backup.noExportableNotes", selectedLanguage))
         } else {
             exportNotes.forEach { note ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(note.title.ifBlank { "Untitled note" }, style = MaterialTheme.typography.titleSmall)
-                        Text(if (note.type == NoteType.CHECKLIST) "Checklist" else "Text note")
+                        Text(note.title.ifBlank { StringCatalog.text("common.untitledNote", selectedLanguage) }, style = MaterialTheme.typography.titleSmall)
+                        Text(if (note.type == NoteType.CHECKLIST) StringCatalog.text("feed.checklist", selectedLanguage) else StringCatalog.text("feed.textNote", selectedLanguage))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { beginNoteExport(note, "txt") },
@@ -621,7 +625,7 @@ fun BackupToolsScreen(
                     OutlinedTextField(
                         value = passwordValue,
                         onValueChange = { passwordValue = it },
-                        label = { Text("Password") },
+                        label = { Text(StringCatalog.text("common.password", selectedLanguage)) },
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true
                     )
@@ -645,7 +649,7 @@ fun BackupToolsScreen(
                                     }
                                 } catch (failure: Exception) {
                                     chars.fill('\u0000')
-                                    status = "Backup rejected: ${failure.message ?: "wrong password or damaged archive"}"
+                                    status = StringCatalog.text("backup.backupRejected", selectedLanguage, failure.message ?: StringCatalog.text("backup.wrongPasswordOrDamagedArchive", selectedLanguage))
                                     selectedArchiveBytes?.fill(0)
                                     selectedArchiveBytes = null
                                 }
@@ -660,7 +664,7 @@ fun BackupToolsScreen(
                                     }
                                 } catch (failure: Exception) {
                                     chars.fill('\u0000')
-                                    status = "Import rejected: ${failure.message ?: "wrong password or unsupported file"}"
+                                    status = StringCatalog.text("backup.importRejected", selectedLanguage, failure.message ?: StringCatalog.text("backup.wrongPasswordOrUnsupportedFile", selectedLanguage))
                                     importBytes?.fill(0)
                                     importBytes = null
                                 }
@@ -669,7 +673,7 @@ fun BackupToolsScreen(
                     }
                 }, enabled = passwordValue.isNotEmpty() || action == BackupPasswordAction.IMPORT_COLORNOTE,
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Continue") }
+        ) { VibeButtonLabel(StringCatalog.text("common.continue", selectedLanguage)) }
             },
             dismissButton = {
                 TextButton(
@@ -682,7 +686,7 @@ fun BackupToolsScreen(
                     importBytes = null
                 },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Cancel") }
+        ) { VibeButtonLabel(StringCatalog.text("editor.cancel", selectedLanguage)) }
             }
         )
     }
@@ -690,28 +694,28 @@ fun BackupToolsScreen(
     decodedBackup?.let { backup ->
         AlertDialog(
             onDismissRequest = { decodedBackup = null; selectedArchiveBytes?.fill(0); selectedArchiveBytes = null },
-            title = { Text("Restore preview") },
+            title = { Text(StringCatalog.text("backup.restorePreview", selectedLanguage)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("${backup.counts.notes} notes · ${backup.counts.checklistItems} checklist items")
-                    Text("${backup.counts.tags} tags · ${backup.counts.reminders} reminders · ${backup.counts.revisions} revisions")
+                    Text(StringCatalog.text("backup.restoreCounts", selectedLanguage, backup.counts.notes, backup.counts.checklistItems))
+                    Text(StringCatalog.text("backup.restoreCountsDetails", selectedLanguage, backup.counts.tags, backup.counts.reminders, backup.counts.revisions))
                     if (backup.lockedNoteCount > 0) {
                         Text(
                             "${backup.lockedNoteCount} note(s) were Vault-locked on the source device. Device-bound Android Keystore keys are not portable; these notes will be restored unlocked.",
                             color = MaterialTheme.colorScheme.error
                         )
                     }
-                    Text("Choose how to apply this validated archive:")
+                    Text(StringCatalog.text("backup.restorePrompt", selectedLanguage))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = restoreMode == BackupRestoreMode.MERGE, onClick = { restoreMode = BackupRestoreMode.MERGE })
-                        Text("Merge (keep existing note IDs)")
+                        Text(StringCatalog.text("backup.restoreMergeChoice", selectedLanguage))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = restoreMode == BackupRestoreMode.REPLACE, onClick = { restoreMode = BackupRestoreMode.REPLACE })
-                        Text("Replace the complete local library")
+                        Text(StringCatalog.text("backup.restoreReplaceChoice", selectedLanguage))
                     }
-                    if (restoreMode == BackupRestoreMode.MERGE) Text("Matching note IDs already on this device are skipped unchanged.")
-                    else Text("Replace deletes existing notes and tags after your confirmation. This cannot be undone.", color = MaterialTheme.colorScheme.error)
+                    if (restoreMode == BackupRestoreMode.MERGE) Text(StringCatalog.text("backup.restoreMergeExplanation", selectedLanguage))
+                    else Text(StringCatalog.text("backup.restoreReplaceWarning", selectedLanguage), color = MaterialTheme.colorScheme.error)
                 }
             },
             confirmButton = {
@@ -721,58 +725,58 @@ fun BackupToolsScreen(
                     else applyRestore(BackupRestoreMode.MERGE)
                 },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel(if (restoreMode == BackupRestoreMode.REPLACE) "Continue…" else "Merge restore") }
+        ) { VibeButtonLabel(if (restoreMode == BackupRestoreMode.REPLACE) StringCatalog.text("common.continue", selectedLanguage) + "…" else StringCatalog.text("backup.mergeRestore", selectedLanguage)) }
             },
             dismissButton = { TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { decodedBackup = null; selectedArchiveBytes?.fill(0); selectedArchiveBytes = null },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Cancel") } }
+        ) { VibeButtonLabel(StringCatalog.text("editor.cancel", selectedLanguage)) } }
         )
     }
 
     if (confirmReplace) {
         AlertDialog(
             onDismissRequest = { confirmReplace = false },
-            title = { Text("Replace all local notes?") },
-            text = { Text("This permanently removes the current notes, checklist items, reminders, tags, and revisions before applying the validated archive. Export a backup first if you need to keep them.") },
+            title = { Text(StringCatalog.text("backup.replaceAllTitle", selectedLanguage)) },
+            text = { Text(StringCatalog.text("backup.replaceAllBody", selectedLanguage)) },
             confirmButton = {
                 TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { confirmReplace = false; applyRestore(BackupRestoreMode.REPLACE) },
             contentPadding = VibeTextButtonContentPadding,
         ) {
-                    VibeButtonLabel("Replace library")
+                    VibeButtonLabel(StringCatalog.text("backup.replaceLibrary", selectedLanguage))
                 }
             },
             dismissButton = { TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { confirmReplace = false },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Keep current library") } }
+        ) { VibeButtonLabel(StringCatalog.text("backup.keepCurrentLibrary", selectedLanguage)) } }
         )
     }
 
     importPreview?.let { preview ->
         AlertDialog(
             onDismissRequest = { importPreview = null; importBytes?.fill(0); importBytes = null },
-            title = { Text("Import preview") },
+            title = { Text(StringCatalog.text("backup.importPreview", selectedLanguage)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(preview.sourceName)
-                    Text("${preview.notes.size} notes · ${preview.checklistCount} checklist items · ${preview.reminderCount} reminders")
-                    Text("${preview.skippedRecords} unsupported/deleted/folder/settings records skipped")
+                    Text(StringCatalog.text("backup.importPreviewCounts", selectedLanguage, preview.notes.size, preview.checklistCount, preview.reminderCount))
+                    Text(StringCatalog.text("backup.importSkippedRecords", selectedLanguage, preview.skippedRecords))
                     preview.warnings.forEach { Text(it, color = MaterialTheme.colorScheme.secondary) }
-                    Text("Imported notes will be added as new records. Existing notes are not replaced.")
+                    Text(StringCatalog.text("backup.importExistingAddOnly", selectedLanguage))
                 }
             },
             confirmButton = {
                 TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { commitImport(preview) }, enabled = preview.notes.isNotEmpty(),
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Import notes") }
+        ) { VibeButtonLabel(StringCatalog.text("backup.importTitle", selectedLanguage)) }
             },
             dismissButton = { TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { importPreview = null; importBytes?.fill(0); importBytes = null },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Cancel") } }
+        ) { VibeButtonLabel(StringCatalog.text("editor.cancel", selectedLanguage)) } }
         )
     }
 }

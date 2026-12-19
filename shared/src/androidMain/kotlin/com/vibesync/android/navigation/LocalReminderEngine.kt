@@ -2,6 +2,8 @@ package com.vibesync.android.navigation
 
 import android.app.AlarmManager
 import android.app.Notification
+import com.vibesync.shared.StringCatalog
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -458,7 +460,7 @@ fun reminderNotificationPresentation(
     note: Note,
     reminder: LocalReminder
 ): ReminderNotificationPresentation {
-    val title = if (note.isLocked) "Reminder" else note.title.ifBlank { "Untitled note" }
+    val title = if (note.isLocked) currentAndroidUiText("calendar.reminderFallbackTitle") else note.title.ifBlank { currentAndroidUiText("common.untitledNote") }
     val actions = if (reminder.reminderType == ReminderType.PIN) {
         listOf("Mark Done")
     } else {
@@ -497,7 +499,7 @@ internal fun postReminderNotification(
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
     val presentation = reminderNotificationPresentation(note, reminder)
-    val message = if (note.isLocked) "You have a reminder." else "Your note is due."
+    val message = currentAndroidUiText(if (note.isLocked) "notification.youHaveReminder" else "notification.noteDue")
     val builder = if (Build.VERSION.SDK_INT >= 26) {
         Notification.Builder(context, CHANNEL_ID)
     } else {
@@ -515,17 +517,17 @@ internal fun postReminderNotification(
         .setAutoCancel(false)
 
     if (persistent) {
-        builder.addAction(notificationAction(context, reminder.id, "Mark Done", ACTION_DONE))
+        builder.addAction(notificationAction(context, reminder.id, currentAndroidUiText("notification.markDone"), ACTION_DONE))
     } else {
         ReminderSnooze.entries.forEach { option ->
             builder.addAction(
                 notificationAction(
-                    context, reminder.id, option.label, ACTION_SNOOZE,
+                    context, reminder.id, currentAndroidUiText("reminder.snooze.${option.name.lowercase()}"), ACTION_SNOOZE,
                     option.name
                 )
             )
         }
-        builder.addAction(notificationAction(context, reminder.id, "Mark Done", ACTION_DONE))
+        builder.addAction(notificationAction(context, reminder.id, currentAndroidUiText("notification.markDone"), ACTION_DONE))
     }
     runCatching { manager.notify(notificationId(reminder.id), builder.build()) }
 }
@@ -560,9 +562,9 @@ private fun createReminderChannel(context: Context, manager: NotificationManager
     if (Build.VERSION.SDK_INT < 26) return
     if (manager.getNotificationChannel(CHANNEL_ID) != null) return
     val channel = NotificationChannel(
-        CHANNEL_ID, "Local reminders", NotificationManager.IMPORTANCE_HIGH
+        CHANNEL_ID, currentAndroidUiText("notification.channelName"), NotificationManager.IMPORTANCE_HIGH
     ).apply {
-        description = "On-device reminders and alarms"
+        description = currentAndroidUiText("notification.channelDescription")
         enableVibration(true)
         vibrationPattern = longArrayOf(0, 400, 250, 400)
         setSound(

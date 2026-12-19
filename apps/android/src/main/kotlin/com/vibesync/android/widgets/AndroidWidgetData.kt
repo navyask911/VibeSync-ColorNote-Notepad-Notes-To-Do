@@ -2,6 +2,7 @@ package com.vibesync.android.widgets
 
 import android.content.Context
 import com.vibesync.android.navigation.AndroidWidgetRefresh
+import com.vibesync.android.navigation.currentAndroidUiText
 import com.vibesync.shared.data.AndroidNotesContainer
 import com.vibesync.shared.data.ChecklistItem
 import com.vibesync.shared.data.Note
@@ -42,7 +43,7 @@ object AndroidWidgetData {
         }
         if (note.isLocked) return SingleNoteWidgetContent.Locked(note.colorId)
         return SingleNoteWidgetContent.Visible(
-            title = note.title.ifBlank { "Untitled note" },
+            title = note.title.ifBlank { currentAndroidUiText("common.untitledNote") },
             body = note.body,
             colorId = note.colorId
         )
@@ -56,7 +57,7 @@ object AndroidWidgetData {
         }
         if (note.isLocked) return ChecklistWidgetContent.Locked(note.colorId)
         return ChecklistWidgetContent.Visible(
-            title = note.title.ifBlank { "Untitled checklist" },
+            title = note.title.ifBlank { currentAndroidUiText("common.untitledChecklist") },
             colorId = note.colorId,
             items = repository.listChecklistItems(note.id)
         )

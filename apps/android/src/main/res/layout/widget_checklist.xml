@@ -14,7 +14,7 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:paddingBottom="4dp"
-        android:text="Checklist"
+        android:text="@string/widget_checklist_title"
         android:textColor="#FF352A00"
         android:textSize="14sp"
         android:textStyle="bold" />
@@ -25,7 +25,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="center"
-        android:text="Locked Note"
+        android:text="@string/widget_locked_note"
         android:textColor="#FF352A00"
         android:textSize="16sp"
         android:textStyle="bold"
@@ -48,7 +48,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:padding="6dp"
-        android:text="No checklist items yet"
+        android:text="@string/widget_no_checklist_items"
         android:textColor="#FF352A00"
         android:textSize="12sp" />
 </LinearLayout>

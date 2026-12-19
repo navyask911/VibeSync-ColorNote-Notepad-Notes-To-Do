@@ -8,6 +8,8 @@ import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.biometric.BiometricManager
+import com.vibesync.shared.LanguageCatalog
+import com.vibesync.shared.StringCatalog
 import com.vibesync.shared.data.NotesRepository
 import com.vibesync.shared.data.SqlDatabase
 import com.vibesync.shared.data.SqlValue
@@ -23,10 +25,10 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 
 enum class VaultAutoLockTimeout(val label: String, val durationMillis: Long) {
-    IMMEDIATELY("Immediately on background", 0L),
-    ONE_MINUTE("1 minute", 60_000L),
-    FIVE_MINUTES("5 minutes", 300_000L),
-    FIFTEEN_MINUTES("15 minutes", 900_000L)
+    IMMEDIATELY(StringCatalog.text("vault.timeout.immediately", LanguageCatalog.DEFAULT_LANGUAGE_TAG), 0L),
+    ONE_MINUTE(StringCatalog.text("vault.timeout.one_minute", LanguageCatalog.DEFAULT_LANGUAGE_TAG), 60_000L),
+    FIVE_MINUTES(StringCatalog.text("vault.timeout.five_minutes", LanguageCatalog.DEFAULT_LANGUAGE_TAG), 300_000L),
+    FIFTEEN_MINUTES(StringCatalog.text("vault.timeout.fifteen_minutes", LanguageCatalog.DEFAULT_LANGUAGE_TAG), 900_000L)
 }
 
 /**
