@@ -15,7 +15,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertTextEquals
 
 import androidx.compose.ui.test.longClick
@@ -57,6 +56,20 @@ private const val DAY_MS = 24L * 60L * 60L * 1000L
 class FeedWorkflowTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun assertTagDoesNotExist(tag: String) {
+        assertTrue(
+            "Expected no semantics node with tag '$tag'.",
+            composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty()
+        )
+    }
+
+    private fun assertTextDoesNotExist(text: String) {
+        assertTrue(
+            "Expected no semantics node with text '$text'.",
+            composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()
+        )
+    }
 
     @Test
     fun searchSnippetsColorTagAndCombinedFiltersUseExistingFtsIndex() {
@@ -201,7 +214,7 @@ class FeedWorkflowTest {
             }
             composeRule.onNodeWithTag("feed-note-" + locked.id).assertExists()
             composeRule.onNodeWithText("Locked Note").assertExists()
-            composeRule.onNodeWithText("Private title must not appear").assertDoesNotExist()
+            assertTextDoesNotExist("Private title must not appear")
             assertTrue(
                 "Locked note must not expose a preview in Compact List",
                 composeRule.onAllNodesWithTag(
@@ -227,7 +240,7 @@ class FeedWorkflowTest {
             composeRule.onNodeWithTag("view-color-options").performClick()
             composeRule.onNodeWithTag("feed-view-details").performClick()
             composeRule.onNodeWithTag("feed-title-" + locked.id, useUnmergedTree = true).assertExists()
-            composeRule.onNodeWithText("Private title must not appear").assertDoesNotExist()
+            assertTextDoesNotExist("Private title must not appear")
             assertTrue(
                 "Locked note must not expose a preview in Detailed List",
                 composeRule.onAllNodesWithTag(
@@ -259,7 +272,7 @@ class FeedWorkflowTest {
                     useUnmergedTree = true
                 ).fetchSemanticsNodes().isEmpty()
             )
-            composeRule.onNodeWithText("Private title must not appear").assertDoesNotExist()
+            assertTextDoesNotExist("Private title must not appear")
             composeRule.onNodeWithTag("feed-locked-shield-" + locked.id, useUnmergedTree = true).assertExists()
             composeRule.onNodeWithTag("feed-note-" + locked.id).performClick()
             composeRule.waitForIdle()
@@ -298,8 +311,8 @@ class FeedWorkflowTest {
                 composeRule.onAllNodesWithTag("calendar-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithText("Locked note · Tap to unlock").assertExists()
-            composeRule.onNodeWithText("Calendar private title").assertDoesNotExist()
-            composeRule.onNodeWithText("Calendar secret task").assertDoesNotExist()
+            assertTextDoesNotExist("Calendar private title")
+            assertTextDoesNotExist("Calendar secret task")
             composeRule.onNodeWithTag("calendar-note-" + note.id).performClick()
             composeRule.waitForIdle()
             assertEquals("Calendar note tap must route through the guarded editor", note.id, openedNote)
@@ -331,7 +344,7 @@ class FeedWorkflowTest {
                 )
             }
             composeRule.onNodeWithText("VibeSync Notes is locked").assertExists()
-            composeRule.onNodeWithTag("navigation-shell").assertDoesNotExist()
+            assertTagDoesNotExist("navigation-shell")
             composeRule.onNodeWithTag("vault-master-pin").performTextInput("6428")
             composeRule.onNodeWithText("Unlock with PIN").performClick()
             composeRule.waitUntil(10_000) {
@@ -377,14 +390,14 @@ class FeedWorkflowTest {
                 composeRule.onAllNodesWithTag("vault-master-pin").fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithText("Unlock locked note").assertExists()
-            composeRule.onNodeWithTag("editor-body").assertDoesNotExist()
+            assertTagDoesNotExist("editor-body")
             composeRule.onNodeWithTag("vault-master-pin").performTextInput("1111")
             composeRule.onNodeWithText("Unlock with PIN").performClick()
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithText("PIN or note-key verification failed. Check the PIN and try again.")
                     .fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("editor-body").assertDoesNotExist()
+            assertTagDoesNotExist("editor-body")
 
             composeRule.onNodeWithTag("vault-master-pin").performTextInput("8642")
             composeRule.onNodeWithText("Unlock with PIN").performClick()
@@ -430,14 +443,14 @@ class FeedWorkflowTest {
                 "multiselect-close", "multiselect-select-all", "bulk-pin", "bulk-color",
                 "bulk-lock", "bulk-archive", "bulk-trash", "bulk-send", "bulk-duplicate", "bulk-more"
             ).forEach { composeRule.onNodeWithTag(it).assertExists() }
-            composeRule.onNodeWithTag("feed-create-fab").assertDoesNotExist()
-            composeRule.onNodeWithTag("feed-ad-compact-slot").assertDoesNotExist()
+            assertTagDoesNotExist("feed-create-fab")
+            assertTagDoesNotExist("feed-ad-compact-slot")
 
             composeRule.onNodeWithTag("multiselect-select-all").assertTextEquals("Select All")
             composeRule.onNodeWithTag("multiselect-select-all").performClick()
             composeRule.onNodeWithTag("multiselect-count").assertTextEquals("2/2")
             composeRule.onNodeWithTag("multiselect-close").performClick()
-            composeRule.onNodeWithTag("multiselect-count").assertDoesNotExist()
+            assertTagDoesNotExist("multiselect-count")
 
             // A normal tap still opens a note after selection mode is closed.
             composeRule.onNodeWithTag("feed-note-" + note.id).performClick()
@@ -590,7 +603,7 @@ class FeedWorkflowTest {
             }
             composeRule.onNodeWithText("VibeSync Notes").assertExists()
             composeRule.onNodeWithTag("sort-menu").assertExists()
-            composeRule.onNodeWithTag("feed-search").assertDoesNotExist()
+            assertTagDoesNotExist("feed-search")
             composeRule.onNodeWithTag("toggle-feed-search").performClick()
             composeRule.onNodeWithTag("feed-search").assertExists()
             composeRule.onNodeWithTag("feed-search").performTextInput("search marker")
@@ -598,7 +611,7 @@ class FeedWorkflowTest {
                 composeRule.onAllNodesWithText("Design search marker", substring = true).fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithTag("dismiss-feed-search").performClick()
-            composeRule.onNodeWithTag("feed-search").assertDoesNotExist()
+            assertTagDoesNotExist("feed-search")
 
             composeRule.onNodeWithTag("view-color-options").performClick()
             composeRule.onNodeWithTag("feed-view-list").performClick()
