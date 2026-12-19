@@ -167,55 +167,73 @@ class NavigationShellRenderTest {
 
     @Test
     fun languageSwitcherIsVisibleOnHomeAndSettingsAndListsAllRequestedLocales() {
+        val originalLocales = AppCompatDelegate.getApplicationLocales()
         val language = mutableStateOf("en-US")
-        composeRule.setContent {
-            VibeSyncNavigationShell(
-                repository = null,
-                selectedTheme = VibeTheme.PRIVACY_CLARITY,
-                onThemeSelected = {},
-                selectedLanguage = language.value,
-                onLanguageSelected = { language.value = it }
+        try {
+            composeRule.setContent {
+                VibeSyncNavigationShell(
+                    repository = null,
+                    selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                    onThemeSelected = {},
+                    selectedLanguage = language.value,
+                    onLanguageSelected = { language.value = it }
+                )
+            }
+            val expectedAndroidTags = listOf(
+                "af", "am", "ar", "az-AZ", "be", "bg", "bn-BD", "ca", "cs-CZ", "da-DK",
+                "de-DE", "el-GR", "en-US", "es-ES", "et", "fa", "fi-FI", "fil", "fr-FR",
+                "gu", "hi-IN", "hr", "hu-HU", "id", "it-IT", "iw-IL", "ja-JP", "kn-IN",
+                "ko-KR", "lt", "lv", "ml-IN", "mr-IN", "ms", "nl-NL", "no-NO", "pl-PL",
+                "pt-BR", "ro", "ru-RU", "sk", "sl", "sr", "sv-SE", "sw", "ta-IN", "te-IN",
+                "th", "tr-TR", "uk", "vi", "zh-CN"
             )
-        }
-        val expectedAndroidTags = listOf(
-            "af", "am", "ar", "az-AZ", "be", "bg", "bn-BD", "ca", "cs-CZ", "da-DK",
-            "de-DE", "el-GR", "en-US", "es-ES", "et", "fa", "fi-FI", "fil", "fr-FR",
-            "gu", "hi-IN", "hr", "hu-HU", "id", "it-IT", "iw-IL", "ja-JP", "kn-IN",
-            "ko-KR", "lt", "lv", "ml-IN", "mr-IN", "ms", "nl-NL", "no-NO", "pl-PL",
-            "pt-BR", "ro", "ru-RU", "sk", "sl", "sr", "sv-SE", "sw", "ta-IN", "te-IN",
-            "th", "tr-TR", "uk", "vi", "zh-CN"
-        )
-        assertEquals(52, LanguageCatalog.androidApplicationLocales.size)
-        assertEquals(expectedAndroidTags, LanguageCatalog.androidApplicationLocales.map { it.tag })
+            assertEquals(52, LanguageCatalog.androidApplicationLocales.size)
+            assertEquals(expectedAndroidTags, LanguageCatalog.androidApplicationLocales.map { it.tag })
 
-        val density = composeRule.activity.resources.displayMetrics.density
-        val homeLanguageBounds = composeRule.onNodeWithTag("open-language-picker")
-            .assertExists().fetchSemanticsNode().boundsInRoot
-        assertTrue("The Home language icon must be at least 48dp wide.", homeLanguageBounds.width / density >= 48f)
-        assertTrue("The Home language icon must be at least 48dp high.", homeLanguageBounds.height / density >= 48f)
-        composeRule.onNodeWithTag("open-language-picker").performClick()
-        listOf("language-option-af", "language-option-am", "language-option-ar")
-            .forEach { composeRule.onNodeWithTag(it).assertExists() }
-        composeRule.onNodeWithTag("language-picker-close").performClick()
-        composeRule.onNodeWithTag("open-navigation-drawer").performClick()
-        composeRule.onNodeWithTag("drawer-destination-settings").performClick()
-        composeRule.onNodeWithTag("settings-language-current").assertExists()
-        composeRule.onNodeWithTag("open-language-picker-secondary").assertExists()
-        val settingsLanguageBounds = composeRule.onNodeWithTag("settings-language-selector")
-            .assertExists().fetchSemanticsNode().boundsInRoot
-        assertTrue("The Settings language icon must be at least 48dp wide.", settingsLanguageBounds.width / density >= 48f)
-        assertTrue("The Settings language icon must be at least 48dp high.", settingsLanguageBounds.height / density >= 48f)
-        composeRule.onNodeWithTag("settings-language-selector").performClick()
-        composeRule.onNodeWithTag("language-option-ar").assertExists()
-        composeRule.onNodeWithTag("language-picker-close").performClick()
+            val density = composeRule.activity.resources.displayMetrics.density
+            val homeLanguageBounds = composeRule.onNodeWithTag("open-language-picker")
+                .assertExists().fetchSemanticsNode().boundsInRoot
+            assertTrue("The Home language icon must be at least 48dp wide.", homeLanguageBounds.width / density >= 48f)
+            assertTrue("The Home language icon must be at least 48dp high.", homeLanguageBounds.height / density >= 48f)
+            composeRule.onNodeWithTag("open-language-picker").performClick()
+            listOf("language-option-af", "language-option-am", "language-option-ar")
+                .forEach { composeRule.onNodeWithTag(it).assertExists() }
+
+            // Selecting a picker row must update both the UI state and Android's per-app locale.
+            composeRule.onNodeWithTag("language-option-ar").performClick()
+            composeRule.waitForIdle()
+            assertEquals("ar", language.value)
+            assertEquals("ar", AppCompatDelegate.getApplicationLocales().toLanguageTags())
+
+            composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+            composeRule.onNodeWithTag("drawer-destination-settings").performClick()
+            composeRule.onNodeWithTag("settings-language-current").assertExists()
+            composeRule.onNodeWithTag("open-language-picker-secondary").assertExists()
+            val settingsLanguageBounds = composeRule.onNodeWithTag("settings-language-selector")
+                .assertExists().fetchSemanticsNode().boundsInRoot
+            assertTrue("The Settings language icon must be at least 48dp wide.", settingsLanguageBounds.width / density >= 48f)
+            assertTrue("The Settings language icon must be at least 48dp high.", settingsLanguageBounds.height / density >= 48f)
+            composeRule.onNodeWithTag("settings-language-selector").performClick()
+            composeRule.onNodeWithTag("language-option-da_dk").performClick()
+            composeRule.waitForIdle()
+            assertEquals("da-DK", language.value)
+            assertEquals("da-DK", AppCompatDelegate.getApplicationLocales().toLanguageTags())
+        } finally {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                AppCompatDelegate.setApplicationLocales(originalLocales)
+            }
+        }
     }
 
     @Test
     fun appCompatBatchOneLocalesAndEnglishFallbackAreAvailable() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
         val original = AppCompatDelegate.getApplicationLocales()
         try {
             listOf("af", "am", "ar", "az-AZ", "be", "bg", "bn-BD", "ca", "cs-CZ", "da-DK").forEach { tag ->
-                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                instrumentation.runOnMainSync {
+                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                }
                 assertTrue(
                     "The requested per-app locale must be retained: $tag",
                     AppCompatDelegate.getApplicationLocales().toLanguageTags().equals(tag, ignoreCase = true)
@@ -230,7 +248,9 @@ class NavigationShellRenderTest {
             assertEquals("iw-IL", LanguageCatalog.findAndroidApplicationLocale("he-IL").tag)
             assertEquals("iw-IL", LanguageCatalog.findAndroidApplicationLocale("iw-IL").tag)
         } finally {
-            AppCompatDelegate.setApplicationLocales(original)
+            instrumentation.runOnMainSync {
+                AppCompatDelegate.setApplicationLocales(original)
+            }
         }
     }
 
