@@ -8,7 +8,6 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -723,21 +722,28 @@ private fun ActiveNoteEditor(
                             .testTag("editor-content-size-${bodyTextSizeSp.toInt()}sp")
                     ) {
                         if (ruledLines) {
-                            Canvas(Modifier.matchParentSize().testTag("editor-ruled-lines")) {
-                                val strokeWidth = 1.dp.toPx()
-                                if (ruledLineMeasuredSizeSp == bodyTextSizeSp) {
-                                    ruledLineBottomsPx.forEach { lineBottom ->
-                                        if (lineBottom >= 0f && lineBottom <= size.height) {
-                                            drawLine(
-                                                color = currentColor.foreground.copy(alpha = 0.20f),
-                                                start = Offset(0f, lineBottom),
-                                                end = Offset(size.width, lineBottom),
-                                                strokeWidth = strokeWidth
-                                            )
+                            // This empty draw-only layer sits below BasicTextField. It has no
+                            // pointerInput/clickable modifier, so long-press selection, handles,
+                            // cursor placement and the platform clipboard toolbar remain on the field.
+                            Box(
+                                Modifier.matchParentSize()
+                                    .drawBehind {
+                                        if (ruledLineMeasuredSizeSp == bodyTextSizeSp) {
+                                            val strokeWidth = 1.dp.toPx()
+                                            ruledLineBottomsPx.forEach { lineBottom ->
+                                                if (lineBottom >= 0f && lineBottom <= size.height) {
+                                                    drawLine(
+                                                        color = currentColor.foreground.copy(alpha = 0.20f),
+                                                        start = Offset(0f, lineBottom),
+                                                        end = Offset(size.width, lineBottom),
+                                                        strokeWidth = strokeWidth
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
-                                }
-                            }
+                                    .testTag("editor-ruled-lines")
+                            )
                         }
                         BasicTextField(
                             value = body,
