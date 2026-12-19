@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import android.content.Context
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -24,6 +25,7 @@ import com.vibesync.shared.ApplyVibeSyncTheme
 import com.vibesync.shared.LanguageCatalog
 import com.vibesync.shared.VibeTheme
 import com.vibesync.shared.data.AndroidEncryptedDatabase
+import com.vibesync.shared.data.AndroidNotesContainer
 import com.vibesync.shared.security.AndroidVaultManager
 import com.vibesync.shared.data.ChecklistItem
 import com.vibesync.shared.data.FeedQuery
@@ -545,12 +547,21 @@ class FeedWorkflowTest {
 
     @Test
     fun multiSelectMoreMenuDuplicatesChecksAndAllowsVaultLockWithoutPurchase() {
-        withRepository { repository, _ ->
-            val targetContext = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
-            com.vibesync.shared.security.AndroidVaultManager(targetContext).setMasterPin("6428")
-            val checklist = repository.createNote(type = NoteType.CHECKLIST, title = "Actions checklist")
+        val targetContext = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        // lockSelected provisions the per-note key in AndroidNotesContainer's database.
+        // Use that same application-scoped repository here, just as the real feed does.
+        val store = AndroidNotesContainer.get(targetContext.applicationContext)
+        val repository = store.repository
+        val vaultManager = AndroidVaultManager(targetContext)
+        if (!vaultManager.hasMasterPin()) vaultManager.setMasterPin("6428")
+
+        val checklistTitle = "Actions checklist " + UUID.randomUUID().toString().take(8)
+        val checklist = repository.createNote(type = NoteType.CHECKLIST, title = checklistTitle)
+        val checklistItemId = UUID.randomUUID().toString()
+        var duplicateId: String? = null
+        try {
             repository.upsertChecklistItem(
-                ChecklistItem("action-item", checklist.id, "Finish draft", false, 0L, 1_000L)
+                ChecklistItem(checklistItemId, checklist.id, "Finish draft", false, 0L, 1_000L)
             )
             composeRule.setContent {
                 ApplyVibeSyncTheme(VibeTheme.PRIVACY_CLARITY) {
@@ -583,22 +594,38 @@ class FeedWorkflowTest {
             composeRule.onNodeWithTag("bulk-more").performClick()
             composeRule.onNodeWithTag("bulk-duplicate").performClick()
             composeRule.waitUntil(5_000) {
-                val currentNotes = repository.listFeed(FeedQuery()).all
-                val copy = currentNotes.firstOrNull { it.note.id != checklist.id }?.note
-                currentNotes.size == 2 && copy != null && repository.listChecklistItems(copy.id).size == 1
+                val copy = repository.listFeed(FeedQuery()).all
+                    .firstOrNull { it.note.id != checklist.id && it.note.title == "Copy of $checklistTitle" }?.note
+                if (copy != null) duplicateId = copy.id
+                copy != null && repository.listChecklistItems(copy.id).size == 1
             }
-            val duplicate = repository.listFeed(FeedQuery()).all.single { it.note.id != checklist.id }.note
+            val duplicate = repository.getNote(checkNotNull(duplicateId)) ?: error("Duplicated checklist was not persisted.")
             val duplicatedItems = repository.listChecklistItems(duplicate.id)
             assertEquals(NoteType.CHECKLIST, duplicate.type)
-            assertEquals("Copy of Actions checklist", duplicate.title)
+            assertEquals("Copy of $checklistTitle", duplicate.title)
             assertEquals(listOf("Finish draft"), duplicatedItems.map { it.content })
             assertTrue("Duplicating a checklist must preserve the source's checked state.", duplicatedItems.single().isChecked)
 
             composeRule.onNodeWithTag("feed-note-" + checklist.id).performTouchInput { longClick() }
             composeRule.onNodeWithTag("bulk-more").performClick()
             composeRule.onNodeWithTag("bulk-lock").performClick()
-            composeRule.waitUntil(5_000) { repository.getNote(checklist.id)?.isLocked == true }
+            composeRule.waitUntil(5_000) {
+                repository.getNote(checklist.id)?.isLocked == true &&
+                    vaultManager.hasNoteKeyRow(store.database, checklist.id)
+            }
             assertTrue("Vault lock creation is available without an in-app purchase.", repository.getNote(checklist.id)?.isLocked == true)
+            assertTrue("Locking a note must persist its Keystore key binding in the same SQLCipher database.",
+                vaultManager.hasNoteKeyRow(store.database, checklist.id))
+        } finally {
+            val generatedNotes = repository.listFeed(FeedQuery()).all
+                .map { it.note }
+                .filter { it.id == checklist.id || it.title == "Copy of $checklistTitle" }
+            (generatedNotes.map { it.id } + listOf(checklist.id) + listOfNotNull(duplicateId))
+                .distinct()
+                .forEach { noteId ->
+                    runCatching { vaultManager.deleteNoteKey(store.database, noteId) }
+                    runCatching { repository.deleteNote(noteId) }
+                }
         }
     }
 
