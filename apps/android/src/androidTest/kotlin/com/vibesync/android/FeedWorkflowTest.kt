@@ -3,6 +3,9 @@ package com.vibesync.android
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import android.content.Context
+import android.view.KeyEvent
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -526,10 +529,13 @@ class FeedWorkflowTest {
             composeRule.onNodeWithTag("multiselect-count").assertExists()
             composeRule.onNodeWithTag("bulk-more").performClick()
             composeRule.onNodeWithTag("bulk-lock").assertExists()
-            composeRule.runOnUiThread {
-                composeRule.activity.onBackPressedDispatcher.onBackPressed()
+            // Send Back through the focused popup window so More closes without
+            // invoking the Activity dispatcher and finishing the test Activity.
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithTag("bulk-lock").fetchSemanticsNodes().isEmpty()
             }
-            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("multiselect-count").assertExists()
             composeRule.onNodeWithTag("multiselect-close").performClick()
 
             composeRule.onNodeWithTag("feed-title-" + locked.id, useUnmergedTree = true).performTouchInput { longClick() }
@@ -859,8 +865,20 @@ class FeedWorkflowTest {
             val repository = NotesRepository(database) { clock.value }
             block(repository, clock)
         } finally {
-            composeRule.runOnUiThread { composeRule.activity.setContent { } }
-            composeRule.waitForIdle()
+            var contentCleared = false
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                // ActivityScenario may already have destroyed the Activity after a
+                // test failure or system navigation. Only clear a live, resumed host.
+                val liveActivity = ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<ComponentActivity>()
+                    .firstOrNull { !it.isFinishing && !it.isDestroyed }
+                if (liveActivity != null) {
+                    liveActivity.setContent { }
+                    contentCleared = true
+                }
+            }
+            if (contentCleared) composeRule.waitForIdle()
             database.close()
             context.deleteDatabase(databaseName)
         }
