@@ -440,8 +440,8 @@ class FeedWorkflowTest {
             composeRule.onNodeWithTag("feed-title-" + note.id, useUnmergedTree = true).performTouchInput { longClick() }
             composeRule.onNodeWithTag("multiselect-count").assertExists()
             listOf(
-                "multiselect-close", "multiselect-select-all", "bulk-pin", "bulk-color",
-                "bulk-lock", "bulk-archive", "bulk-trash", "bulk-send", "bulk-duplicate", "bulk-more"
+                "multiselect-close", "multiselect-select-all",
+                "bulk-archive", "bulk-trash", "bulk-color", "bulk-reminder", "bulk-more"
             ).forEach { composeRule.onNodeWithTag(it).assertExists() }
             assertTagDoesNotExist("feed-create-fab")
             assertTagDoesNotExist("feed-ad-compact-slot")
@@ -463,6 +463,9 @@ class FeedWorkflowTest {
             composeRule.waitUntil(5_000) { repository.getNote(note.id)?.colorId == "pink" }
 
             composeRule.onNodeWithTag("feed-title-" + note.id, useUnmergedTree = true).performTouchInput { longClick() }
+            composeRule.onNodeWithTag("bulk-more").performClick()
+            listOf("bulk-pin", "bulk-check", "bulk-send", "bulk-duplicate", "bulk-lock")
+                .forEach { composeRule.onNodeWithTag(it).assertExists() }
             composeRule.onNodeWithTag("bulk-pin").assertTextEquals("Pin")
             composeRule.onNodeWithTag("bulk-pin").performClick()
             composeRule.waitUntil(5_000) { repository.getNote(note.id)?.isPinned == true }
@@ -471,6 +474,7 @@ class FeedWorkflowTest {
             }
 
             composeRule.onNodeWithTag("feed-title-" + note.id, useUnmergedTree = true).performTouchInput { longClick() }
+            composeRule.onNodeWithTag("bulk-more").performClick()
             composeRule.onNodeWithTag("bulk-pin").assertTextEquals("Unpin")
             composeRule.onNodeWithTag("bulk-pin").performClick()
             composeRule.waitUntil(5_000) { repository.getNote(note.id)?.isPinned == false }
@@ -520,10 +524,16 @@ class FeedWorkflowTest {
 
             composeRule.onNodeWithTag("feed-title-" + checklist.id, useUnmergedTree = true).performTouchInput { longClick() }
             composeRule.onNodeWithTag("multiselect-count").assertExists()
+            composeRule.onNodeWithTag("bulk-more").performClick()
             composeRule.onNodeWithTag("bulk-lock").assertExists()
+            composeRule.runOnUiThread {
+                composeRule.activity.onBackPressedDispatcher.onBackPressed()
+            }
+            composeRule.waitForIdle()
             composeRule.onNodeWithTag("multiselect-close").performClick()
 
             composeRule.onNodeWithTag("feed-title-" + locked.id, useUnmergedTree = true).performTouchInput { longClick() }
+            composeRule.onNodeWithTag("bulk-more").performClick()
             composeRule.onNodeWithTag("bulk-unlock").assertExists()
             composeRule.onNodeWithTag("bulk-unlock").performClick()
             assertEquals("Unlock must route through the existing guarded editor flow.", locked.id, openedNoteId)

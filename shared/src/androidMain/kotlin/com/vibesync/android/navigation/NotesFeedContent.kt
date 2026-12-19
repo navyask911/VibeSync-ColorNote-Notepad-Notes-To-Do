@@ -7,7 +7,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,7 +15,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -27,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -146,6 +145,16 @@ fun NotesFeedContent(
             selectedIds = emptyList()
         }
     }
+    fun toggleSelectedPin() {
+        val unpin = allSelectedPinned
+        runBulk { target, ids ->
+            if (unpin) {
+                ids.forEach { id -> target.updateNote(id) { it.copy(isPinned = false) } }
+            } else {
+                target.bulkPin(ids)
+            }
+        }
+    }
     fun createNote(type: NoteType, voice: Boolean = false) {
         val target = repository ?: return
         scope.launch {
@@ -232,6 +241,16 @@ fun NotesFeedContent(
                 }.onFailure { showFeedToast("No app is available to share these notes.") }
                 selectedIds = emptyList()
             }
+        }
+    }
+    fun openReminderPicker() {
+        val target = repository ?: return
+        val first = selectedIds.firstOrNull() ?: return
+        scope.launch {
+            existingReminder = withContext(Dispatchers.IO) {
+                target.listReminders(first).firstOrNull { it.isActive }
+            }
+            reminderPickerVisible = true
         }
     }
     fun lockSelected() {
@@ -355,96 +374,100 @@ fun NotesFeedContent(
             Column(Modifier.fillMaxWidth()) {
                 if (selectedIds.isNotEmpty() && status == NoteStatus.ACTIVE) {
                     Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 6.dp, vertical = 2.dp).testTag("multiselect-bottom-actions"),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
+                        Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)
+                            .testTag("multiselect-bottom-actions"),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(
-                            onClick = {
-                                val unpin = allSelectedPinned
-                                runBulk { repo, ids ->
-                                    if (unpin) {
-                                        ids.forEach { id -> repo.updateNote(id) { it.copy(isPinned = false) } }
-                                    } else {
-                                        repo.bulkPin(ids)
-                                    }
-                                }
-                            },
-                            modifier = (Modifier.testTag("bulk-pin")).vibeButtonTarget(),
-                            contentPadding = VibeTextButtonContentPadding
-                        ) { VibeButtonLabel(if (allSelectedPinned) "Unpin" else "Pin") }
-
-                        TextButton(
-                            onClick = { colorSheetVisible = true },
-                            modifier = (Modifier.testTag("bulk-color")).vibeButtonTarget(),
-                            contentPadding = VibeTextButtonContentPadding
-                        ) { VibeButtonLabel("Color") }
-
-                        if (hasSelectedUnlockedNotes) {
-                            TextButton(
-                                onClick = { lockSelected() },
-                                modifier = (Modifier.testTag("bulk-lock")).vibeButtonTarget(),
-                                contentPadding = VibeTextButtonContentPadding
-                            ) { VibeButtonLabel("Lock") }
+                        BulkActionButton("Archive", "bulk-archive") {
+                            runBulk { repo, ids -> repo.bulkArchive(ids) }
                         }
-                        if (hasSelectedLockedNotes) {
-                            TextButton(
-                                onClick = { unlockSelected() },
-                                modifier = (Modifier.testTag("bulk-unlock")).vibeButtonTarget(),
-                                contentPadding = VibeTextButtonContentPadding
-                            ) { VibeButtonLabel("Unlock") }
+                        BulkActionButton("Delete", "bulk-trash") {
+                            runBulk { repo, ids -> repo.bulkMoveToTrash(ids) }
                         }
-
-                        TextButton(
-                            onClick = { runBulk { repo, ids -> repo.bulkArchive(ids) } },
-                            modifier = (Modifier.testTag("bulk-archive")).vibeButtonTarget(),
-                            contentPadding = VibeTextButtonContentPadding
-                        ) { VibeButtonLabel("Archive") }
-                        TextButton(
-                            onClick = { runBulk { repo, ids -> repo.bulkMoveToTrash(ids) } },
-                            modifier = (Modifier.testTag("bulk-trash")).vibeButtonTarget(),
-                            contentPadding = VibeTextButtonContentPadding
-                        ) { VibeButtonLabel("Trash") }
-                        TextButton(
-                            onClick = { sendSelected() },
-                            modifier = (Modifier.testTag("bulk-send")).vibeButtonTarget(),
-                            contentPadding = VibeTextButtonContentPadding
-                        ) { VibeButtonLabel("Send") }
-                        TextButton(
-                            onClick = { duplicateSelected() },
-                            modifier = (Modifier.testTag("bulk-duplicate")).vibeButtonTarget(),
-                            contentPadding = VibeTextButtonContentPadding
-                        ) { VibeButtonLabel("Duplicate") }
-
-                        Box {
+                        BulkActionButton("Color", "bulk-color") {
+                            colorSheetVisible = true
+                        }
+                        BulkActionButton("Reminder", "bulk-reminder") {
+                            openReminderPicker()
+                        }
+                        Box(
+                            Modifier.weight(1f).widthIn(min = 48.dp).heightIn(min = 48.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Box(
-                                Modifier.requiredSize(width = 64.dp, height = 48.dp)
-                                    .clickable { moreActionsExpanded = true }
-                                    .testTag("bulk-more")
-                                    .padding(horizontal = 12.dp),
+                                Modifier.fillMaxSize()
+                                    .clickable(
+                                        onClickLabel = "More actions",
+                                        role = Role.Button
+                                    ) { moreActionsExpanded = true }
+                                    .testTag("bulk-more"),
                                 contentAlignment = Alignment.Center
-                            ) { VibeButtonLabel("More") }
-                            DropdownMenu(moreActionsExpanded, onDismissRequest = { moreActionsExpanded = false }) {
+                            ) {
+                                Text(
+                                    "More",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                            DropdownMenu(
+                                moreActionsExpanded,
+                                onDismissRequest = { moreActionsExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text(if (allSelectedPinned) "Unpin" else "Pin") },
+                                    onClick = {
+                                        moreActionsExpanded = false
+                                        toggleSelectedPin()
+                                    },
+                                    modifier = Modifier.testTag("bulk-pin")
+                                )
                                 DropdownMenuItem(
                                     text = { Text("Check") },
-                                    onClick = { moreActionsExpanded = false; checkSelected() },
+                                    onClick = {
+                                        moreActionsExpanded = false
+                                        checkSelected()
+                                    },
                                     modifier = Modifier.testTag("bulk-check")
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Reminder") },
+                                    text = { Text("Duplicate") },
                                     onClick = {
                                         moreActionsExpanded = false
-                                        val target = repository ?: return@DropdownMenuItem
-                                        val first = selectedIds.firstOrNull() ?: return@DropdownMenuItem
-                                        scope.launch {
-                                            existingReminder = withContext(Dispatchers.IO) {
-                                                target.listReminders(first).firstOrNull { it.isActive }
-                                            }
-                                            reminderPickerVisible = true
-                                        }
+                                        duplicateSelected()
                                     },
-                                    modifier = Modifier.testTag("bulk-reminder")
+                                    modifier = Modifier.testTag("bulk-duplicate")
                                 )
+                                DropdownMenuItem(
+                                    text = { Text("Send") },
+                                    onClick = {
+                                        moreActionsExpanded = false
+                                        sendSelected()
+                                    },
+                                    modifier = Modifier.testTag("bulk-send")
+                                )
+                                if (hasSelectedUnlockedNotes) {
+                                    DropdownMenuItem(
+                                        text = { Text("Lock") },
+                                        onClick = {
+                                            moreActionsExpanded = false
+                                            lockSelected()
+                                        },
+                                        modifier = Modifier.testTag("bulk-lock")
+                                    )
+                                }
+                                if (hasSelectedLockedNotes) {
+                                    DropdownMenuItem(
+                                        text = { Text("Unlock") },
+                                        onClick = {
+                                            moreActionsExpanded = false
+                                            unlockSelected()
+                                        },
+                                        modifier = Modifier.testTag("bulk-unlock")
+                                    )
+                                }
                             }
                         }
                     }
@@ -733,6 +756,36 @@ fun NotesFeedContent(
 }
 
 @OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RowScope.BulkActionButton(
+    label: String,
+    tag: String,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .widthIn(min = 48.dp)
+            .heightIn(min = 48.dp)
+            .clickable(
+                onClickLabel = label,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .testTag(tag),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
 @Composable
 private fun FeedResults(
     snapshot: FeedSnapshot, repository: NotesRepository?, viewMode: FeedViewMode, largeGrid: Boolean, selectedIds: Set<String>,

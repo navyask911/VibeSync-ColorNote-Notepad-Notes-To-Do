@@ -439,8 +439,15 @@ class NavigationShellRenderTest {
                 composeRule.onNodeWithTag("feed-note-" + note.id).performTouchInput { longClick() }
                 val actionBounds = composeRule.onNodeWithTag("multiselect-bottom-actions").fetchSemanticsNode().boundsInRoot
                 assertTrue("Multi-select actions must stay within ${widthDp}dp.", actionBounds.left >= shellBounds.left && actionBounds.right <= shellBounds.right)
-                assertTouchTarget("bulk-color")
-                assertTouchTarget("bulk-more")
+                listOf("bulk-archive", "bulk-trash", "bulk-color", "bulk-reminder", "bulk-more")
+                    .forEach { tag ->
+                        assertTouchTarget(tag, widthRequired = true)
+                        val targetBounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+                        assertTrue(
+                            "$tag must remain fully inside the ${widthDp}dp viewport.",
+                            targetBounds.left >= shellBounds.left && targetBounds.right <= shellBounds.right
+                        )
+                    }
                 composeRule.onNodeWithTag("bulk-color").performClick()
                 val colorPickerBounds = composeRule.onNodeWithTag("bulk-color-pink").fetchSemanticsNode().boundsInRoot
                 assertTrue("Bulk color picker option must fit within ${widthDp}dp.", colorPickerBounds.left >= shellBounds.left && colorPickerBounds.right <= shellBounds.right)
