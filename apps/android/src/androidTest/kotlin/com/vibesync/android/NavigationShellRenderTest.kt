@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
@@ -159,9 +160,10 @@ class NavigationShellRenderTest {
         assertTrue("The import explanation must appear under the separate import heading.", importDescription.boundsInRoot.top > importHeading.boundsInRoot.top)
         val semanticsTreeRoot = composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
         val semanticsNodeIdsInTreeOrder = mutableListOf<Int>()
-        fun collectSemanticsNodeIds(node: androidx.compose.ui.test.SemanticsNode) {
+        fun collectSemanticsNodeIds(node: SemanticsNode) {
             semanticsNodeIdsInTreeOrder += node.id
-            node.children.forEach(::collectSemanticsNodeIds)
+            val children: List<SemanticsNode> = node.children
+            children.forEach { child -> collectSemanticsNodeIds(child) }
         }
         collectSemanticsNodeIds(semanticsTreeRoot)
         val restoreHelperTreeIndex = semanticsNodeIdsInTreeOrder.indexOf(restoreHelper.id)
