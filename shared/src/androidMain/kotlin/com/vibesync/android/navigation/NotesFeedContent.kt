@@ -1026,7 +1026,6 @@ private fun FeedEmptyState(
     onCreateChecklist: () -> Unit
 ) {
     val titleColor = Color(0xFF26313C)
-    val mutedColor = Color(0xFF6D7781)
     Box(
         Modifier.fillMaxSize()
             .background(Color(0xFFF8F9FA))
