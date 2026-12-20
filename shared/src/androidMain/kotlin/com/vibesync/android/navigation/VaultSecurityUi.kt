@@ -30,6 +30,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.vibesync.shared.LanguageCatalog
+import com.vibesync.shared.StringCatalog
 import com.vibesync.shared.data.SqlDatabase
 import com.vibesync.shared.security.AndroidVaultManager
 import com.vibesync.shared.security.VaultAutoLockTimeout
@@ -43,7 +45,10 @@ interface VaultBiometricAuthenticator {
     fun authenticate(cipher: Cipher, title: String, onSuccess: (Cipher) -> Unit, onFailure: (String) -> Unit)
 }
 
-class AndroidVaultBiometricAuthenticator(private val activity: FragmentActivity) : VaultBiometricAuthenticator {
+class AndroidVaultBiometricAuthenticator(
+    private val activity: FragmentActivity,
+    private val selectedLanguage: String
+) : VaultBiometricAuthenticator {
     private val executor: Executor = ContextCompat.getMainExecutor(activity)
 
     override fun authenticate(
@@ -58,7 +63,7 @@ class AndroidVaultBiometricAuthenticator(private val activity: FragmentActivity)
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     result.cryptoObject?.cipher?.let(onSuccess)
-                        ?: onFailure("Biometric authentication did not return its protected key operation.")
+                        ?: onFailure(StringCatalog.text("vault.biometricNoCipher", selectedLanguage))
                 }
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     onFailure(errString.toString())
@@ -67,9 +72,9 @@ class AndroidVaultBiometricAuthenticator(private val activity: FragmentActivity)
         )
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
-            .setSubtitle("Authenticate to unlock local notes")
+            .setSubtitle(StringCatalog.text("vault.promptSubtitle", selectedLanguage))
             .setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG)
-            .setNegativeButtonText("Use master PIN")
+            .setNegativeButtonText(StringCatalog.text("vault.promptNegative", selectedLanguage))
             .build()
         prompt.authenticate(info, BiometricPrompt.CryptoObject(cipher))
     }
@@ -81,17 +86,18 @@ fun VaultUnlockDialog(
     database: SqlDatabase?,
     noteId: String?,
     onAuthenticated: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    selectedLanguage: String = LanguageCatalog.DEFAULT_LANGUAGE_TAG
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (noteId == null) "Unlock VibeSync" else "Unlock locked note") },
-        text = { VaultCredentialFields(manager, database, noteId, onAuthenticated) },
+        title = { Text(StringCatalog.text(if (noteId == null) "vault.unlockAppTitle" else "vault.unlockNoteTitle", selectedLanguage)) },
+        text = { VaultCredentialFields(manager, database, noteId, onAuthenticated, selectedLanguage) },
         confirmButton = {},
         dismissButton = { TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = onDismiss,
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Cancel") } }
+        ) { VibeButtonLabel(StringCatalog.text("editor.cancel", selectedLanguage)) } }
     )
 }
 
@@ -100,13 +106,14 @@ fun VaultLockScreen(
     manager: AndroidVaultManager,
     database: SqlDatabase?,
     onAuthenticated: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selectedLanguage: String = LanguageCatalog.DEFAULT_LANGUAGE_TAG
 ) {
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxWidth().padding(32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("VibeSync Notes is locked", style = MaterialTheme.typography.headlineSmall)
-            Text("Use fingerprint or face unlock, or enter your 4- or 6-digit master PIN.")
-            VaultCredentialFields(manager, database, null, onAuthenticated)
+            Text(StringCatalog.text("vault.lockScreenTitle", selectedLanguage), style = MaterialTheme.typography.headlineSmall)
+            Text(StringCatalog.text("vault.lockScreenDescription", selectedLanguage))
+            VaultCredentialFields(manager, database, null, onAuthenticated, selectedLanguage)
         }
     }
 }
@@ -116,11 +123,12 @@ private fun VaultCredentialFields(
     manager: AndroidVaultManager,
     database: SqlDatabase?,
     noteId: String?,
-    onAuthenticated: () -> Unit
+    onAuthenticated: () -> Unit,
+    selectedLanguage: String
 ) {
     val context = LocalContext.current
     val activity = context as? FragmentActivity
-    val authenticator = remember(activity) { activity?.let(::AndroidVaultBiometricAuthenticator) }
+    val authenticator = remember(activity, selectedLanguage) { activity?.let { AndroidVaultBiometricAuthenticator(it, selectedLanguage) } }
     val scope = rememberCoroutineScope()
     var pin by remember(noteId) { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -129,7 +137,7 @@ private fun VaultCredentialFields(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (!manager.hasMasterPin()) {
             Text(
-                "A master PIN has not been set. Open Settings and create a 4- or 6-digit PIN before locking notes or enabling app lock.",
+                StringCatalog.text("vault.pinNotSetWarning", selectedLanguage),
                 color = MaterialTheme.colorScheme.error
             )
         } else {
@@ -139,7 +147,7 @@ private fun VaultCredentialFields(
                     if (value.length <= 6 && value.all(Char::isDigit)) pin = value
                     message = null
                 },
-                label = { Text("Master PIN") },
+                label = { Text(StringCatalog.text("vault.masterPin", selectedLanguage)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("vault-master-pin")
@@ -158,12 +166,12 @@ private fun VaultCredentialFields(
                         busy = false
                         if (pinOk && noteKeyOk) onAuthenticated() else {
                             pin = ""
-                            message = "PIN or note-key verification failed. Check the PIN and try again."
+                            message = StringCatalog.text("vault.pinVerificationFailed", selectedLanguage)
                         }
                     }
                 },
             contentPadding = VibeFilledButtonContentPadding,
-        ) { VibeButtonLabel(if (busy) "Checking…" else "Unlock with PIN") }
+        ) { VibeButtonLabel(StringCatalog.text(if (busy) "vault.checking" else "vault.unlockWithPin", selectedLanguage)) }
         }
 
         if (manager.isBiometricEnabled()) {
@@ -173,13 +181,13 @@ private fun VaultCredentialFields(
                     enabled = !busy,
                     onClick = {
                         val cipher = runCatching { manager.prepareBiometricUnlockCipher() }.getOrElse {
-                            message = "Biometrics are unavailable. Use the master PIN."
+                            message = StringCatalog.text("vault.biometricsUnavailable", selectedLanguage)
                             return@TextButton
                         }
                         busy = true
                         authenticator.authenticate(
                             cipher,
-                            if (noteId == null) "Unlock VibeSync" else "Unlock note",
+                            StringCatalog.text(if (noteId == null) "vault.unlockAppTitle" else "vault.unlockNoteTitle", selectedLanguage),
                             onSuccess = { authenticatedCipher ->
                                 scope.launch {
                                     val biometricOk = withContext(Dispatchers.Default) {
@@ -190,7 +198,7 @@ private fun VaultCredentialFields(
                                     }
                                     busy = false
                                     if (biometricOk && noteKeyOk) onAuthenticated()
-                                    else message = "Biometric or note-key verification failed. Use your PIN."
+                                    else message = StringCatalog.text("vault.biometricVerificationFailed", selectedLanguage)
                                 }
                             },
                             onFailure = { reason ->
@@ -200,12 +208,12 @@ private fun VaultCredentialFields(
                         )
                     },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Use fingerprint or face") }
+        ) { VibeButtonLabel(StringCatalog.text("vault.useFingerprintFace", selectedLanguage)) }
             } else {
-                Text("No compatible biometric is enrolled. PIN unlock is ready.")
+                Text(StringCatalog.text("vault.noBiometricEnrolled", selectedLanguage))
             }
         } else if (!manager.canUseBiometric()) {
-            Text("This device has no compatible biometric enrollment. You can still unlock with your PIN.")
+            Text(StringCatalog.text("vault.noBiometricDevice", selectedLanguage))
         }
         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
@@ -215,7 +223,8 @@ private fun VaultCredentialFields(
 fun VaultSettingsSection(
     manager: AndroidVaultManager,
     onEnableBiometrics: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selectedLanguage: String = LanguageCatalog.DEFAULT_LANGUAGE_TAG
 ) {
     val scope = rememberCoroutineScope()
     var showPinDialog by remember { mutableStateOf(false) }
@@ -230,11 +239,11 @@ fun VaultSettingsSection(
     var busy by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Vault security", style = MaterialTheme.typography.titleMedium)
+        Text(StringCatalog.text("vault.sectionTitle", selectedLanguage), style = MaterialTheme.typography.titleMedium)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
-                Text(if (manager.hasMasterPin()) "Master PIN configured" else "Master PIN not configured")
-                Text("Use a 4- or 6-digit PIN as the biometric fallback.", style = MaterialTheme.typography.bodySmall)
+                Text(StringCatalog.text(if (manager.hasMasterPin()) "vault.masterPinConfigured" else "vault.masterPinNotConfigured", selectedLanguage))
+                Text(StringCatalog.text("vault.pinFallbackDescription", selectedLanguage), style = MaterialTheme.typography.bodySmall)
             }
             TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = {
@@ -242,34 +251,34 @@ fun VaultSettingsSection(
                 currentPin = ""; newPin = ""; confirmPin = ""; message = null; showPinDialog = true
             },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel(if (manager.hasMasterPin()) "Change PIN" else "Set PIN") }
+        ) { VibeButtonLabel(StringCatalog.text(if (manager.hasMasterPin()) "vault.changePin" else "vault.setPin", selectedLanguage)) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
-                Text("App-level lock")
-                Text("Require authentication when launching or returning after the selected timeout.", style = MaterialTheme.typography.bodySmall)
+                Text(StringCatalog.text("vault.appLevelLock", selectedLanguage))
+                Text(StringCatalog.text("vault.appLockDescription", selectedLanguage), style = MaterialTheme.typography.bodySmall)
             }
             Switch(
                 checked = appLockEnabled,
                 onCheckedChange = { enabled ->
                     runCatching { manager.setAppLockEnabled(enabled) }
                         .onSuccess { appLockEnabled = enabled }
-                        .onFailure { message = it.message ?: "Set a master PIN first." }
+                        .onFailure { message = StringCatalog.text("vault.setPinFirst", selectedLanguage) }
                 }
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
-                Text("Auto-lock timeout")
-                Text(timeout.label, style = MaterialTheme.typography.bodySmall)
+                Text(StringCatalog.text("vault.autoLockTimeout", selectedLanguage))
+                Text(StringCatalog.text("vault.timeout.${timeout.name.lowercase()}", selectedLanguage), style = MaterialTheme.typography.bodySmall)
             }
             TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { timeoutMenu = true },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Change") }
+        ) { VibeButtonLabel(StringCatalog.text("vault.change", selectedLanguage)) }
             DropdownMenu(timeoutMenu, onDismissRequest = { timeoutMenu = false }) {
                 VaultAutoLockTimeout.entries.forEach { option ->
-                    DropdownMenuItem(text = { Text(option.label) }, onClick = {
+                    DropdownMenuItem(text = { Text(StringCatalog.text("vault.timeout.${option.name.lowercase()}", selectedLanguage)) }, onClick = {
                         timeout = option
                         manager.setAutoLockTimeout(option)
                         timeoutMenu = false
@@ -279,20 +288,20 @@ fun VaultSettingsSection(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.weight(1f)) {
-                Text(if (manager.isBiometricEnabled()) "Biometric unlock enabled" else "Biometric unlock")
-                Text("Uses Android BiometricPrompt and a Keystore-bound AES-GCM key.", style = MaterialTheme.typography.bodySmall)
+                Text(StringCatalog.text(if (manager.isBiometricEnabled()) "vault.biometricUnlockEnabled" else "vault.biometricUnlock", selectedLanguage))
+                Text(StringCatalog.text("vault.biometricDescription", selectedLanguage), style = MaterialTheme.typography.bodySmall)
             }
             TextButton(
             modifier = Modifier.vibeButtonTarget(),enabled = manager.hasMasterPin() && manager.canUseBiometric(), onClick = onEnableBiometrics,
             contentPadding = VibeTextButtonContentPadding,
         ) {
-                VibeButtonLabel(if (manager.isBiometricEnabled()) "Re-enrol" else "Enable")
+                VibeButtonLabel(StringCatalog.text(if (manager.isBiometricEnabled()) "vault.reenroll" else "vault.enable", selectedLanguage))
             }
         }
         if (!manager.hasMasterPin()) {
-            Text("Set a master PIN before enabling biometric unlock.", style = MaterialTheme.typography.bodySmall)
+            Text(StringCatalog.text("vault.pinBeforeBiometrics", selectedLanguage), style = MaterialTheme.typography.bodySmall)
         } else if (!manager.canUseBiometric()) {
-            Text("No enrolled strong biometric is available. The master PIN remains available.", style = MaterialTheme.typography.bodySmall)
+            Text(StringCatalog.text("vault.noStrongBiometric", selectedLanguage), style = MaterialTheme.typography.bodySmall)
         }
         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
@@ -300,14 +309,14 @@ fun VaultSettingsSection(
     if (showPinDialog) {
         AlertDialog(
             onDismissRequest = { if (!busy) showPinDialog = false },
-            title = { Text(if (changingPin) "Change master PIN" else "Set master PIN") },
+            title = { Text(StringCatalog.text(if (changingPin) "vault.changePinTitle" else "vault.setPinTitle", selectedLanguage)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (changingPin) {
                         OutlinedTextField(
                             value = currentPin,
                             onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) currentPin = it },
-                            label = { Text("Current PIN") },
+                            label = { Text(StringCatalog.text("vault.currentPin", selectedLanguage)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                             singleLine = true
                         )
@@ -315,14 +324,14 @@ fun VaultSettingsSection(
                     OutlinedTextField(
                         value = newPin,
                         onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) newPin = it },
-                        label = { Text("New 4- or 6-digit PIN") },
+                        label = { Text(StringCatalog.text("vault.newPin", selectedLanguage)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         singleLine = true
                     )
                     OutlinedTextField(
                         value = confirmPin,
                         onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) confirmPin = it },
-                        label = { Text("Confirm PIN") },
+                        label = { Text(StringCatalog.text("vault.confirmPin", selectedLanguage)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         singleLine = true
                     )
@@ -333,7 +342,7 @@ fun VaultSettingsSection(
                 TextButton(
             modifier = Modifier.vibeButtonTarget(),enabled = !busy, onClick = {
                     if (newPin != confirmPin) {
-                        message = "PIN entries do not match."
+                        message = StringCatalog.text("vault.pinMismatch", selectedLanguage)
                     } else {
                         busy = true
                         scope.launch {
@@ -348,37 +357,41 @@ fun VaultSettingsSection(
                                 showPinDialog = false
                                 message = null
                             } else {
-                                message = result.exceptionOrNull()?.message
-                                    ?: "PIN verification failed. Check the current PIN and try again."
+                                message = StringCatalog.text("vault.pinVerificationFailed", selectedLanguage)
                             }
                         }
                     }
                 },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel(if (busy) "Saving…" else "Save PIN") }
+        ) { VibeButtonLabel(StringCatalog.text(if (busy) "vault.saving" else "vault.savePin", selectedLanguage)) }
             },
             dismissButton = { TextButton(
             modifier = Modifier.vibeButtonTarget(),enabled = !busy, onClick = { showPinDialog = false },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Cancel") } }
+        ) { VibeButtonLabel(StringCatalog.text("editor.cancel", selectedLanguage)) } }
         )
     }
 }
 
 @Composable
-fun VaultBiometricSetupDialog(manager: AndroidVaultManager, onDismiss: () -> Unit, onConfigured: () -> Unit) {
+fun VaultBiometricSetupDialog(
+    manager: AndroidVaultManager,
+    onDismiss: () -> Unit,
+    onConfigured: () -> Unit,
+    selectedLanguage: String = LanguageCatalog.DEFAULT_LANGUAGE_TAG
+) {
     val context = LocalContext.current
     val activity = context as? FragmentActivity
-    val authenticator = remember(activity) { activity?.let(::AndroidVaultBiometricAuthenticator) }
+    val authenticator = remember(activity, selectedLanguage) { activity?.let { AndroidVaultBiometricAuthenticator(it, selectedLanguage) } }
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Enable biometric unlock") },
+        title = { Text(StringCatalog.text("vault.enableBiometricTitle", selectedLanguage)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Set a master PIN first, then confirm your fingerprint or face to bind biometric unlock to an Android Keystore AES key.")
+                Text(StringCatalog.text("vault.enableBiometricDescription", selectedLanguage))
                 message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -386,31 +399,31 @@ fun VaultBiometricSetupDialog(manager: AndroidVaultManager, onDismiss: () -> Uni
             TextButton(
             modifier = Modifier.vibeButtonTarget(),enabled = !busy && manager.hasMasterPin() && manager.canUseBiometric() && authenticator != null, onClick = {
                 val cipher = runCatching { manager.prepareBiometricEnrollmentCipher() }.getOrElse {
-                    message = it.message ?: "Unable to prepare biometric protection."
+                    message = StringCatalog.text("vault.prepareBiometricFailed", selectedLanguage)
                     return@TextButton
                 }
                 busy = true
                 authenticator?.authenticate(
                     cipher,
-                    "Enable biometric unlock",
+                    StringCatalog.text("vault.enableBiometricTitle", selectedLanguage),
                     onSuccess = { authenticatedCipher ->
                         if (manager.completeBiometricEnrollment(authenticatedCipher)) {
                             busy = false
                             onConfigured()
                         } else {
                             busy = false
-                            message = "Unable to store the biometric binding. PIN unlock remains available."
+                            message = StringCatalog.text("vault.storeBiometricFailed", selectedLanguage)
                         }
                     },
                     onFailure = { reason -> busy = false; message = reason }
                 )
             },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel(if (busy) "Waiting…" else "Confirm") }
+        ) { VibeButtonLabel(StringCatalog.text(if (busy) "vault.waiting" else "vault.confirm", selectedLanguage)) }
         },
         dismissButton = { TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = onDismiss,
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Cancel") } }
+        ) { VibeButtonLabel(StringCatalog.text("editor.cancel", selectedLanguage)) } }
     )
 }

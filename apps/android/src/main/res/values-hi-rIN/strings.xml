@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">हमारे बारे में</string>
+    <string name="about_us_mission_heading">मिशन</string>
+    <string name="about_us_mission">गोपनीयता और सुरक्षा के साथ उत्पाद बनाना और लोगों को जोड़ना। हम सोच-समझकर Android ऐप बनाते हैं और कृत्रिम बुद्धिमत्ता, गोपनीयता तथा सुरक्षा के नए विचारों पर काम करते हैं—ऐसी तकनीक बनाने के लिए जो लोगों को सबसे पहले रखे।</string>
+    <string name="about_us_ecosystem">हमारे मोबाइल ऐप का इकोसिस्टम</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">एक उपयोगी Android PDF टूल, जिसे चलते-फिरते रोज़मर्रा के दस्तावेज़ी काम आसान बनाने के लिए बनाया गया है।</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">चित्र बनाने और रंग भरने का मज़ेदार अनुभव, जहाँ बच्चे आसानी से अपनी रचनात्मकता खोज सकते हैं।</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">उन उपयोगकर्ताओं के लिए सुविधाजनक Android शॉर्टकट जो अपने डिवाइस पर Developer Options जल्दी खोलना चाहते हैं।</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">नई पीढ़ी का मोबाइल सुरक्षा और एंटीवायरस ऐप, जिस पर अभी काम चल रहा है। जुड़े रहें!</string>
+    <string name="about_us_website">हमारी वेबसाइट देखें</string>
+    <string name="about_us_more_apps">Google Play पर और ऐप</string>
+    <string name="widget_quick_sticky_shortcut">क्विक स्टिकी नोट शॉर्टकट</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync उपलब्ध नहीं है</string>
+    <string name="widget_database_unavailable">एन्क्रिप्ट किया हुआ स्थानीय नोट डेटाबेस नहीं खुल सका। विजेट का कोई डेटा नहीं बदला गया।</string>
+    <string name="widget_choose_pinned_note">पिन किया हुआ नोट चुनें</string>
+    <string name="widget_choose_checklist">चेकलिस्ट चुनें</string>
+    <string name="widget_no_active_pinned_notes">कोई सक्रिय पिन किया हुआ नोट नहीं मिला। VibeSync में नोट पिन करें, फिर इस विजेट को संपादित करें।</string>
+    <string name="widget_no_active_checklist_notes">कोई सक्रिय चेकलिस्ट नोट नहीं मिला। VibeSync में चेकलिस्ट बनाएँ, फिर इस विजेट को संपादित करें।</string>
+    <string name="widget_locked_note_number">लॉक किया हुआ नोट %1$d</string>
+    <string name="widget_untitled_checklist">बिना शीर्षक की चेकलिस्ट</string>
+    <string name="widget_untitled_note">बिना शीर्षक का नोट</string>
+    <string name="widget_new_color_note">नया %1$s नोट</string>
+    <string name="widget_new_color_checklist">नई %1$s चेकलिस्ट</string>
+    <string name="widget_checklist_title">चेकलिस्ट</string>
+    <string name="widget_locked_note">लॉक किया हुआ नोट</string>
+    <string name="widget_locked_note_hint">लॉक किया हुआ नोट • अनलॉक करने के लिए टैप करें</string>
+    <string name="widget_no_checklist_items">अभी कोई चेकलिस्ट आइटम नहीं</string>
+    <string name="widget_new_note">नया नोट</string>
+    <string name="widget_pinned_note">पिन किया हुआ नोट</string>
+    <string name="widget_pin_note_prompt">यहाँ दिखाने के लिए कोई नोट पिन करें</string>
+    <string name="widget_choose_pinned_in_settings">विजेट सेटिंग में पिन किया हुआ नोट चुनें।</string>
+    <string name="widget_add_checklist_prompt">होम-स्क्रीन मेनू से चेकलिस्ट विजेट जोड़ें।</string>
+    <string name="widget_done">हो गया</string>
+</resources>

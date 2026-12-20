@@ -1,5 +1,7 @@
 package com.vibesync.shared.backup
 
+import com.vibesync.android.navigation.currentAndroidUiText
+
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
@@ -59,7 +61,7 @@ internal object ColorNoteBackupDecoder {
 
             val header = ByteBuffer.wrap(bytes, 0, HEADER_BYTES).order(ByteOrder.BIG_ENDIAN)
             val magic = ByteArray(MAGIC.size).also(header::get)
-            if (!magic.contentEquals(MAGIC)) throw ColorNoteImportException("The ColorNote backup header is invalid.")
+            if (!magic.contentEquals(MAGIC)) throw ColorNoteImportException(currentAndroidUiText("backup.colornoteInvalidHeader"))
             val major = header.int
             val minor = header.int
             header.long // backup creation timestamp (UTC milliseconds)
@@ -75,7 +77,7 @@ internal object ColorNoteBackupDecoder {
 
             val cipherLength = bytes.size - HEADER_BYTES
             if (cipherLength <= 0 || cipherLength % 16 != 0 || cipherLength > MAX_CIPHER_BYTES) {
-                throw ColorNoteImportException("The ColorNote backup is truncated or exceeds the supported size.")
+                throw ColorNoteImportException(currentAndroidUiText("backup.colornoteTruncatedSize"))
             }
             ciphertext = bytes.copyOfRange(HEADER_BYTES, bytes.size)
 
@@ -98,19 +100,19 @@ internal object ColorNoteBackupDecoder {
             decrypted = try {
                 cipher.doFinal(ciphertext)
             } catch (failure: BadPaddingException) {
-                throw ColorNoteImportException("The ColorNote master password is incorrect, or the backup is damaged.", failure)
+                throw ColorNoteImportException(currentAndroidUiText("backup.colornoteIncorrectPasswordDamaged"), failure)
             }
 
             plaintext = if (major == 9) inflateZlib(decrypted) else decrypted
             val records = parseSections(plaintext)
             if (records.isEmpty()) {
-                throw ColorNoteImportException("The ColorNote backup contains no supported note records.")
+                throw ColorNoteImportException(currentAndroidUiText("backup.colornoteNoSupportedRecords"))
             }
             return DecodedColorNoteFile(records, major, minor)
         } catch (failure: ColorNoteImportException) {
             throw failure
         } catch (failure: Exception) {
-            throw ColorNoteImportException("The ColorNote backup is invalid, damaged, or uses an unsupported format.", failure)
+            throw ColorNoteImportException(currentAndroidUiText("backup.colornoteInvalidDamagedUnsupported"), failure)
         } finally {
             Arrays.fill(password, '\u0000')
             if (effectivePassword !== password) effectivePassword.fill('\u0000')
@@ -141,21 +143,21 @@ internal object ColorNoteBackupDecoder {
                 val count = try {
                     inflater.inflate(chunk)
                 } catch (failure: DataFormatException) {
-                    throw ColorNoteImportException("The ColorNote 9.1 backup compression stream is corrupt.", failure)
+                    throw ColorNoteImportException(currentAndroidUiText("backup.colornoteCompressionCorrupt"), failure)
                 }
                 if (count > 0) {
                     if (output.size().toLong() + count > MAX_PLAINTEXT_BYTES) {
-                        throw ColorNoteImportException("The expanded ColorNote backup is too large.")
+                        throw ColorNoteImportException(currentAndroidUiText("backup.colornoteExpandedTooLarge"))
                     }
                     output.write(chunk, 0, count)
                 } else if (inflater.needsDictionary() || inflater.needsInput()) {
-                    throw ColorNoteImportException("The ColorNote 9.1 backup is truncated or has an invalid zlib checksum.")
+                    throw ColorNoteImportException(currentAndroidUiText("backup.colornoteChecksumInvalid"))
                 } else {
-                    throw ColorNoteImportException("The ColorNote 9.1 backup could not be decompressed.")
+                    throw ColorNoteImportException(currentAndroidUiText("backup.colornoteDecompressFailed"))
                 }
             }
             if (inflater.remaining != 0) {
-                throw ColorNoteImportException("The ColorNote backup contains unexpected data after its zlib stream.")
+                throw ColorNoteImportException(currentAndroidUiText("backup.colornoteTrailingData"))
             }
             return output.toByteArray()
         } finally {
@@ -171,18 +173,18 @@ internal object ColorNoteBackupDecoder {
         var sectionCount = 0
         while (input.hasRemaining()) {
             if (input.remaining() < 8 || sectionCount++ >= MAX_SECTIONS) {
-                throw ColorNoteImportException("The ColorNote backup has an incomplete or excessive section table.")
+                throw ColorNoteImportException(currentAndroidUiText("backup.colornoteSectionTableInvalid"))
             }
             val sectionKind = input.int
             val recordCount = input.int
             if (recordCount < 0 || recordCount > MAX_RECORDS_PER_SECTION) {
-                throw ColorNoteImportException("The ColorNote backup contains an invalid section record count.")
+                throw ColorNoteImportException(currentAndroidUiText("backup.colornoteSectionRecordCountInvalid"))
             }
             repeat(recordCount) {
-                if (input.remaining() < 4) throw ColorNoteImportException("A ColorNote record length is truncated.")
+                if (input.remaining() < 4) throw ColorNoteImportException(currentAndroidUiText("backup.colornoteRecordLengthTruncated"))
                 val recordLength = input.int
                 if (recordLength < 2 || recordLength > MAX_RECORD_BYTES || recordLength > input.remaining()) {
-                    throw ColorNoteImportException("A ColorNote record is truncated or too large.")
+                    throw ColorNoteImportException(currentAndroidUiText("backup.colornoteRecordTruncatedTooLarge"))
                 }
                 if (sectionKind == 2) {
                     val recordBytes = ByteArray(recordLength)
@@ -194,16 +196,16 @@ internal object ColorNoteBackupDecoder {
                             .decode(ByteBuffer.wrap(recordBytes)).toString()
                     } catch (failure: Exception) {
                         recordBytes.fill(0)
-                        throw ColorNoteImportException("A ColorNote note record is not valid UTF-8.", failure)
+                        throw ColorNoteImportException(currentAndroidUiText("backup.colornoteNoteRecordInvalidUtf8"), failure)
                     }
                     recordBytes.fill(0)
                     if (!recordText.startsWith("{")) {
-                        throw ColorNoteImportException("A ColorNote note record is not a JSON object.")
+                        throw ColorNoteImportException(currentAndroidUiText("backup.colornoteNoteRecordNotObject"))
                     }
                     records += try {
                         JSONObject(recordText)
                     } catch (failure: Exception) {
-                        throw ColorNoteImportException("A ColorNote note record is malformed.", failure)
+                        throw ColorNoteImportException(currentAndroidUiText("backup.colornoteNoteRecordMalformed"), failure)
                     }
                 } else {
                     // Skip account, settings and unknown sections as opaque bytes.

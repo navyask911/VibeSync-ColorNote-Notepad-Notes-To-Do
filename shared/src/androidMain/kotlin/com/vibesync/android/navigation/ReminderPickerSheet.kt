@@ -26,6 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.vibesync.shared.LanguageCatalog
+import com.vibesync.shared.StringCatalog
 import com.vibesync.shared.data.LocalReminder
 import com.vibesync.shared.data.ReminderType
 import java.util.Calendar
@@ -39,7 +41,8 @@ fun ReminderPickerSheet(
     existing: LocalReminder?,
     onSave: (LocalReminder) -> Unit,
     onDelete: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    selectedLanguage: String = LanguageCatalog.DEFAULT_LANGUAGE_TAG
 ) {
     val initial = existing?.triggerAt ?: ReminderRules.presetAt(ReminderPreset.TOMORROW_MORNING)
     val initialDateMillis = utcMidnight(initial)
@@ -62,8 +65,8 @@ fun ReminderPickerSheet(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("Set a reminder", style = MaterialTheme.typography.titleLarge)
-            Text("Quick presets", style = MaterialTheme.typography.titleSmall)
+            Text(StringCatalog.text("reminder.setReminder", selectedLanguage), style = MaterialTheme.typography.titleLarge)
+            Text(StringCatalog.text("reminder.quickPresets", selectedLanguage), style = MaterialTheme.typography.titleSmall)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 ReminderPreset.entries.take(3).forEach { preset ->
                     TextButton(
@@ -75,13 +78,13 @@ fun ReminderPickerSheet(
                             timeError = false
                         },
                         modifier = Modifier.testTag("reminder-preset-${preset.name.lowercase()}")
-                    ) { Text(preset.label) }
+                    ) { Text(StringCatalog.text("reminder.preset.${preset.name.lowercase()}", selectedLanguage)) }
                 }
             }
             TextButton(
                 onClick = { showDatePicker = true },
                 modifier = Modifier.align(Alignment.Start).testTag("reminder-preset-custom")
-            ) { Text(ReminderPreset.CUSTOM.label) }
+            ) { Text(StringCatalog.text("reminder.preset.custom", selectedLanguage)) }
             if (showDatePicker) {
                 DatePicker(
                     state = dateState,
@@ -96,40 +99,40 @@ fun ReminderPickerSheet(
                     timeError = false
                 },
                 modifier = Modifier.fillMaxWidth().testTag("reminder-time"),
-                label = { Text("Local time (HH:mm, 24-hour)") },
+                label = { Text(StringCatalog.text("reminder.localTime", selectedLanguage)) },
                 singleLine = true,
                 isError = timeError
             )
             if (timeError) {
-                Text("Enter a valid 24-hour time, for example 09:30.", color = MaterialTheme.colorScheme.error)
+                Text(StringCatalog.text("reminder.invalidTime", selectedLanguage), color = MaterialTheme.colorScheme.error)
             }
 
-            Text("Reminder mode", style = MaterialTheme.typography.titleSmall)
+            Text(StringCatalog.text("reminder.mode", selectedLanguage), style = MaterialTheme.typography.titleSmall)
             ReminderModeOption(
                 selected = reminderType == ReminderType.ALARM,
-                label = "Exact Time Alarm — sound, vibration and snooze",
+                label = StringCatalog.text("reminder.alarmMode", selectedLanguage),
                 tag = "reminder-mode-alarm",
                 onClick = { reminderType = ReminderType.ALARM }
             )
             ReminderModeOption(
                 selected = reminderType == ReminderType.PIN,
-                label = "Persistent Status-Bar Pin — stays until Mark Done",
+                label = StringCatalog.text("reminder.pinMode", selectedLanguage),
                 tag = "reminder-mode-pin",
                 onClick = { reminderType = ReminderType.PIN }
             )
 
-            Text("Repeat", style = MaterialTheme.typography.titleSmall)
+            Text(StringCatalog.text("reminder.repeat", selectedLanguage), style = MaterialTheme.typography.titleSmall)
             ReminderRecurrence.entries.forEach { option ->
                 ReminderModeOption(
                     selected = recurrence == option,
-                    label = option.label,
+                    label = StringCatalog.text("reminder.recurrence.${option.name.lowercase()}", selectedLanguage),
                     tag = "reminder-repeat-${option.name.lowercase()}",
                     onClick = { recurrence = option }
                 )
             }
 
             Text(
-                "Reminders are stored on this device. Exact delivery depends on Android alarm and notification permissions.",
+                StringCatalog.text("reminder.storageNote", selectedLanguage),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -139,9 +142,9 @@ fun ReminderPickerSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (existing != null) {
-                    TextButton(onClick = { onDelete(existing.id) }) { Text("Delete") }
+                    TextButton(onClick = { onDelete(existing.id) }) { Text(StringCatalog.text("editor.delete", selectedLanguage)) }
                 }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                TextButton(onClick = onDismiss) { Text(StringCatalog.text("editor.cancel", selectedLanguage)) }
                 TextButton(
                     onClick = {
                         val selectedDate = dateState.selectedDateMillis
@@ -167,7 +170,7 @@ fun ReminderPickerSheet(
                         )
                     },
                     modifier = Modifier.testTag("reminder-save")
-                ) { Text("Save reminder") }
+                ) { Text(StringCatalog.text("reminder.save", selectedLanguage)) }
             }
         }
     }

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">Giới thiệu</string>
+    <string name="about_us_mission_heading">Sứ mệnh</string>
+    <string name="about_us_mission">Xây dựng sản phẩm và kết nối mọi người với quyền riêng tư và bảo mật. Chúng tôi phát triển các ứng dụng Android được chăm chút và khám phá những ý tưởng thế hệ mới về trí tuệ nhân tạo, quyền riêng tư và bảo mật — tạo ra công nghệ đặt con người lên hàng đầu.</string>
+    <string name="about_us_ecosystem">Hệ sinh thái ứng dụng di động của chúng tôi</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">Tiện ích PDF Android thiết thực, được thiết kế để giúp các công việc tài liệu hằng ngày trở nên dễ dàng hơn khi di chuyển.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">Trải nghiệm vẽ và tô màu vui nhộn, mang đến cho trẻ em không gian đơn giản để khám phá khả năng sáng tạo.</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">Lối tắt Android tiện lợi dành cho người dùng muốn truy cập Tùy chọn nhà phát triển trên thiết bị nhanh hơn.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">Ứng dụng bảo mật di động và chống vi-rút thế hệ mới hiện đang được phát triển. Hãy đón chờ!</string>
+    <string name="about_us_website">Truy cập trang web</string>
+    <string name="about_us_more_apps">Các ứng dụng khác trên Google Play</string>
+    <string name="widget_quick_sticky_shortcut">Lối tắt Ghi chú nhanh</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync không khả dụng</string>
+    <string name="widget_database_unavailable">Không thể mở cơ sở dữ liệu ghi chú cục bộ đã mã hóa. Không có dữ liệu tiện ích nào bị thay đổi.</string>
+    <string name="widget_choose_pinned_note">Chọn ghi chú đã ghim</string>
+    <string name="widget_choose_checklist">Chọn danh sách kiểm tra</string>
+    <string name="widget_no_active_pinned_notes">Không tìm thấy ghi chú đã ghim nào đang hoạt động. Hãy ghim một ghi chú trong VibeSync rồi chỉnh sửa tiện ích này.</string>
+    <string name="widget_no_active_checklist_notes">Không tìm thấy ghi chú danh sách kiểm tra nào đang hoạt động. Hãy tạo danh sách kiểm tra trong VibeSync rồi chỉnh sửa tiện ích này.</string>
+    <string name="widget_locked_note_number">Ghi chú đã khóa %1$d</string>
+    <string name="widget_untitled_checklist">Danh sách kiểm tra chưa có tiêu đề</string>
+    <string name="widget_untitled_note">Ghi chú chưa có tiêu đề</string>
+    <string name="widget_new_color_note">Ghi chú %1$s mới</string>
+    <string name="widget_new_color_checklist">Danh sách kiểm tra %1$s mới</string>
+    <string name="widget_checklist_title">Danh sách kiểm tra</string>
+    <string name="widget_locked_note">Ghi chú đã khóa</string>
+    <string name="widget_locked_note_hint">Ghi chú đã khóa • Chạm để mở khóa</string>
+    <string name="widget_no_checklist_items">Chưa có mục nào trong danh sách kiểm tra</string>
+    <string name="widget_new_note">Ghi chú mới</string>
+    <string name="widget_pinned_note">Ghi chú đã ghim</string>
+    <string name="widget_pin_note_prompt">Ghim ghi chú để hiển thị tại đây</string>
+    <string name="widget_choose_pinned_in_settings">Chọn ghi chú đã ghim trong cài đặt tiện ích.</string>
+    <string name="widget_add_checklist_prompt">Thêm tiện ích danh sách kiểm tra từ menu màn hình chính.</string>
+    <string name="widget_done">Xong</string>
+</resources>

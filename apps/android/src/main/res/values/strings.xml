@@ -15,4 +15,26 @@
     <string name="app_av_desc">A next-generation mobile security and antivirus app currently in development. Stay tuned!</string>
     <string name="about_us_website">Visit our Website</string>
     <string name="about_us_more_apps">More apps on Google Play</string>
+    <string name="widget_quick_sticky_shortcut">Quick Sticky Shortcut</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync is unavailable</string>
+    <string name="widget_database_unavailable">The encrypted local notes database could not be opened. No widget data was changed.</string>
+    <string name="widget_choose_pinned_note">Choose a pinned note</string>
+    <string name="widget_choose_checklist">Choose a checklist</string>
+    <string name="widget_no_active_pinned_notes">No active pinned notes were found. Pin a note in VibeSync, then edit this widget.</string>
+    <string name="widget_no_active_checklist_notes">No active checklist notes were found. Create a checklist in VibeSync, then edit this widget.</string>
+    <string name="widget_locked_note_number">Locked Note %1$d</string>
+    <string name="widget_untitled_checklist">Untitled checklist</string>
+    <string name="widget_untitled_note">Untitled note</string>
+    <string name="widget_new_color_note">New %1$s note</string>
+    <string name="widget_new_color_checklist">New %1$s checklist</string>
+    <string name="widget_checklist_title">Checklist</string>
+    <string name="widget_locked_note">Locked Note</string>
+    <string name="widget_locked_note_hint">Locked Note • Tap to Unlock</string>
+    <string name="widget_no_checklist_items">No checklist items yet</string>
+    <string name="widget_new_note">New note</string>
+    <string name="widget_pinned_note">Pinned note</string>
+    <string name="widget_pin_note_prompt">Pin a note to show it here</string>
+    <string name="widget_choose_pinned_in_settings">Choose a pinned note in widget settings.</string>
+    <string name="widget_add_checklist_prompt">Add a checklist widget from the home-screen menu.</string>
+    <string name="widget_done">Done</string>
 </resources>

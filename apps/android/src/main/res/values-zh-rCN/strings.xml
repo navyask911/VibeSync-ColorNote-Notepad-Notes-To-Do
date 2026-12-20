@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">关于我们</string>
+    <string name="about_us_mission_heading">使命</string>
+    <string name="about_us_mission">在保护隐私与安全的前提下打造产品、连接人们。我们精心开发 Android 应用，并探索人工智能、隐私和安全领域的下一代理念，创造以人为本的技术。</string>
+    <string name="about_us_ecosystem">我们的移动应用生态系统</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">一款实用的 Android PDF 工具，旨在让您随时随地轻松处理日常文档任务。</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">有趣的绘画和涂色体验，为孩子提供简单的空间来探索创造力。</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">为希望更快访问设备开发者选项的用户提供的便捷 Android 快捷方式。</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">正在开发的新一代移动安全与防病毒应用。敬请期待！</string>
+    <string name="about_us_website">访问我们的网站</string>
+    <string name="about_us_more_apps">Google Play 上的更多应用</string>
+    <string name="widget_quick_sticky_shortcut">快速便笺快捷方式</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync 不可用</string>
+    <string name="widget_database_unavailable">无法打开加密的本地笔记数据库。小组件数据未作任何更改。</string>
+    <string name="widget_choose_pinned_note">选择置顶笔记</string>
+    <string name="widget_choose_checklist">选择清单</string>
+    <string name="widget_no_active_pinned_notes">未找到正在使用的置顶笔记。请在 VibeSync 中置顶一条笔记，然后编辑此小组件。</string>
+    <string name="widget_no_active_checklist_notes">未找到正在使用的清单笔记。请在 VibeSync 中创建清单，然后编辑此小组件。</string>
+    <string name="widget_locked_note_number">锁定的笔记 %1$d</string>
+    <string name="widget_untitled_checklist">无标题清单</string>
+    <string name="widget_untitled_note">无标题笔记</string>
+    <string name="widget_new_color_note">新建 %1$s 笔记</string>
+    <string name="widget_new_color_checklist">新建 %1$s 清单</string>
+    <string name="widget_checklist_title">清单</string>
+    <string name="widget_locked_note">锁定的笔记</string>
+    <string name="widget_locked_note_hint">锁定的笔记 • 点按以解锁</string>
+    <string name="widget_no_checklist_items">尚无清单项目</string>
+    <string name="widget_new_note">新建笔记</string>
+    <string name="widget_pinned_note">置顶笔记</string>
+    <string name="widget_pin_note_prompt">置顶一条笔记以在此显示</string>
+    <string name="widget_choose_pinned_in_settings">在小组件设置中选择置顶笔记。</string>
+    <string name="widget_add_checklist_prompt">从主屏幕菜单添加清单小组件。</string>
+    <string name="widget_done">完成</string>
+</resources>

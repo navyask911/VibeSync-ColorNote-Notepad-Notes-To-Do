@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:maxLines="2"
         android:ellipsize="end"
-        android:text="Pinned note"
+        android:text="@string/widget_pinned_note"
         android:textColor="#FF352A00"
         android:textSize="15sp"
         android:textStyle="bold" />

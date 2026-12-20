@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.vibesync.shared.LanguageCatalog
+import com.vibesync.shared.StringCatalog
 
 /**
  * Local-first first-run introduction. The Import notes action opens the existing local-only
@@ -30,7 +32,8 @@ import androidx.compose.ui.unit.dp
 fun FirstLaunchWelcomeScreen(
     onContinue: () -> Unit,
     onImportFromColorNote: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    selectedLanguage: String = LanguageCatalog.DEFAULT_LANGUAGE_TAG
 ) {
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -51,7 +54,7 @@ fun FirstLaunchWelcomeScreen(
             )
             Spacer(Modifier.height(18.dp))
             Text(
-                "100% On-Device · Zero Cloud · Your Notes Stay Yours",
+                StringCatalog.text("welcome.privacyTagline", selectedLanguage),
                 modifier = Modifier.testTag("welcome-privacy-tagline"),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
@@ -59,9 +62,7 @@ fun FirstLaunchWelcomeScreen(
             )
             Spacer(Modifier.height(18.dp))
             Text(
-                "Your notes, checklists, reminders and encrypted backups stay on this device. " +
-                    "Free advertising and Google Play purchases use their respective Google services; " +
-                    "your note content is not sent to them.",
+                StringCatalog.text("welcome.description", selectedLanguage),
                 style = MaterialTheme.typography.bodyLarge,
                 textAlign = TextAlign.Center
             )
@@ -73,12 +74,12 @@ fun FirstLaunchWelcomeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "Import existing notes",
+                        StringCatalog.text("welcome.importHeading", selectedLanguage),
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        "Bring supported notes and checklists into VibeSync using the on-device importer.",
+                        StringCatalog.text("welcome.importDescription", selectedLanguage),
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center
                     )
@@ -87,7 +88,7 @@ fun FirstLaunchWelcomeScreen(
                         modifier = (Modifier.fillMaxWidth().testTag("welcome-import-notes")).vibeButtonTarget(),
             contentPadding = VibeFilledButtonContentPadding,
         ) {
-                        VibeButtonLabel("Import notes")
+                        VibeButtonLabel(StringCatalog.text("backup.importTitle", selectedLanguage))
                     }
                 }
             }
@@ -97,7 +98,7 @@ fun FirstLaunchWelcomeScreen(
                 modifier = (Modifier.fillMaxWidth().testTag("welcome-continue")).vibeButtonTarget(),
             contentPadding = VibeFilledButtonContentPadding,
         ) {
-                VibeButtonLabel("Continue to VibeSync Notes")
+                VibeButtonLabel(StringCatalog.text("welcome.continue", selectedLanguage))
             }
         }
     }

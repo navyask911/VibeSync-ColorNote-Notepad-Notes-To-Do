@@ -1,5 +1,7 @@
 package com.vibesync.shared.backup
 
+import com.vibesync.android.navigation.currentAndroidUiText
+
 import com.vibesync.shared.data.Note
 import com.vibesync.shared.data.NoteStatus
 import com.vibesync.shared.data.NoteType
@@ -73,11 +75,11 @@ object ColorNoteImporter {
     ): ColorNoteImportPreview {
         val extension = fileName.substringAfterLast('.', "").lowercase()
         try {
-            if (bytes.isEmpty()) throw ColorNoteImportException("The selected import file is empty.")
+            if (bytes.isEmpty()) throw ColorNoteImportException(currentAndroidUiText("backup.importSelectedFileEmpty"))
             val records: List<JSONObject> = when (extension) {
                 "backup", "doc" -> {
                     val password = backupPassword
-                        ?: throw ColorNoteImportException("A ColorNote master password is required for this encrypted backup.")
+                        ?: throw ColorNoteImportException(currentAndroidUiText("backup.colornoteMasterPasswordRequired"))
                     ColorNoteBackupDecoder.decode(bytes, password).records
                 }
                 "json" -> parseJsonRecords(decodeUtf8(bytes))
@@ -91,7 +93,7 @@ object ColorNoteImporter {
                     }
                 }
                 else -> throw ColorNoteImportException(
-                    "Unsupported file type .$extension. Choose a ColorNote .backup/.doc/.json/.txt file or Markdown/plain-text file."
+                    currentAndroidUiText("backup.unsupportedImportFileType", extension)
                 )
             }
             return colorNoteRecords(fileName, records, lastModified)
@@ -117,7 +119,7 @@ object ColorNoteImporter {
                 warnings += preview.warnings
             } catch (failure: Exception) {
                 skipped++
-                warnings += "${file.name} was skipped: ${failure.message ?: "unsupported or damaged file"}"
+                warnings += currentAndroidUiText("backup.skippedImportFile", file.name, currentAndroidUiText("backup.unsupportedOrDamaged"))
             } finally {
                 file.content.fill(0)
             }
@@ -137,7 +139,7 @@ object ColorNoteImporter {
 
     /** Commits the complete preview atomically into the existing SQLCipher database. */
     fun commit(database: SqlDatabase, preview: ColorNoteImportPreview): Int {
-        require(preview.notes.isNotEmpty()) { "No supported notes were found in this import." }
+        require(preview.notes.isNotEmpty()) { currentAndroidUiText("backup.noSupportedNotesInImport") }
         database.transaction {
             preview.notes.forEach { imported ->
                 val note = imported.note
@@ -185,7 +187,7 @@ object ColorNoteImporter {
                     val actualTagId = database.query(
                         "SELECT tag_id FROM tags WHERE name = ? COLLATE NOCASE",
                         listOf(SqlValue.Text(name))
-                    ).firstOrNull()?.text("tag_id") ?: error("Unable to create imported tag.")
+                    ).firstOrNull()?.text("tag_id") ?: error(currentAndroidUiText("backup.importedTagCouldNotBeCreated"))
                     database.execute(
                         "INSERT OR IGNORE INTO note_tags(note_id, tag_id) VALUES (?, ?)",
                         listOf(SqlValue.Text(note.id), SqlValue.Text(actualTagId))
@@ -240,7 +242,7 @@ object ColorNoteImporter {
             lines.firstOrNull()?.startsWith("Title:", true) == true -> lines.first().substringAfter(':').trim()
             else -> ""
         }
-        val title = titleLine.ifBlank { fileName.substringBeforeLast('.', fileName).ifBlank { "Imported note" } }
+        val title = titleLine.ifBlank { fileName.substringBeforeLast('.', fileName).ifBlank { currentAndroidUiText("backup.importedNoteTitle") } }
         val bodyLines = if (headingIndex >= 0) lines.filterIndexed { index, _ -> index != headingIndex }
             else if (lines.firstOrNull()?.startsWith("Title:", true) == true) lines.drop(1)
             else lines
@@ -276,7 +278,7 @@ object ColorNoteImporter {
             sourceName = fileName,
             notes = listOf(ImportedNote(note, importedItems)),
             skippedRecords = 0,
-            warnings = listOf("The source file provider exposes last-modified time, not creation time; that timestamp was used for both note dates.")
+            warnings = listOf(currentAndroidUiText("backup.importTimestampFallback"))
         )
     }
 
@@ -301,12 +303,12 @@ object ColorNoteImporter {
             }
             if (!row.has("title") || !row.has("note")) {
                 skipped++
-                warnings += "A ColorNote record without title or note content was skipped."
+                warnings += currentAndroidUiText("backup.colornoteRecordMissingContent")
                 return@forEach
             }
             if (row.optInt("encrypted", 0) != 0) {
                 skipped++
-                warnings += "One or more individually locked ColorNote entries were skipped. Unlock them in ColorNote and make a new backup before importing."
+                warnings += currentAndroidUiText("backup.colornoteLockedEntriesSkipped")
                 return@forEach
             }
 
@@ -321,7 +323,7 @@ object ColorNoteImporter {
             val note = Note(
                 id = UUID.randomUUID().toString(),
                 type = if (checklist) NoteType.CHECKLIST else NoteType.TEXT,
-                title = row.optString("title", "").ifBlank { "Untitled note" },
+                title = row.optString("title", "").ifBlank { currentAndroidUiText("common.untitledNote") },
                 body = noteText,
                 colorId = colorMap[row.optInt("color_index", 3)] ?: "yellow",
                 isPinned = false,
@@ -357,13 +359,13 @@ object ColorNoteImporter {
                     val repeat = row.optInt("reminder_repeat", 0)
                     val rule = recurrenceRule(repeat, baseAt)
                     if (repeat !in setOf(0, 16, 48, 96, 112, 128)) {
-                        warnings += "A ColorNote reminder uses an unknown or unsupported repeat pattern; it was imported as a one-time reminder."
+                        warnings += currentAndroidUiText("backup.colornoteUnsupportedRepeat")
                     }
                     if (reminderKind == 16) {
-                        warnings += "A ColorNote all-day reminder is represented as a local alarm at its original UTC-midnight timestamp because the current reminder schema has no all-day type."
+                        warnings += currentAndroidUiText("backup.colornoteAllDayReminder")
                     }
                     if (row.optLong("reminder_repeat_ends", 0L) > 0L) {
-                        warnings += "ColorNote reminder end dates are not represented by the current reminder schema."
+                        warnings += currentAndroidUiText("backup.colornoteReminderEndDate")
                     }
                     ImportedReminder(
                         id = UUID.randomUUID().toString(),
@@ -375,17 +377,17 @@ object ColorNoteImporter {
                 else -> null
             }
             if (row.optLong("folder_id", 0L) > 0L) {
-                warnings += "ColorNote folder labels are not represented in the current VibeSync note schema; note content was imported without its original folder label."
+                warnings += currentAndroidUiText("backup.colornoteFolderLabels")
             }
             if (row.optString("note_ext").isNotBlank()) {
-                warnings += "ColorNote rich-text formatting metadata is not mapped; the original note text is preserved as plain text."
+                warnings += currentAndroidUiText("backup.colornoteFormatting")
             }
             imported += ImportedNote(note, items, reminder)
         }
 
         if (imported.isEmpty()) {
             throw ColorNoteImportException(
-                "No supported ColorNote notes were found. The file may use an unsupported version, contain only locked/deleted/internal records, or be damaged."
+                currentAndroidUiText("backup.noSupportedColornoteNotes")
             )
         }
         return ColorNoteImportPreview(fileName, imported, skipped, warnings.distinct())
@@ -441,7 +443,7 @@ object ColorNoteImporter {
 
     private fun parseJsonRecords(text: String): List<JSONObject> {
         val trimmed = text.trim().removePrefix("\uFEFF")
-        if (trimmed.isEmpty()) throw ColorNoteImportException("The JSON export is empty.")
+        if (trimmed.isEmpty()) throw ColorNoteImportException(currentAndroidUiText("backup.jsonExportEmpty"))
         runCatching {
             val root = JSONObject(trimmed)
             val list = root.optJSONArray("notes")
@@ -458,7 +460,7 @@ object ColorNoteImporter {
         }
         val extracted = extractJsonObjects(trimmed)
         if (extracted.isNotEmpty()) return extracted
-        throw ColorNoteImportException("The JSON file does not contain recognized ColorNote note records.")
+        throw ColorNoteImportException(currentAndroidUiText("backup.jsonExportUnrecognized"))
     }
 
     private fun extractJsonObjects(text: String): List<JSONObject> {
@@ -513,6 +515,6 @@ object ColorNoteImporter {
             .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
             .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
     } catch (failure: Exception) {
-        throw ColorNoteImportException("The selected text/JSON file is not valid UTF-8.", failure)
+        throw ColorNoteImportException(currentAndroidUiText("backup.invalidUtf8Text"), failure)
     }
 }

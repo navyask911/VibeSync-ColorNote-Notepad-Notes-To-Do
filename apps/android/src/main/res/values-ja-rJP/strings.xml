@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">アプリについて</string>
+    <string name="about_us_mission_heading">ミッション</string>
+    <string name="about_us_mission">プライバシーとセキュリティを大切にしながら製品を開発し、人々をつなぎます。使いやすさを考えたAndroidアプリを開発し、AI、プライバシー、セキュリティの次世代のアイデアを探求して、人を第一に考えるテクノロジーを生み出します。</string>
+    <string name="about_us_ecosystem">モバイルアプリのエコシステム</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">外出先でも日常の文書作業を簡単に行えるよう設計された、実用的なAndroid向けPDFツールです。</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">子どもたちが気軽に創造力を伸ばせる、楽しいお絵描き・ペイント体験です。</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">端末の開発者向けオプションにすばやくアクセスしたいユーザー向けの便利なAndroidショートカットです。</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">次世代のモバイルセキュリティ・ウイルス対策アプリを開発中です。続報をお待ちください。</string>
+    <string name="about_us_website">ウェブサイトを見る</string>
+    <string name="about_us_more_apps">Google Playのその他のアプリ</string>
+    <string name="widget_quick_sticky_shortcut">クイックスティッキーノートショートカット</string>
+    <string name="widget_vibe_sync_unavailable">VibeSyncを利用できません</string>
+    <string name="widget_database_unavailable">暗号化されたローカルノートデータベースを開けませんでした。ウィジェットのデータは変更されていません。</string>
+    <string name="widget_choose_pinned_note">ピン留めしたノートを選択</string>
+    <string name="widget_choose_checklist">チェックリストを選択</string>
+    <string name="widget_no_active_pinned_notes">有効なピン留めノートが見つかりません。VibeSyncでノートをピン留めしてから、このウィジェットを編集してください。</string>
+    <string name="widget_no_active_checklist_notes">有効なチェックリストノートが見つかりません。VibeSyncでチェックリストを作成してから、このウィジェットを編集してください。</string>
+    <string name="widget_locked_note_number">ロックされたノート %1$d</string>
+    <string name="widget_untitled_checklist">無題のチェックリスト</string>
+    <string name="widget_untitled_note">無題のノート</string>
+    <string name="widget_new_color_note">新しい%1$sノート</string>
+    <string name="widget_new_color_checklist">新しい%1$sチェックリスト</string>
+    <string name="widget_checklist_title">チェックリスト</string>
+    <string name="widget_locked_note">ロックされたノート</string>
+    <string name="widget_locked_note_hint">ロックされたノート • タップしてロック解除</string>
+    <string name="widget_no_checklist_items">チェックリスト項目はまだありません</string>
+    <string name="widget_new_note">新しいノート</string>
+    <string name="widget_pinned_note">ピン留めしたノート</string>
+    <string name="widget_pin_note_prompt">ここに表示するノートをピン留めしてください</string>
+    <string name="widget_choose_pinned_in_settings">ウィジェットの設定でピン留めしたノートを選択してください。</string>
+    <string name="widget_add_checklist_prompt">ホーム画面のメニューからチェックリストウィジェットを追加してください。</string>
+    <string name="widget_done">完了</string>
+</resources>

@@ -1,5 +1,8 @@
 package com.vibesync.shared.data
 
+import com.vibesync.shared.LanguageCatalog
+import com.vibesync.shared.StringCatalog
+
 enum class NoteSortOrder {
     COLOR,
     MODIFIED_DATE,
@@ -9,9 +12,9 @@ enum class NoteSortOrder {
 }
 
 enum class FeedViewMode(val label: String) {
-    COMPACT_LIST("Compact List"),
-    DETAILED_LIST("Detailed List"),
-    STICKY_GRID("Sticky Grid");
+    COMPACT_LIST(StringCatalog.text("viewMode.compact_list", LanguageCatalog.DEFAULT_LANGUAGE_TAG)),
+    DETAILED_LIST(StringCatalog.text("viewMode.detailed_list", LanguageCatalog.DEFAULT_LANGUAGE_TAG)),
+    STICKY_GRID(StringCatalog.text("viewMode.sticky_grid", LanguageCatalog.DEFAULT_LANGUAGE_TAG));
 
     fun next(): FeedViewMode = entries[(ordinal + 1) % entries.size]
 }

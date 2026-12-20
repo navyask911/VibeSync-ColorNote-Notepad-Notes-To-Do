@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">Über uns</string>
+    <string name="about_us_mission_heading">Mission</string>
+    <string name="about_us_mission">Wir entwickeln Produkte und verbinden Menschen mit Datenschutz und Sicherheit im Mittelpunkt. Wir entwickeln durchdachte Android-Apps und erforschen Ideen der nächsten Generation in künstlicher Intelligenz, Datenschutz und Sicherheit – für Technologie, bei der Menschen an erster Stelle stehen.</string>
+    <string name="about_us_ecosystem">Unser Ökosystem mobiler Apps</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">Ein praktisches Android-PDF-Werkzeug, das alltägliche Dokumentaufgaben unterwegs erleichtert.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">Ein spielerisches Mal- und Zeichenerlebnis, in dem Kinder ihre Kreativität ganz einfach entdecken können.</string>
+    <string name="app_dev_name">Developer-Optionen-Verknüpfung</string>
+    <string name="app_dev_desc">Eine praktische Android-Verknüpfung für Nutzer, die schneller auf die Entwickleroptionen ihres Geräts zugreifen möchten.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">Eine mobile Sicherheits- und Antivirus-App der nächsten Generation, die sich derzeit in Entwicklung befindet. Bleiben Sie dran!</string>
+    <string name="about_us_website">Website besuchen</string>
+    <string name="about_us_more_apps">Weitere Apps bei Google Play</string>
+    <string name="widget_quick_sticky_shortcut">Schnellnotiz-Verknüpfung</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync ist nicht verfügbar</string>
+    <string name="widget_database_unavailable">Die verschlüsselte lokale Notizendatenbank konnte nicht geöffnet werden. Widget-Daten wurden nicht geändert.</string>
+    <string name="widget_choose_pinned_note">Angeheftete Notiz auswählen</string>
+    <string name="widget_choose_checklist">Checkliste auswählen</string>
+    <string name="widget_no_active_pinned_notes">Keine aktiven angehefteten Notizen gefunden. Heften Sie eine Notiz in VibeSync an und bearbeiten Sie dann dieses Widget.</string>
+    <string name="widget_no_active_checklist_notes">Keine aktiven Checklisten gefunden. Erstellen Sie eine Checkliste in VibeSync und bearbeiten Sie dann dieses Widget.</string>
+    <string name="widget_locked_note_number">Gesperrte Notiz %1$d</string>
+    <string name="widget_untitled_checklist">Unbenannte Checkliste</string>
+    <string name="widget_untitled_note">Unbenannte Notiz</string>
+    <string name="widget_new_color_note">Neue %1$s-Notiz</string>
+    <string name="widget_new_color_checklist">Neue %1$s-Checkliste</string>
+    <string name="widget_checklist_title">Checkliste</string>
+    <string name="widget_locked_note">Gesperrte Notiz</string>
+    <string name="widget_locked_note_hint">Gesperrte Notiz • Zum Entsperren tippen</string>
+    <string name="widget_no_checklist_items">Noch keine Checklistenpunkte</string>
+    <string name="widget_new_note">Neue Notiz</string>
+    <string name="widget_pinned_note">Angeheftete Notiz</string>
+    <string name="widget_pin_note_prompt">Heften Sie eine Notiz an, damit sie hier angezeigt wird.</string>
+    <string name="widget_choose_pinned_in_settings">Wählen Sie in den Widget-Einstellungen eine angeheftete Notiz aus.</string>
+    <string name="widget_add_checklist_prompt">Fügen Sie über das Startbildschirmmenü ein Checklisten-Widget hinzu.</string>
+    <string name="widget_done">Fertig</string>
+</resources>

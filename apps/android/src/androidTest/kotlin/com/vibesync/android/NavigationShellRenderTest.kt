@@ -1,8 +1,13 @@
 package com.vibesync.android
 
 import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.activity.compose.setContent
 import android.content.Context
+import android.content.res.Configuration
+import android.os.LocaleList
+import org.xmlpull.v1.XmlPullParser
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -116,48 +121,200 @@ class NavigationShellRenderTest {
 
     @Test
     fun rtlLayoutDirectionIsAppliedForRtlLocalesAcrossAllThemesAndLtrRestores() {
-        val theme = mutableStateOf(VibeTheme.PRIVACY_CLARITY)
-        val language = mutableStateOf("ur")
-        var observedLayoutDirection = LayoutDirection.Ltr
-        composeRule.setContent {
-            VibeSyncNavigationShell(
-                repository = null,
-                selectedTheme = theme.value,
-                onThemeSelected = { theme.value = it },
-                selectedLanguage = language.value,
-                onLanguageSelected = { language.value = it },
-                adsReady = true,
-                feedBannerContent = {
-                    val currentDirection = LocalLayoutDirection.current
-                    SideEffect {
-                        observedLayoutDirection = currentDirection
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "rtl-localization-" + UUID.randomUUID() + ".db"
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
+        try {
+            val note = repository.createNote(title = "")
+            val theme = mutableStateOf(VibeTheme.PRIVACY_CLARITY)
+            val language = mutableStateOf("en-US")
+            var observedLayoutDirection = LayoutDirection.Ltr
+            composeRule.setContent {
+                VibeSyncNavigationShell(
+                    repository = repository,
+                    selectedTheme = theme.value,
+                    onThemeSelected = { theme.value = it },
+                    selectedLanguage = language.value,
+                    onLanguageSelected = { language.value = it },
+                    adsReady = true,
+                    feedBannerContent = {
+                        val currentDirection = LocalLayoutDirection.current
+                        SideEffect {
+                            observedLayoutDirection = currentDirection
+                        }
+                    }
+                )
+            }
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("feed-note-${note.id}").fetchSemanticsNodes().isNotEmpty()
+            }
+
+            assertEquals(22, LanguageCatalog.supported.size)
+            assertEquals(listOf("ar"), LanguageCatalog.supported.filter { it.tag == "ar" }.map { it.tag })
+            LanguageCatalog.supported.forEach { locale ->
+                composeRule.runOnIdle { language.value = locale.tag }
+                VibeTheme.entries.forEach { selected ->
+                    composeRule.runOnIdle { theme.value = selected }
+                    composeRule.waitForIdle()
+                    val expectedDirection = if (locale.tag == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
+                    assertEquals(
+                        "Unexpected layout direction for ${locale.tag} under $selected.",
+                        expectedDirection,
+                        observedLayoutDirection
+                    )
+                }
+            }
+
+            composeRule.runOnIdle { language.value = "en-US" }
+            composeRule.waitForIdle()
+            assertEquals(LayoutDirection.Ltr, observedLayoutDirection)
+
+            composeRule.onNodeWithTag("feed-note-${note.id}").performClick()
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty()
+            }
+            LanguageCatalog.supported.forEach { locale ->
+                composeRule.runOnIdle { language.value = locale.tag }
+                composeRule.waitForIdle()
+                val expectedEditorTitle = StringCatalog.text("editor.title", language.value)
+                composeRule.onNodeWithText(expectedEditorTitle).assertExists()
+            }
+        } finally {
+            composeRule.runOnUiThread { composeRule.activity.setContent { } }
+            composeRule.waitForIdle()
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
+    fun languageSwitcherIsVisibleOnHomeAndSettingsAndListsAllRequestedLocales() {
+        val originalLocales = AppCompatDelegate.getApplicationLocales()
+        val language = mutableStateOf("en-US")
+        try {
+            composeRule.setContent {
+                VibeSyncNavigationShell(
+                    repository = null,
+                    selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                    onThemeSelected = {},
+                    selectedLanguage = language.value,
+                    onLanguageSelected = { language.value = it }
+                )
+            }
+            val expectedAndroidTags = listOf(
+                "en-US", "es-ES", "pt-BR", "hi-IN", "ar", "de-DE", "fr-FR", "ja-JP",
+                "ko-KR", "it-IT", "id", "ru-RU", "tr-TR", "vi", "th", "zh-CN",
+                "nl-NL", "bn-BD", "te-IN", "ta-IN", "ml-IN", "kn-IN"
+            )
+            assertEquals(22, LanguageCatalog.androidApplicationLocales.size)
+            assertEquals(expectedAndroidTags, LanguageCatalog.androidApplicationLocales.map { it.tag })
+
+            // Keep Android 13+ system per-app language settings aligned with the in-app picker.
+            val localeConfigParser = composeRule.activity.resources.getXml(com.vibesync.android.R.xml.locales_config)
+            val configuredTags = try {
+                buildList {
+                    var event = localeConfigParser.eventType
+                    while (event != XmlPullParser.END_DOCUMENT) {
+                        if (event == XmlPullParser.START_TAG && localeConfigParser.name == "locale") {
+                            localeConfigParser.getAttributeValue(
+                                "http://schemas.android.com/apk/res/android",
+                                "name"
+                            )?.let(::add)
+                        }
+                        event = localeConfigParser.next()
                     }
                 }
-            )
-        }
+            } finally {
+                localeConfigParser.close()
+            }
+            assertEquals("The system locale config must expose the same 22 picker locales.", expectedAndroidTags, configuredTags)
 
-        listOf("ur", "ar", "fa", "he").forEach { tag ->
-            composeRule.runOnIdle { language.value = tag }
-            VibeTheme.entries.forEach { selected ->
-                composeRule.runOnIdle { theme.value = selected }
-                composeRule.waitForIdle()
-                assertEquals(LayoutDirection.Rtl, observedLayoutDirection)
+            val density = composeRule.activity.resources.displayMetrics.density
+            val homeLanguageBounds = composeRule.onNodeWithTag("open-language-picker")
+                .assertExists().fetchSemanticsNode().boundsInRoot
+            assertTrue("The Home language icon must be at least 48dp wide.", homeLanguageBounds.width / density >= 48f)
+            assertTrue("The Home language icon must be at least 48dp high.", homeLanguageBounds.height / density >= 48f)
+            composeRule.onNodeWithTag("open-language-picker").performClick()
+            listOf("language-option-en_us", "language-option-es_es", "language-option-pt_br", "language-option-ar")
+                .forEach { composeRule.onNodeWithTag(it).assertExists() }
+
+            // Selecting a picker row must update both the UI state and Android's per-app locale.
+            composeRule.onNodeWithTag("language-option-ar").performClick()
+            composeRule.waitForIdle()
+            assertEquals("ar", language.value)
+            assertEquals("ar", AppCompatDelegate.getApplicationLocales().toLanguageTags())
+
+            composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+            composeRule.onNodeWithTag("drawer-destination-settings").performClick()
+            composeRule.onNodeWithTag("settings-language-current").assertExists()
+            composeRule.onNodeWithTag("open-language-picker-secondary").assertExists()
+            val settingsLanguageBounds = composeRule.onNodeWithTag("settings-language-selector")
+                .assertExists().fetchSemanticsNode().boundsInRoot
+            assertTrue("The Settings language icon must be at least 48dp wide.", settingsLanguageBounds.width / density >= 48f)
+            assertTrue("The Settings language icon must be at least 48dp high.", settingsLanguageBounds.height / density >= 48f)
+            composeRule.onNodeWithTag("settings-language-selector").performClick()
+            composeRule.onNodeWithTag("language-option-fr_fr").performClick()
+            composeRule.waitForIdle()
+            assertEquals("fr-FR", language.value)
+            assertEquals("fr-FR", AppCompatDelegate.getApplicationLocales().toLanguageTags())
+        } finally {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                AppCompatDelegate.setApplicationLocales(originalLocales)
             }
         }
-        composeRule.runOnIdle { language.value = "en" }
-        composeRule.waitForIdle()
-        assertEquals(LayoutDirection.Ltr, observedLayoutDirection)
-        composeRule.onNodeWithTag("open-navigation-drawer").performClick()
-        composeRule.onNodeWithTag("drawer-destination-settings").performClick()
-        VibeTheme.entries.forEach { selected ->
-            composeRule.runOnIdle { theme.value = selected }
-            composeRule.waitForIdle()
-            composeRule.onNodeWithText(ThemeCatalog.tokensFor(selected).displayName).assertExists()
-        }
+    }
 
-        assertEquals(52, LanguageCatalog.supported.size)
-        LanguageCatalog.supported.forEach { locale ->
-            assertEquals("Title", StringCatalog.text("editor.title", locale.tag))
+    @Test
+    fun appCompatRetainedBatchOneLocalesAndEnglishFallbackAreAvailable() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val original = AppCompatDelegate.getApplicationLocales()
+        try {
+            listOf("ar", "bn-BD").forEach { tag ->
+                instrumentation.runOnMainSync {
+                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                }
+                assertTrue(
+                    "The requested per-app locale must be retained: $tag",
+                    AppCompatDelegate.getApplicationLocales().toLanguageTags().equals(tag, ignoreCase = true)
+                )
+                assertTrue(
+                    "The retained locale catalog should be complete: $tag",
+                    StringCatalog.hasCompleteTranslation(tag)
+                )
+                val expectedCancel = StringCatalog.text("editor.cancel", tag)
+                val activeLanguageTag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+                assertTrue("The translated Cancel label should not be blank: $tag", expectedCancel.isNotBlank())
+                assertEquals(expectedCancel, StringCatalog.text("editor.cancel", activeLanguageTag))
+                assertTrue(StringCatalog.text("editor.title", tag).isNotBlank())
+                assertTrue(
+                    "The Batch 1 language label should be translated: $tag",
+                    StringCatalog.text("settings.language", tag) != "Language"
+                )
+            }
+            assertEquals("en-US", LanguageCatalog.findAndroidApplicationLocale("xx-XX").tag)
+            assertEquals("Cancel", StringCatalog.text("editor.cancel", "xx-XX"))
+        } finally {
+            instrumentation.runOnMainSync {
+                AppCompatDelegate.setApplicationLocales(original)
+            }
+        }
+    }
+
+    @Test
+    fun batchOneAndroidResourceFoldersTranslateAboutTitleAndKeepTheAppName() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val batchOne = listOf(
+            "ar" to "من نحن",
+            "bn-BD" to "আমাদের সম্পর্কে"
+        )
+        batchOne.forEach { (tag, expectedTitle) ->
+            val configuration = Configuration(context.resources.configuration).apply {
+                setLocales(LocaleList.forLanguageTags(tag))
+            }
+            val localizedContext = context.createConfigurationContext(configuration)
+            assertEquals(expectedTitle, localizedContext.getString(R.string.about_us_title))
+            assertEquals("VibeSync Notes", localizedContext.getString(R.string.app_name))
         }
     }
 

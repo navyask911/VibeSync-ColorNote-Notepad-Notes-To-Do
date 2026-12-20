@@ -67,6 +67,7 @@ fun NotesFeedContent(
     selectedLanguage: String,
     onOpenNote: (String) -> Unit,
     onOpenDrawer: () -> Unit = {},
+    onOpenLanguagePicker: () -> Unit = {},
     isPremium: Boolean = false,
     adsReady: Boolean = false,
     feedBannerContent: @Composable () -> Unit = {
@@ -159,7 +160,7 @@ fun NotesFeedContent(
         val target = repository ?: return
         scope.launch {
             val created = withContext(Dispatchers.IO) {
-                target.createNote(type = type, title = if (voice) "Voice note" else "", colorId = selectedColor ?: "yellow")
+                target.createNote(type = type, title = if (voice) StringCatalog.text("feed.voiceNote", selectedLanguage) else "", colorId = selectedColor ?: "yellow")
             }
             createPickerVisible = false
             onOpenNote(created.id)
@@ -179,7 +180,7 @@ fun NotesFeedContent(
                 ids.mapNotNull(target::getNote).filterNot { it.isLocked }.forEach { original ->
                     val copy = target.createNote(
                         type = original.type,
-                        title = if (original.title.isBlank()) "Copy" else "Copy of " + original.title,
+                        title = if (original.title.isBlank()) StringCatalog.text("feed.copyTitle", selectedLanguage) else StringCatalog.text("feed.copyOfTitle", selectedLanguage, original.title),
                         body = original.body,
                         colorId = original.colorId
                     )
@@ -223,7 +224,7 @@ fun NotesFeedContent(
             val text = withContext(Dispatchers.IO) {
                 selectedIds.mapNotNull(target::getNote).filterNot { it.isLocked }.joinToString("\n\n") { note ->
                     buildString {
-                        append(note.title.ifBlank { "Untitled note" })
+                        append(note.title.ifBlank { StringCatalog.text("common.untitledNote", selectedLanguage) })
                         if (note.body.isNotBlank()) append("\n").append(note.body)
                         if (note.type == NoteType.CHECKLIST) target.listChecklistItems(note.id).forEach { item ->
                             append("\n").append(if (item.isChecked) "[x] " else "[ ] ").append(item.content)
@@ -255,7 +256,7 @@ fun NotesFeedContent(
     }
     fun lockSelected() {
         if (!vaultManager.hasMasterPin()) {
-            Toast.makeText(context, "Set a master PIN in Settings before locking notes.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, StringCatalog.text("feed.masterPinRequired", selectedLanguage), Toast.LENGTH_LONG).show()
             return
         }
         val target = repository ?: return
@@ -318,7 +319,7 @@ fun NotesFeedContent(
                                     onClick = { selectedIds = snapshot.all.map { it.note.id } },
                                     modifier = (Modifier.testTag("multiselect-select-all")).vibeButtonTarget(),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
-                                ) { VibeButtonLabel("Select All") }
+                                ) { VibeButtonLabel(StringCatalog.text("feed.selectAll", selectedLanguage)) }
                             },
                             colors = feedTopBarColors
                         )
@@ -339,21 +340,27 @@ fun NotesFeedContent(
                             },
                             actions = {
                                 IconButton(
+                                    onClick = onOpenLanguagePicker,
+                                    modifier = Modifier.testTag("open-language-picker")
+                                        .semantics { contentDescription = StringCatalog.text("settings.language", selectedLanguage) }
+                                        .vibeIconButtonTarget()
+                                ) { VibeIconGlyph("language") }
+                                IconButton(
                                     onClick = {
                                         searchExpanded = !searchExpanded
                                         if (!searchExpanded) searchText = ""
                                     },
                                     modifier = (Modifier.testTag("toggle-feed-search")
-                                        .semantics { contentDescription = "Search notes" }).vibeIconButtonTarget()
+                                        .semantics { contentDescription = StringCatalog.text("feed.searchAccessibility", selectedLanguage) }).vibeIconButtonTarget()
                                 ) { VibeIconGlyph("⌕") }
                                 IconButton(onClick = { viewDialogVisible = true }, modifier = (Modifier.testTag("view-color-options")
-                                    .semantics { contentDescription = "Grid and list view options" }).vibeIconButtonTarget()) { VibeIconGlyph("▦") }
+                                    .semantics { contentDescription = StringCatalog.text("feed.viewOptionsAccessibility", selectedLanguage) }).vibeIconButtonTarget()) { VibeIconGlyph("▦") }
                                 Box {
                                     IconButton(onClick = { overflowExpanded = true }, modifier = (Modifier.testTag("feed-overflow")
-                                        .semantics { contentDescription = "More options" }).vibeIconButtonTarget()) { VibeIconGlyph("⋮") }
+                                        .semantics { contentDescription = StringCatalog.text("feed.moreOptionsAccessibility", selectedLanguage) }).vibeIconButtonTarget()) { VibeIconGlyph("⋮") }
                                     DropdownMenu(overflowExpanded, onDismissRequest = { overflowExpanded = false }) {
                                         if (status == NoteStatus.TRASH) DropdownMenuItem(
-                                            text = { Text("Empty Trash") },
+                                            text = { Text(StringCatalog.text("feed.emptyTrash", selectedLanguage)) },
                                             onClick = { emptyTrashConfirmation = true; overflowExpanded = false }
                                         )
                                     }
@@ -379,16 +386,16 @@ fun NotesFeedContent(
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        BulkActionButton("Archive", "bulk-archive") {
+                        BulkActionButton(StringCatalog.text("navigation.archive", selectedLanguage), "bulk-archive") {
                             runBulk { repo, ids -> repo.bulkArchive(ids) }
                         }
-                        BulkActionButton("Delete", "bulk-trash") {
+                        BulkActionButton(StringCatalog.text("editor.delete", selectedLanguage), "bulk-trash") {
                             runBulk { repo, ids -> repo.bulkMoveToTrash(ids) }
                         }
-                        BulkActionButton("Color", "bulk-color") {
+                        BulkActionButton(StringCatalog.text("editor.color", selectedLanguage), "bulk-color") {
                             colorSheetVisible = true
                         }
-                        BulkActionButton("Reminder", "bulk-reminder") {
+                        BulkActionButton(StringCatalog.text("editor.reminder", selectedLanguage), "bulk-reminder") {
                             openReminderPicker()
                         }
                         Box(
@@ -396,7 +403,7 @@ fun NotesFeedContent(
                                 .widthIn(min = 48.dp)
                                 .height(48.dp)
                                 .clickable(
-                                    onClickLabel = "More actions",
+                                    onClickLabel = StringCatalog.text("feed.moreActionsAccessibility", selectedLanguage),
                                     role = Role.Button
                                 ) { moreActionsExpanded = true }
                                 .testTag("bulk-more"),
@@ -414,7 +421,7 @@ fun NotesFeedContent(
                                 onDismissRequest = { moreActionsExpanded = false }
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text(if (allSelectedPinned) "Unpin" else "Pin") },
+                                    text = { Text(StringCatalog.text(if (allSelectedPinned) "editor.unpin" else "editor.pin", selectedLanguage)) },
                                     onClick = {
                                         moreActionsExpanded = false
                                         toggleSelectedPin()
@@ -422,7 +429,7 @@ fun NotesFeedContent(
                                     modifier = Modifier.testTag("bulk-pin")
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Check") },
+                                    text = { Text(StringCatalog.text("feed.check", selectedLanguage)) },
                                     onClick = {
                                         moreActionsExpanded = false
                                         checkSelected()
@@ -430,7 +437,7 @@ fun NotesFeedContent(
                                     modifier = Modifier.testTag("bulk-check")
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Duplicate") },
+                                    text = { Text(StringCatalog.text("feed.duplicate", selectedLanguage)) },
                                     onClick = {
                                         moreActionsExpanded = false
                                         duplicateSelected()
@@ -438,7 +445,7 @@ fun NotesFeedContent(
                                     modifier = Modifier.testTag("bulk-duplicate")
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Send") },
+                                    text = { Text(StringCatalog.text("feed.send", selectedLanguage)) },
                                     onClick = {
                                         moreActionsExpanded = false
                                         sendSelected()
@@ -447,7 +454,7 @@ fun NotesFeedContent(
                                 )
                                 if (hasSelectedUnlockedNotes) {
                                     DropdownMenuItem(
-                                        text = { Text("Lock") },
+                                        text = { Text(StringCatalog.text("editor.lock", selectedLanguage)) },
                                         onClick = {
                                             moreActionsExpanded = false
                                             lockSelected()
@@ -457,7 +464,7 @@ fun NotesFeedContent(
                                 }
                                 if (hasSelectedLockedNotes) {
                                     DropdownMenuItem(
-                                        text = { Text("Unlock") },
+                                        text = { Text(StringCatalog.text("editor.unlock", selectedLanguage)) },
                                         onClick = {
                                             moreActionsExpanded = false
                                             unlockSelected()
@@ -491,7 +498,7 @@ fun NotesFeedContent(
             if (searchExpanded) OutlinedTextField(
                 value = searchText, onValueChange = { searchText = it },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).testTag("feed-search"),
-                singleLine = true, label = { Text("Search notes") }, placeholder = { Text("Search titles, text and checklists") },
+                singleLine = true, label = { Text(StringCatalog.text("feed.searchAccessibility", selectedLanguage)) }, placeholder = { Text(StringCatalog.text("feed.searchPlaceholder", selectedLanguage)) },
                 trailingIcon = {
                     IconButton(onClick = { searchText = ""; searchExpanded = false }, modifier = (Modifier.testTag("dismiss-feed-search")).vibeIconButtonTarget()) { VibeIconGlyph("×") }
                 }
@@ -543,7 +550,7 @@ fun NotesFeedContent(
                             modifier = (Modifier.testTag("tag-filter")).vibeButtonTarget()
                         )
                         DropdownMenu(tagMenuExpanded, onDismissRequest = { tagMenuExpanded = false }) {
-                            DropdownMenuItem(text = { Text("All tags") }, onClick = { selectedTagId = null; tagMenuExpanded = false })
+                            DropdownMenuItem(text = { Text(StringCatalog.text("feed.allTags", selectedLanguage)) }, onClick = { selectedTagId = null; tagMenuExpanded = false })
                             tagCounts.forEach { item ->
                                 DropdownMenuItem(
                                     text = { Text("#" + item.tag.name + " (" + item.count + ")") },
@@ -572,11 +579,11 @@ fun NotesFeedContent(
                 }
             } else Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(if (status == NoteStatus.ARCHIVED) "Archived notes" else "Trash · retained for 30 days", style = MaterialTheme.typography.titleSmall)
+                Text(StringCatalog.text(if (status == NoteStatus.ARCHIVED) "feed.archivedNotes" else "feed.trashRetention", selectedLanguage), style = MaterialTheme.typography.titleSmall)
                 if (status == NoteStatus.TRASH) TextButton(enabled = repository != null && snapshot.all.isNotEmpty(),
                     onClick = { emptyTrashConfirmation = true }, modifier = (Modifier.testTag("empty-trash")).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Empty Trash") }
+        ) { VibeButtonLabel(StringCatalog.text("feed.emptyTrash", selectedLanguage)) }
             }
 
             Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -586,7 +593,7 @@ fun NotesFeedContent(
                     }
                     databaseFailed -> Text(StringCatalog.text("navigation.databaseFailure", selectedLanguage),
                         modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
-                    repository == null -> Text("Notes are unavailable.", modifier = Modifier.padding(24.dp))
+                    repository == null -> Text(StringCatalog.text("feed.notesUnavailable", selectedLanguage), modifier = Modifier.padding(24.dp))
                     snapshot.all.isEmpty() -> {
                         if (status == NoteStatus.ACTIVE && searchText.isBlank()) {
                             FeedEmptyState(
@@ -595,10 +602,10 @@ fun NotesFeedContent(
                             )
                         } else {
                             Box(Modifier.fillMaxSize().testTag("feed-empty"), contentAlignment = Alignment.Center) {
-                                Text(if (searchText.isNotBlank()) "No matching notes" else when (status) {
+                                Text(if (searchText.isNotBlank()) StringCatalog.text("feed.noMatchingNotes", selectedLanguage) else when (status) {
                                     NoteStatus.ACTIVE -> StringCatalog.text("navigation.emptyNotes", selectedLanguage)
-                                    NoteStatus.ARCHIVED -> "No archived notes."
-                                    NoteStatus.TRASH -> "Trash is empty."
+                                    NoteStatus.ARCHIVED -> StringCatalog.text("feed.noArchivedNotes", selectedLanguage)
+                                    NoteStatus.TRASH -> StringCatalog.text("feed.trashIsEmpty", selectedLanguage)
                                 })
                             }
                         }
@@ -615,7 +622,8 @@ fun NotesFeedContent(
                         },
                         onRestore = { id -> scope.launch { withContext(Dispatchers.IO) { repository.restoreFromTrash(id) } } },
                         onUnarchive = { id -> scope.launch { withContext(Dispatchers.IO) { repository.setStatus(id, NoteStatus.ACTIVE) } } },
-                        onChecklistItemChecked = ::updateFeedChecklistItem
+                        onChecklistItemChecked = ::updateFeedChecklistItem,
+                        selectedLanguage = selectedLanguage
                     )
                 }
             }
@@ -623,37 +631,37 @@ fun NotesFeedContent(
     }
 
     if (createPickerVisible) AlertDialog(
-        onDismissRequest = { createPickerVisible = false }, title = { Text("Create a note") },
+        onDismissRequest = { createPickerVisible = false }, title = { Text(StringCatalog.text("feed.createNote", selectedLanguage)) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = { createNote(NoteType.TEXT) }, modifier = (Modifier.fillMaxWidth().testTag("create-text-note")).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Text note") }
+        ) { VibeButtonLabel(StringCatalog.text("feed.textNote", selectedLanguage)) }
             TextButton(onClick = { createNote(NoteType.CHECKLIST) }, modifier = (Modifier.fillMaxWidth().testTag("create-checklist-note")).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Checklist") }
+        ) { VibeButtonLabel(StringCatalog.text("feed.checklist", selectedLanguage)) }
             TextButton(onClick = { createNote(NoteType.TEXT, true) }, modifier = (Modifier.fillMaxWidth().testTag("quick-voice-note")).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Voice note") }
+        ) { VibeButtonLabel(StringCatalog.text("feed.voiceNote", selectedLanguage)) }
         } },
         confirmButton = { TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { createPickerVisible = false },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Cancel") } }
+        ) { VibeButtonLabel(StringCatalog.text("editor.cancel", selectedLanguage)) } }
     )
 
     if (viewDialogVisible) AlertDialog(
-        onDismissRequest = { viewDialogVisible = false }, title = { Text("View and color") },
+        onDismissRequest = { viewDialogVisible = false }, title = { Text(StringCatalog.text("feed.viewAndColor", selectedLanguage)) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("View mode", style = MaterialTheme.typography.titleSmall)
+            Text(StringCatalog.text("feed.viewMode", selectedLanguage), style = MaterialTheme.typography.titleSmall)
             FeedPresentationMode.entries.forEach { mode ->
                 TextButton(onClick = { presentation = mode; viewDialogVisible = false },
                     modifier = (Modifier.fillMaxWidth().testTag("feed-view-" + mode.name.lowercase().replace('_','-'))).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
         ) {
-                    VibeButtonLabel(if (presentation == mode) "✓  " + mode.label else mode.label)
+                    VibeButtonLabel((if (presentation == mode) "✓  " else "") + StringCatalog.text("viewMode.${mode.name.lowercase()}", selectedLanguage))
                 }
             }
-            Text("Filter by color", style = MaterialTheme.typography.titleSmall)
+            Text(StringCatalog.text("feed.filterByColor", selectedLanguage), style = MaterialTheme.typography.titleSmall)
             StickyNotePalette.colors.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     row.forEach { token ->
@@ -664,7 +672,7 @@ fun NotesFeedContent(
                         }.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Surface(Modifier.size(28.dp), shape = CircleShape, color = token.background,
                                 border = BorderStroke(if (selectedColor == id) 3.dp else 1.dp, token.foreground)) {}
-                            Text(token.displayName, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            Text(StringCatalog.text("color.${token.name.lowercase()}", selectedLanguage), style = MaterialTheme.typography.labelSmall, maxLines = 1)
                         }
                     }
                 }
@@ -672,17 +680,17 @@ fun NotesFeedContent(
             TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { selectedColor = null; viewDialogVisible = false },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("All colors (" + allCount + ")") }
+        ) { VibeButtonLabel(StringCatalog.text("feed.allColors", selectedLanguage, allCount)) }
         } },
         confirmButton = { TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { viewDialogVisible = false },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Done") } }
+        ) { VibeButtonLabel(StringCatalog.text("feed.done", selectedLanguage)) } }
     )
 
     if (colorSheetVisible) ModalBottomSheet(onDismissRequest = { colorSheetVisible = false }) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Change selected note color", style = MaterialTheme.typography.titleMedium)
+            Text(StringCatalog.text("feed.changeSelectedColor", selectedLanguage), style = MaterialTheme.typography.titleMedium)
             StickyNotePalette.colors.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     row.forEach { token ->
@@ -737,18 +745,18 @@ fun NotesFeedContent(
     }
 
     if (emptyTrashConfirmation) AlertDialog(
-        onDismissRequest = { emptyTrashConfirmation = false }, title = { Text("Empty Trash?") },
-        text = { Text("This permanently deletes every note currently in Trash. This action cannot be undone.") },
+        onDismissRequest = { emptyTrashConfirmation = false }, title = { Text(StringCatalog.text("feed.emptyTrashTitle", selectedLanguage)) },
+        text = { Text(StringCatalog.text("feed.emptyTrashBody", selectedLanguage)) },
         confirmButton = { TextButton(onClick = {
             emptyTrashConfirmation = false
             repository?.let { target -> scope.launch { withContext(Dispatchers.IO) { target.emptyTrash() } } }
         }, modifier = (Modifier.testTag("confirm-empty-trash")).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Delete permanently") } },
+        ) { VibeButtonLabel(StringCatalog.text("feed.deletePermanently", selectedLanguage)) } },
         dismissButton = { TextButton(
             modifier = Modifier.vibeButtonTarget(),onClick = { emptyTrashConfirmation = false },
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Cancel") } }
+        ) { VibeButtonLabel(StringCatalog.text("editor.cancel", selectedLanguage)) } }
     )
 }
 
@@ -788,7 +796,8 @@ private fun FeedResults(
     snapshot: FeedSnapshot, repository: NotesRepository?, viewMode: FeedViewMode, largeGrid: Boolean, selectedIds: Set<String>,
     status: NoteStatus, onCardClick: (FeedNote) -> Unit, onLongPress: (FeedNote) -> Unit,
     onRestore: (String) -> Unit, onUnarchive: (String) -> Unit,
-    onChecklistItemChecked: (ChecklistItem, Boolean) -> Unit
+    onChecklistItemChecked: (ChecklistItem, Boolean) -> Unit,
+    selectedLanguage: String
 ) {
     if (viewMode == FeedViewMode.STICKY_GRID) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -800,15 +809,15 @@ private fun FeedResults(
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp)
             ) {
                 if (snapshot.pinned.isNotEmpty()) {
-                    item(span = StaggeredGridItemSpan.FullLine) { Text("Pinned", style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("pinned-header")) }
+                    item(span = StaggeredGridItemSpan.FullLine) { Text(StringCatalog.text("feed.pinned", selectedLanguage), style = MaterialTheme.typography.titleMedium, modifier = Modifier.testTag("pinned-header")) }
                     items(snapshot.pinned, key = { it.note.id }) { item ->
-                        FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked)
+                        FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked, selectedLanguage)
                     }
                 }
                 if (snapshot.standard.isNotEmpty()) {
-                    if (snapshot.pinned.isNotEmpty()) item(span = StaggeredGridItemSpan.FullLine) { Text("Notes", style = MaterialTheme.typography.titleMedium) }
+                    if (snapshot.pinned.isNotEmpty()) item(span = StaggeredGridItemSpan.FullLine) { Text(StringCatalog.text("feed.notesHeading", selectedLanguage), style = MaterialTheme.typography.titleMedium) }
                     items(snapshot.standard, key = { it.note.id }) { item ->
-                        FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked)
+                        FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked, selectedLanguage)
                     }
                 }
             }
@@ -819,15 +828,15 @@ private fun FeedResults(
         contentPadding = PaddingValues(vertical = 8.dp)
     ) {
         if (snapshot.pinned.isNotEmpty()) {
-            item { Text("Pinned", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp).testTag("pinned-header")) }
+            item { Text(StringCatalog.text("feed.pinned", selectedLanguage), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp).testTag("pinned-header")) }
             items(snapshot.pinned, key = { it.note.id }) { item ->
-                FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked)
+                FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked, selectedLanguage)
             }
         }
         if (snapshot.standard.isNotEmpty()) {
-            if (snapshot.pinned.isNotEmpty()) item { Text("Notes", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp)) }
+            if (snapshot.pinned.isNotEmpty()) item { Text(StringCatalog.text("feed.notesHeading", selectedLanguage), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp)) }
             items(snapshot.standard, key = { it.note.id }) { item ->
-                FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked)
+                FeedNoteCard(item, repository, viewMode, item.note.id in selectedIds, status, { onCardClick(item) }, { onLongPress(item) }, onRestore, onUnarchive, onChecklistItemChecked, selectedLanguage)
             }
         }
     }
@@ -838,12 +847,13 @@ private fun FeedResults(
 private fun FeedNoteCard(
     item: FeedNote, repository: NotesRepository?, viewMode: FeedViewMode, selected: Boolean, status: NoteStatus,
     onClick: () -> Unit, onLongPress: () -> Unit, onRestore: (String) -> Unit, onUnarchive: (String) -> Unit,
-    onChecklistItemChecked: (ChecklistItem, Boolean) -> Unit
+    onChecklistItemChecked: (ChecklistItem, Boolean) -> Unit,
+    selectedLanguage: String
 ) {
     val note = item.note
     val token = StickyNotePalette.colors.firstOrNull { it.name.equals(note.colorId, true) }
     val locked = note.isLocked
-    val title = if (locked) "Locked Note" else note.title.ifBlank { "Untitled note" }
+    val title = if (locked) StringCatalog.text("feed.lockedNoteTitle", selectedLanguage) else note.title.ifBlank { StringCatalog.text("common.untitledNote", selectedLanguage) }
     val preview = if (locked) "" else item.snippet ?: note.body
     val checklistItems by produceState(
         initialValue = emptyList<ChecklistItem>(),
@@ -858,8 +868,8 @@ private fun FeedNoteCard(
     } ?: MaterialTheme.colorScheme.surface
     Surface(
         modifier = Modifier.fillMaxWidth().testTag("feed-note-" + note.id).combinedClickable(
-            onClickLabel = "Open note",
-            onLongClickLabel = "Select note",
+            onClickLabel = StringCatalog.text("feed.openNoteAccessibility", selectedLanguage),
+            onLongClickLabel = StringCatalog.text("feed.selectNoteAccessibility", selectedLanguage),
             onClick = onClick,
             onLongClick = onLongPress
         ),
@@ -882,9 +892,9 @@ private fun FeedNoteCard(
                         maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 }
                 if (selected) Text("✓", color = MaterialTheme.colorScheme.primary)
-                else if (note.isPinned) Text("Pinned", color = token?.foreground ?: MaterialTheme.colorScheme.onSurface)
+                else if (note.isPinned) Text(StringCatalog.text("feed.pinned", selectedLanguage), color = token?.foreground ?: MaterialTheme.colorScheme.onSurface)
             }
-            if (locked) Text("Locked note · Tap to unlock", modifier = Modifier.testTag("feed-locked-shield-" + note.id),
+            if (locked) Text(StringCatalog.text("feed.lockedNoteHint", selectedLanguage), modifier = Modifier.testTag("feed-locked-shield-" + note.id),
                 color = token?.foreground ?: MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium)
             else {
                 if (item.snippet != null && preview.isNotBlank()) {
@@ -938,7 +948,7 @@ private fun FeedNoteCard(
                 if (note.type == NoteType.CHECKLIST && item.checklistTotal > 0) {
                     LinearProgressIndicator(progress = { (item.checklistChecked.toFloat() / item.checklistTotal).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth().testTag("feed-progress-" + note.id))
-                    Text(item.checklistChecked.toString() + "/" + item.checklistTotal + " completed",
+                    Text(StringCatalog.text("feed.checklistProgress", selectedLanguage, item.checklistChecked, item.checklistTotal),
                         style = MaterialTheme.typography.labelSmall, color = token?.foreground ?: MaterialTheme.colorScheme.onSurface)
                 }
             }
@@ -966,15 +976,15 @@ private fun FeedNoteCard(
             }
             if (status == NoteStatus.TRASH) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
-                Text((item.trashDaysRemaining ?: 0).toString() + " days left", style = MaterialTheme.typography.labelMedium,
+                Text(StringCatalog.text("feed.trashDaysLeft", selectedLanguage, item.trashDaysRemaining ?: 0), style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.testTag("trash-countdown-" + note.id))
                 TextButton(onClick = { onRestore(note.id) }, modifier = (Modifier.testTag("restore-" + note.id)).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Restore") }
+        ) { VibeButtonLabel(StringCatalog.text("feed.restore", selectedLanguage)) }
             } else if (status == NoteStatus.ARCHIVED) TextButton(onClick = { onUnarchive(note.id) },
                 modifier = (Modifier.testTag("unarchive-" + note.id)).vibeButtonTarget(),
             contentPadding = VibeTextButtonContentPadding,
-        ) { VibeButtonLabel("Unarchive") }
+        ) { VibeButtonLabel(StringCatalog.text("feed.unarchive", selectedLanguage)) }
         }
     }
 }

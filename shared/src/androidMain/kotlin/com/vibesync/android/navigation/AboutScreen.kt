@@ -81,7 +81,7 @@ fun AboutScreen(
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(
                 context,
-                "No app is available to open this link.",
+                StringCatalog.text("about.linkOpenFailure", selectedLanguage),
                 Toast.LENGTH_LONG
             ).show()
         }

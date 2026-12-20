@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">Chi siamo</string>
+    <string name="about_us_mission_heading">Missione</string>
+    <string name="about_us_mission">Creiamo prodotti e mettiamo in contatto le persone nel rispetto della privacy e della sicurezza. Sviluppiamo app Android curate ed esploriamo idee di nuova generazione nell’intelligenza artificiale, nella privacy e nella sicurezza, creando tecnologie che mettono le persone al primo posto.</string>
+    <string name="about_us_ecosystem">Il nostro ecosistema di app mobili</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">Una pratica utility PDF per Android, progettata per semplificare le attività quotidiane con i documenti anche in movimento.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">Un’esperienza divertente di disegno e pittura che offre ai bambini uno spazio semplice per esprimere la propria creatività.</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">Una comoda scorciatoia Android per chi desidera accedere più rapidamente alle Opzioni sviluppatore del dispositivo.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">Un’app di nuova generazione per la sicurezza mobile e l’antivirus, attualmente in sviluppo. Restate aggiornati!</string>
+    <string name="about_us_website">Visita il nostro sito web</string>
+    <string name="about_us_more_apps">Altre app su Google Play</string>
+    <string name="widget_quick_sticky_shortcut">Scorciatoia rapida per note adesive</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync non è disponibile</string>
+    <string name="widget_database_unavailable">Impossibile aprire il database locale delle note crittografato. Nessun dato del widget è stato modificato.</string>
+    <string name="widget_choose_pinned_note">Scegli una nota fissata</string>
+    <string name="widget_choose_checklist">Scegli una checklist</string>
+    <string name="widget_no_active_pinned_notes">Non sono state trovate note fissate attive. Fissa una nota in VibeSync, quindi modifica questo widget.</string>
+    <string name="widget_no_active_checklist_notes">Non sono state trovate checklist attive. Crea una checklist in VibeSync, quindi modifica questo widget.</string>
+    <string name="widget_locked_note_number">Nota bloccata %1$d</string>
+    <string name="widget_untitled_checklist">Checklist senza titolo</string>
+    <string name="widget_untitled_note">Nota senza titolo</string>
+    <string name="widget_new_color_note">Nuova nota %1$s</string>
+    <string name="widget_new_color_checklist">Nuova checklist %1$s</string>
+    <string name="widget_checklist_title">Checklist</string>
+    <string name="widget_locked_note">Nota bloccata</string>
+    <string name="widget_locked_note_hint">Nota bloccata • Tocca per sbloccare</string>
+    <string name="widget_no_checklist_items">Nessun elemento nella checklist</string>
+    <string name="widget_new_note">Nuova nota</string>
+    <string name="widget_pinned_note">Nota fissata</string>
+    <string name="widget_pin_note_prompt">Fissa una nota per mostrarla qui</string>
+    <string name="widget_choose_pinned_in_settings">Scegli una nota fissata nelle impostazioni del widget.</string>
+    <string name="widget_add_checklist_prompt">Aggiungi un widget checklist dal menu della schermata Home.</string>
+    <string name="widget_done">Fatto</string>
+</resources>

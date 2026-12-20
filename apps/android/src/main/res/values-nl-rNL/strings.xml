@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">Over ons</string>
+    <string name="about_us_mission_heading">Missie</string>
+    <string name="about_us_mission">Producten bouwen en mensen verbinden met privacy en beveiliging. We ontwikkelen doordachte Android-apps en verkennen ideeën van de volgende generatie op het gebied van kunstmatige intelligentie, privacy en beveiliging — met technologie die mensen op de eerste plaats zet.</string>
+    <string name="about_us_ecosystem">Ons ecosysteem van mobiele apps</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">Een praktische Android-PDF-hulpprogramma-app die dagelijkse documenttaken onderweg eenvoudiger maakt.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">Een speelse teken- en schilderervaring die kinderen een eenvoudige plek biedt om hun creativiteit te ontdekken.</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">Een handige Android-snelkoppeling voor gebruikers die sneller toegang willen tot Ontwikkelaarsopties op hun apparaat.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">Een mobiele beveiligings- en antivirusapp van de volgende generatie die momenteel in ontwikkeling is. Blijf op de hoogte!</string>
+    <string name="about_us_website">Bezoek onze website</string>
+    <string name="about_us_more_apps">Meer apps op Google Play</string>
+    <string name="widget_quick_sticky_shortcut">Snelkoppeling voor plaknotities</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync is niet beschikbaar</string>
+    <string name="widget_database_unavailable">De versleutelde lokale notitiedatabase kon niet worden geopend. Er zijn geen widgetgegevens gewijzigd.</string>
+    <string name="widget_choose_pinned_note">Vastgemaakte notitie kiezen</string>
+    <string name="widget_choose_checklist">Checklist kiezen</string>
+    <string name="widget_no_active_pinned_notes">Er zijn geen actieve vastgemaakte notities gevonden. Maak een notitie vast in VibeSync en bewerk daarna deze widget.</string>
+    <string name="widget_no_active_checklist_notes">Er zijn geen actieve checklistnotities gevonden. Maak een checklist in VibeSync en bewerk daarna deze widget.</string>
+    <string name="widget_locked_note_number">Vergrendelde notitie %1$d</string>
+    <string name="widget_untitled_checklist">Naamloze checklist</string>
+    <string name="widget_untitled_note">Naamloze notitie</string>
+    <string name="widget_new_color_note">Nieuwe %1$s-notitie</string>
+    <string name="widget_new_color_checklist">Nieuwe %1$s-checklist</string>
+    <string name="widget_checklist_title">Checklist</string>
+    <string name="widget_locked_note">Vergrendelde notitie</string>
+    <string name="widget_locked_note_hint">Vergrendelde notitie • Tik om te ontgrendelen</string>
+    <string name="widget_no_checklist_items">Nog geen checklistitems</string>
+    <string name="widget_new_note">Nieuwe notitie</string>
+    <string name="widget_pinned_note">Vastgemaakte notitie</string>
+    <string name="widget_pin_note_prompt">Maak een notitie vast om deze hier weer te geven</string>
+    <string name="widget_choose_pinned_in_settings">Kies een vastgemaakte notitie in de widgetinstellingen.</string>
+    <string name="widget_add_checklist_prompt">Voeg een checklistwidget toe via het startschermmenu.</string>
+    <string name="widget_done">Gereed</string>
+</resources>

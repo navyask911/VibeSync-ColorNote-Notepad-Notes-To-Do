@@ -1,5 +1,7 @@
 package com.vibesync.shared.backup
 
+import com.vibesync.android.navigation.currentAndroidUiText
+
 import android.util.Base64
 import com.vibesync.shared.data.SqlDatabase
 import com.vibesync.shared.data.SqlValue
@@ -82,7 +84,7 @@ object VibeSyncBackupArchive {
         var plaintext = byteArrayOf()
         var key = byteArrayOf()
         try {
-            require(password.size >= 8) { "Backup password must contain at least 8 characters." }
+            require(password.size >= 8) { currentAndroidUiText("backup.passwordMinLength") }
             val payload = database.transaction { createPayload(database) }
             plaintext = payload.toString().toByteArray(Charsets.UTF_8)
             require(plaintext.size <= MAX_ARCHIVE_BYTES - HEADER_BYTES - 16) {
@@ -117,21 +119,21 @@ object VibeSyncBackupArchive {
         var plaintext = byteArrayOf()
         try {
             if (bytes.size < HEADER_BYTES + 16 || bytes.size > MAX_ARCHIVE_BYTES) {
-                throw BackupArchiveException("Archive is truncated or exceeds the supported size.")
+                throw BackupArchiveException(currentAndroidUiText("backup.archiveTruncated"))
             }
             val header = bytes.copyOfRange(0, HEADER_BYTES)
             val buffer = ByteBuffer.wrap(header).order(ByteOrder.BIG_ENDIAN)
             val magic = ByteArray(MAGIC.size).also { buffer.get(it) }
-            if (!magic.contentEquals(MAGIC)) throw BackupArchiveException("This is not a VibeSync backup archive.")
+            if (!magic.contentEquals(MAGIC)) throw BackupArchiveException(currentAndroidUiText("backup.archiveNotVibeSync"))
             val version = buffer.short.toInt() and 0xffff
             if (version != FORMAT_VERSION) {
-                throw BackupArchiveException("Unsupported VibeSync archive version: $version.")
+                throw BackupArchiveException(currentAndroidUiText("backup.unsupportedVersion", version))
             }
             val kdf = buffer.get().toInt() and 0xff
-            if (kdf != KDF_PBKDF2_SHA256) throw BackupArchiveException("Unsupported backup key-derivation algorithm.")
+            if (kdf != KDF_PBKDF2_SHA256) throw BackupArchiveException(currentAndroidUiText("backup.unsupportedKdf"))
             val iterations = buffer.int
             if (iterations !in MIN_ITERATIONS..MAX_ITERATIONS) {
-                throw BackupArchiveException("The archive has an unsafe or unsupported key-derivation work factor.")
+                throw BackupArchiveException(currentAndroidUiText("backup.unsafeWorkFactor"))
             }
             val salt = ByteArray(SALT_BYTES).also { buffer.get(it) }
             val nonce = ByteArray(NONCE_BYTES).also { buffer.get(it) }
@@ -142,14 +144,14 @@ object VibeSyncBackupArchive {
             plaintext = try {
                 cipher.doFinal(bytes, HEADER_BYTES, bytes.size - HEADER_BYTES)
             } catch (failure: AEADBadTagException) {
-                throw BackupArchiveException("Backup password is incorrect or the archive was altered.", failure)
+                throw BackupArchiveException(currentAndroidUiText("backup.passwordIncorrectAltered"), failure)
             } catch (failure: javax.crypto.BadPaddingException) {
-                throw BackupArchiveException("Backup password is incorrect or the archive is damaged.", failure)
+                throw BackupArchiveException(currentAndroidUiText("backup.passwordIncorrectDamaged"), failure)
             }
             val payload = try {
                 JSONObject(plaintext.toString(Charsets.UTF_8))
             } catch (failure: Exception) {
-                throw BackupArchiveException("The authenticated archive payload is not valid JSON.", failure)
+                throw BackupArchiveException(currentAndroidUiText("backup.invalidJsonPayload"), failure)
             }
             validatePayload(payload)
             val counts = BackupArchiveCounts(
@@ -166,7 +168,7 @@ object VibeSyncBackupArchive {
         } catch (failure: BackupArchiveException) {
             throw failure
         } catch (failure: Exception) {
-            throw BackupArchiveException("The backup is malformed or cannot be decrypted.", failure)
+            throw BackupArchiveException(currentAndroidUiText("backup.malformedOrUndecryptable"), failure)
         } finally {
             Arrays.fill(password, '\u0000')
             Arrays.fill(key, 0)
@@ -460,31 +462,31 @@ object VibeSyncBackupArchive {
 
     private fun validatePayload(payload: JSONObject) {
         if (payload.optInt("payloadVersion", -1) != PAYLOAD_VERSION) {
-            throw BackupArchiveException("Unsupported backup payload version.")
+            throw BackupArchiveException(currentAndroidUiText("backup.unsupportedPayloadVersion"))
         }
         if (payload.optInt("databaseSchema", -1) != DATABASE_SCHEMA_VERSION) {
-            throw BackupArchiveException("This backup uses an incompatible database schema.")
+            throw BackupArchiveException(currentAndroidUiText("backup.incompatibleDbSchema"))
         }
         val names = listOf("notes", "checklistItems", "reminders", "tags", "noteTags", "revisions")
-        names.forEach { if (payload.opt(it) !is JSONArray) throw BackupArchiveException("Backup is missing its $it section.") }
+        names.forEach { if (payload.opt(it) !is JSONArray) throw BackupArchiveException(currentAndroidUiText("backup.missingSection", it)) }
 
         val noteIds = mutableSetOf<String>()
         val notes = payload.getJSONArray("notes")
         for (index in 0 until notes.length()) {
             val row = notes.getJSONObject(index)
             val id = row.optString("id")
-            if (id.isBlank() || !noteIds.add(id)) throw BackupArchiveException("Backup contains a missing or duplicate note ID.")
-            if (row.optString("type") !in setOf("TEXT", "CHECKLIST")) throw BackupArchiveException("Backup contains an unsupported note type.")
-            if (row.optString("status") !in setOf("ACTIVE", "ARCHIVED", "TRASH")) throw BackupArchiveException("Backup contains an invalid note status.")
+            if (id.isBlank() || !noteIds.add(id)) throw BackupArchiveException(currentAndroidUiText("backup.missingDuplicateNoteId"))
+            if (row.optString("type") !in setOf("TEXT", "CHECKLIST")) throw BackupArchiveException(currentAndroidUiText("backup.unsupportedNoteType"))
+            if (row.optString("status") !in setOf("ACTIVE", "ARCHIVED", "TRASH")) throw BackupArchiveException(currentAndroidUiText("backup.invalidNoteStatus"))
             if (row.optString("colorId") !in setOf("yellow", "orange", "red", "pink", "purple", "blue", "teal", "green", "gray")) {
-                throw BackupArchiveException("Backup contains an unsupported note color.")
+                throw BackupArchiveException(currentAndroidUiText("backup.unsupportedNoteColor"))
             }
             try {
                 Base64.decode(row.getString("bodyCipher"), Base64.NO_WRAP)
                 row.getLong("createdAt")
                 row.getLong("updatedAt")
             } catch (failure: Exception) {
-                throw BackupArchiveException("Backup contains an invalid note record.", failure)
+                throw BackupArchiveException(currentAndroidUiText("backup.invalidNoteRecord"), failure)
             }
         }
 
@@ -494,7 +496,7 @@ object VibeSyncBackupArchive {
             val row = checklist.getJSONObject(index)
             if (row.optString("id").isBlank() || !itemIds.add(row.optString("id")) ||
                 row.optString("noteId") !in noteIds) {
-                throw BackupArchiveException("Backup contains an orphaned or duplicate checklist item.")
+                throw BackupArchiveException(currentAndroidUiText("backup.orphanedChecklistItem"))
             }
         }
         val tagIds = mutableSetOf<String>()
@@ -503,14 +505,14 @@ object VibeSyncBackupArchive {
             val row = tags.getJSONObject(index)
             if (row.optString("tagId").isBlank() || !tagIds.add(row.optString("tagId")) ||
                 row.optString("name").isBlank()) {
-                throw BackupArchiveException("Backup contains an invalid tag record.")
+                throw BackupArchiveException(currentAndroidUiText("backup.invalidTagRecord"))
             }
         }
         val noteTags = payload.getJSONArray("noteTags")
         for (index in 0 until noteTags.length()) {
             val row = noteTags.getJSONObject(index)
             if (row.optString("noteId") !in noteIds || row.optString("tagId") !in tagIds) {
-                throw BackupArchiveException("Backup contains an orphaned note/tag relation.")
+                throw BackupArchiveException(currentAndroidUiText("backup.orphanedNoteTagRelation"))
             }
         }
         val reminders = payload.getJSONArray("reminders")
@@ -518,20 +520,20 @@ object VibeSyncBackupArchive {
             val row = reminders.getJSONObject(index)
             if (row.optString("id").isBlank() || row.optString("noteId") !in noteIds ||
                 row.optString("reminderType") !in setOf("ALARM", "PIN")) {
-                throw BackupArchiveException("Backup contains an invalid reminder record.")
+                throw BackupArchiveException(currentAndroidUiText("backup.invalidReminderRecord"))
             }
         }
         val revisions = payload.getJSONArray("revisions")
         for (index in 0 until revisions.length()) {
             val row = revisions.getJSONObject(index)
             if (row.optString("revisionId").isBlank() || row.optString("noteId") !in noteIds) {
-                throw BackupArchiveException("Backup contains an orphaned revision record.")
+                throw BackupArchiveException(currentAndroidUiText("backup.orphanedRevisionRecord"))
             }
             try {
                 Base64.decode(row.getString("snapshotCipher"), Base64.NO_WRAP)
                 row.getLong("savedAt")
             } catch (failure: Exception) {
-                throw BackupArchiveException("Backup contains an invalid revision record.", failure)
+                throw BackupArchiveException(currentAndroidUiText("backup.invalidRevisionRecord"), failure)
             }
         }
     }

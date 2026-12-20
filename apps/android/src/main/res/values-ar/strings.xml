@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">من نحن</string>
+    <string name="about_us_mission_heading">مهمتنا</string>
+    <string name="about_us_mission">نبني المنتجات ونربط الناس مع الحفاظ على الخصوصية والأمان. نطوّر تطبيقات Android مدروسة ونستكشف أفكار الجيل القادم في الذكاء الاصطناعي والخصوصية والأمان، لنصنع تقنية تضع الناس أولاً.</string>
+    <string name="about_us_ecosystem">منظومة تطبيقاتنا للهواتف المحمولة</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">أداة PDF عملية لنظام Android تساعد على إنجاز مهام المستندات اليومية بسهولة أثناء التنقل.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">تجربة ممتعة للرسم والتلوين تمنح الأطفال مساحة بسيطة لاستكشاف إبداعهم.</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">اختصار مريح لنظام Android يتيح للمستخدمين الوصول بسرعة أكبر إلى خيارات المطوّر على أجهزتهم.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">تطبيق متطور لأمان الأجهزة المحمولة ومكافحة الفيروسات، وهو قيد التطوير حالياً. ترقبوا إطلاقه!</string>
+    <string name="about_us_website">زوروا موقعنا الإلكتروني</string>
+    <string name="about_us_more_apps">المزيد من التطبيقات على Google Play</string>
+    <string name="widget_quick_sticky_shortcut">اختصار سريع للملاحظة اللاصقة</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync غير متاح</string>
+    <string name="widget_database_unavailable">تعذر فتح قاعدة بيانات الملاحظات المحلية المشفّرة. لم يتم تغيير أي بيانات في الأداة.</string>
+    <string name="widget_choose_pinned_note">اختيار ملاحظة مثبّتة</string>
+    <string name="widget_choose_checklist">اختيار قائمة تحقق</string>
+    <string name="widget_no_active_pinned_notes">لم يتم العثور على ملاحظات مثبّتة نشطة. ثبّت ملاحظة في VibeSync ثم حرّر هذه الأداة.</string>
+    <string name="widget_no_active_checklist_notes">لم يتم العثور على قوائم تحقق نشطة. أنشئ قائمة تحقق في VibeSync ثم حرّر هذه الأداة.</string>
+    <string name="widget_locked_note_number">ملاحظة مقفلة %1$d</string>
+    <string name="widget_untitled_checklist">قائمة تحقق بلا عنوان</string>
+    <string name="widget_untitled_note">ملاحظة بلا عنوان</string>
+    <string name="widget_new_color_note">ملاحظة %1$s جديدة</string>
+    <string name="widget_new_color_checklist">قائمة تحقق %1$s جديدة</string>
+    <string name="widget_checklist_title">قائمة تحقق</string>
+    <string name="widget_locked_note">ملاحظة مقفلة</string>
+    <string name="widget_locked_note_hint">ملاحظة مقفلة • اضغط لإلغاء القفل</string>
+    <string name="widget_no_checklist_items">لا توجد عناصر في قائمة التحقق بعد</string>
+    <string name="widget_new_note">ملاحظة جديدة</string>
+    <string name="widget_pinned_note">ملاحظة مثبّتة</string>
+    <string name="widget_pin_note_prompt">ثبّت ملاحظة لعرضها هنا</string>
+    <string name="widget_choose_pinned_in_settings">اختر ملاحظة مثبّتة في إعدادات الأداة.</string>
+    <string name="widget_add_checklist_prompt">أضف أداة قائمة تحقق من قائمة الشاشة الرئيسية.</string>
+    <string name="widget_done">تم</string>
+</resources>
