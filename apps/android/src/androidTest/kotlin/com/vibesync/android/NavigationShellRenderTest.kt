@@ -278,7 +278,14 @@ class NavigationShellRenderTest {
                     "The requested per-app locale must be retained: $tag",
                     AppCompatDelegate.getApplicationLocales().toLanguageTags().equals(tag, ignoreCase = true)
                 )
-                assertEquals("Cancel", StringCatalog.text("editor.cancel", tag))
+                assertTrue(
+                    "The retained locale catalog should be complete: $tag",
+                    StringCatalog.hasCompleteTranslation(tag)
+                )
+                val expectedCancel = StringCatalog.text("editor.cancel", tag)
+                val activeLanguageTag = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+                assertTrue("The translated Cancel label should not be blank: $tag", expectedCancel.isNotBlank())
+                assertEquals(expectedCancel, StringCatalog.text("editor.cancel", activeLanguageTag))
                 assertTrue(StringCatalog.text("editor.title", tag).isNotBlank())
                 assertTrue(
                     "The Batch 1 language label should be translated: $tag",
@@ -286,6 +293,7 @@ class NavigationShellRenderTest {
                 )
             }
             assertEquals("en-US", LanguageCatalog.findAndroidApplicationLocale("xx-XX").tag)
+            assertEquals("Cancel", StringCatalog.text("editor.cancel", "xx-XX"))
         } finally {
             instrumentation.runOnMainSync {
                 AppCompatDelegate.setApplicationLocales(original)
