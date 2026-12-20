@@ -2,7 +2,6 @@ package com.vibesync.shared
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import androidx.compose.ui.text.font.FontFamily
 
@@ -48,7 +47,7 @@ class ThemeAndLanguageTest {
         )
         assertTrue(StringCatalog.englishKeys.containsAll(requiredKeys))
         assertEquals("All colors (9)", StringCatalog.text("feed.allColors", "en-US", 9))
-        assertEquals("Copy of Meeting", StringCatalog.text("feed.copyOfTitle", "af", "Meeting"))
+        assertEquals("Copy of Meeting", StringCatalog.text("feed.copyOfTitle", "xx-XX", "Meeting"))
         assertEquals("Scale: 90%", StringCatalog.text("settings.scalePercent", "en-US", 90))
         assertEquals(
             "Imported 3 notes from notes.vibesync; 2 unsupported/deleted/folder records skipped.",
@@ -58,17 +57,21 @@ class ThemeAndLanguageTest {
     }
 
     @Test
-    fun batchTwoLocalesHaveCompleteKeyAndPlaceholderParity() {
-        val batchTwoLocales = listOf(
-            "de-DE", "el-GR", "en-US", "es-ES", "et",
-            "fa", "fi-FI", "fil", "fr-FR", "gu"
-        )
-        batchTwoLocales.forEach { locale ->
+    fun retainedLocaleCatalogsHaveExpectedCoverageAndPlaceholderParity() {
+        val translatedLocales = listOf("ar", "bn-BD", "de-DE", "es-ES", "fr-FR")
+        translatedLocales.forEach { locale ->
             assertTrue(
-                StringCatalog.hasCompleteTranslation(locale),
-                "Batch 2 catalog map is missing a key or has a placeholder mismatch: $locale"
+                StringCatalog.text("about_us_title", locale) != StringCatalog.text("about_us_title", "en-US"),
+                "The retained locale must resolve its translated About title: $locale"
             )
         }
+        listOf("de-DE", "es-ES", "fr-FR").forEach { locale ->
+            assertTrue(
+                StringCatalog.hasCompleteTranslation(locale),
+                "The retained full catalog is missing a key or has a placeholder mismatch: $locale"
+            )
+        }
+        assertEquals("Title", StringCatalog.text("editor.title", "en-US"))
         assertEquals("Preview", StringCatalog.text("editor.view", "en-US"))
     }
 
@@ -79,11 +82,13 @@ class ThemeAndLanguageTest {
     }
 
     @Test
-    fun exposesFiftyTwoUniqueLanguagesWithEnglishFallback() {
-        assertEquals(52, LanguageCatalog.supported.size)
-        assertEquals(52, LanguageCatalog.supported.map { it.tag.lowercase() }.toSet().size)
-        assertEquals("en", LanguageCatalog.find("unsupported").tag)
+    fun exposesExactlyTwentyTwoLocalesWithEnglishFallback() {
+        val expectedTags = listOf("en-US", "es-ES", "pt-BR", "hi-IN", "ar", "de-DE", "fr-FR", "ja-JP", "ko-KR", "it-IT", "id", "ru-RU", "tr-TR", "vi", "th", "zh-CN", "nl-NL", "bn-BD", "te-IN", "ta-IN", "ml-IN", "kn-IN")
+        assertEquals(expectedTags, LanguageCatalog.supported.map { it.tag })
+        assertEquals(22, LanguageCatalog.supported.size)
+        assertEquals(22, LanguageCatalog.supported.map { it.tag.lowercase() }.toSet().size)
+        assertEquals("en-US", LanguageCatalog.find("unsupported").tag)
+        assertEquals("en-US", LanguageCatalog.findAndroidApplicationLocale("unsupported").tag)
         assertTrue(StringCatalog.text("app.title", "unsupported") == "VibeSync")
-        assertFalse(LanguageCatalog.supported.none { it.tag == "en" })
     }
 }

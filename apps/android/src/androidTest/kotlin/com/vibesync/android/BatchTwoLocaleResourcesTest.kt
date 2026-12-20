@@ -10,7 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class BatchTwoLocaleResourcesTest {
+class RetainedLocaleResourcesTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     private val resourceNames = listOf(
@@ -53,16 +53,15 @@ class BatchTwoLocaleResourcesTest {
         "widget_done"
     )
 
-    private val batchTwoLocales = listOf(
-        "de-DE", "el-GR", "en-US", "es-ES", "et",
-        "fa", "fi-FI", "fil", "fr-FR", "gu"
+    private val retainedLocales = listOf(
+        "ar", "bn-BD", "de-DE", "en-US", "es-ES", "fr-FR"
     )
 
     private fun formatTokens(value: String): List<String> =
         Regex("%[0-9]+[$][sd]").findAll(value).map { it.value }.sorted().toList()
 
     @Test
-    fun batchTwoAndroidResourcesKeepAllKeysAndFormatPlaceholders() {
+    fun retainedAndroidResourcesKeepAllKeysAndFormatPlaceholders() {
         assertEquals("Expected exactly 37 Android string resources", 37, resourceNames.size)
         val baseResources = context.resources
         val resourceIds = resourceNames.associateWith { name ->
@@ -76,9 +75,9 @@ class BatchTwoLocaleResourcesTest {
         }
         val englishResources = context.createConfigurationContext(englishConfiguration).resources
         val englishValues = resourceIds.mapValues { (_, id) -> englishResources.getString(id) }
-        val englishQuickSticky = englishValues.getValue("widget_quick_sticky_shortcut")
+        val englishAboutTitle = englishValues.getValue("about_us_title")
 
-        batchTwoLocales.forEach { locale ->
+        retainedLocales.forEach { locale ->
             val configuration = Configuration(baseResources.configuration).apply {
                 setLocales(LocaleList.forLanguageTags(locale))
             }
@@ -92,8 +91,8 @@ class BatchTwoLocaleResourcesTest {
             }
             if (locale != "en-US") {
                 assertTrue(
-                    "Android resources did not resolve the $locale translation folder",
-                    localizedResources.getString(resourceIds.getValue("widget_quick_sticky_shortcut")) != englishQuickSticky
+                    "Android resources did not resolve the retained $locale translation folder",
+                    localizedResources.getString(resourceIds.getValue("about_us_title")) != englishAboutTitle
                 )
             }
         }

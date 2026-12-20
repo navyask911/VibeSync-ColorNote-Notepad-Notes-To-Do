@@ -136,7 +136,7 @@ The Android application includes the merged navigation, editor, reminder, widget
 - **Phase 1 — Scaffolding:** agree the multiplatform architecture, create the app shells, shared domain boundaries, database foundation, design tokens, localization framework, and Android navigation shell.
 - **Phase 2 — Core notes:** implement text notes, checklists, auto-save, colors, themes, views, tags, search, and Trash.
 - **Phase 3 — Productivity and protection:** add local reminders, widgets, Vault, encrypted user-controlled backups, and local version history.
-- **Phase 4 — Premium and migration:** add purchase entitlements, strict ad gating, localized storefront pricing, 52-language runtime switching, and the one-click offline ColorNote importer.
+- **Phase 4 — Premium and migration:** add purchase entitlements, strict ad gating, localized storefront pricing, 22-locale runtime switching, and the one-click offline ColorNote importer.
 - **Phase 5 — Hardening and release:** complete cross-platform QA, accessibility, data migration, security/privacy verification, store disclosures, and release readiness.
 
 ## Documentation

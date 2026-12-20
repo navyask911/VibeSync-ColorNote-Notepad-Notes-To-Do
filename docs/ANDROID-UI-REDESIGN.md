@@ -21,9 +21,9 @@ This document records the Android UI alignment on `ui/minimal-redesign`. The thr
 ## Localization and language selection
 
 - A globe/language action is visible in the Home feed app bar and secondary-screen app bars, with a matching selector in Settings. These controls use 48dp touch targets and localized Language accessibility descriptions.
-- The in-app picker and Android per-app language configuration share the same 52 locale tags. Selecting a locale updates the active Compose language and calls `AppCompatDelegate.setApplicationLocales`; the AppCompat locale metadata holder stores the choice so it is restored on the next launch. English (`en-US`) is the default, and untranslated `StringCatalog` keys and Android resources fall back to the English source values.
-- Android's `@xml/locales_config` lists all picker locales for Android system language settings. The app declares RTL support and applies a right-to-left Compose layout for Arabic, Persian, and Hebrew.
-- Translation Batch 1 covers all 15 resource keys in the default `values/strings.xml` across `values-af`, `values-am`, `values-ar`, `values-az-rAZ`, `values-be`, `values-bg`, `values-bn-rBD`, `values-ca`, `values-cs-rCZ`, and `values-da-rDK`. App/product names remain branded in English; any UI content not yet translated in `StringCatalog` uses the English fallback.
+- The in-app picker and Android per-app language configuration share the same 22 locale tags. Selecting a locale updates the active Compose language and calls `AppCompatDelegate.setApplicationLocales`; the AppCompat locale metadata holder stores the choice so it is restored on the next launch. English (`en-US`) is the default, and untranslated `StringCatalog` keys and Android resources fall back to the English source values.
+- Android's `@xml/locales_config` lists all picker locales for Android system language settings. The app declares RTL support and applies a right-to-left Compose layout for Arabic only.
+- The retained Batch 1 Android resources cover the 15 translated keys in `values-ar` and `values-bn-rBD`. Retained Batch 2 translations cover German (`values-de-rDE`), Spanish (`values-es-rES`), and French (`values-fr-rFR`) across all 37 Android string resources and the shared StringCatalog. App/product names remain branded in English; the other 16 selectable locales and any untranslated keys use the English fallback pending later batches.
 
 ## Checklist editor
 

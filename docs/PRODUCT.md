@@ -148,7 +148,7 @@ Provide predictable sorting options such as recently updated, created date, titl
 
 ### Localization
 
-- Target **52 languages**.
+- Target **22 Android locales**: `en-US`, `es-ES`, `pt-BR`, `hi-IN`, `ar`, `de-DE`, `fr-FR`, `ja-JP`, `ko-KR`, `it-IT`, `id`, `ru-RU`, `tr-TR`, `vi`, `th`, `zh-CN`, `nl-NL`, `bn-BD`, `te-IN`, `ta-IN`, `ml-IN`, and `kn-IN`.
 - English is the fallback when a translation is missing.
 - Support runtime language switching without requiring app reinstall.
 - Persist the user's selected language locally.
@@ -242,4 +242,4 @@ The Android subscription offer is accepted only when Play Billing returns an ann
 
 ## Phase 5 — Android privacy, onboarding and store readiness
 
-The Android first-launch welcome introduces the local-first data boundary and provides a one-tap entry to the existing local-only ColorNote importer. RTL layout direction is selected for Urdu, Arabic, Persian and Hebrew; current StringCatalog remains English-only with fallback across its 52 locale tags, so these tags are not a claim of completed translations. Free ad SDK disclosures and the single-package Data Safety constraint are documented in [PLAY-DATA-SAFETY.md](PLAY-DATA-SAFETY.md). OEM reminders/widgets, IME/compact banner layout and actual store/SDK setup remain physical-device/publisher QA items in [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md).
+The Android first-launch welcome introduces the local-first data boundary and provides a one-tap entry to the existing local-only ColorNote importer. The Android picker and system locale configuration expose exactly the 22 tags listed above; Arabic (ar) is the only RTL locale in this target set. Initial translation coverage is limited to the six languages with retained resources/catalogs: English (en-US) fallback, Arabic (ar), Bengali (Bangladesh, bn-BD), German (de-DE), Spanish (es-ES), and French (fr-FR). The remaining 16 selectable locales use English fallback pending later translation batches. Free ad SDK disclosures and the single-package Data Safety constraint are documented in [PLAY-DATA-SAFETY.md](PLAY-DATA-SAFETY.md). OEM reminders/widgets, IME/compact banner layout and actual store/SDK setup remain physical-device/publisher QA items in [RELEASE-CHECKLIST.md](RELEASE-CHECKLIST.md).

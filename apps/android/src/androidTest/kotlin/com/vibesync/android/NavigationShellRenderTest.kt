@@ -121,52 +121,70 @@ class NavigationShellRenderTest {
 
     @Test
     fun rtlLayoutDirectionIsAppliedForRtlLocalesAcrossAllThemesAndLtrRestores() {
-        val theme = mutableStateOf(VibeTheme.PRIVACY_CLARITY)
-        val language = mutableStateOf("ur")
-        var observedLayoutDirection = LayoutDirection.Ltr
-        composeRule.setContent {
-            VibeSyncNavigationShell(
-                repository = null,
-                selectedTheme = theme.value,
-                onThemeSelected = { theme.value = it },
-                selectedLanguage = language.value,
-                onLanguageSelected = { language.value = it },
-                adsReady = true,
-                feedBannerContent = {
-                    val currentDirection = LocalLayoutDirection.current
-                    SideEffect {
-                        observedLayoutDirection = currentDirection
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "rtl-localization-" + UUID.randomUUID() + ".db"
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
+        try {
+            val note = repository.createNote(title = "")
+            val theme = mutableStateOf(VibeTheme.PRIVACY_CLARITY)
+            val language = mutableStateOf("en-US")
+            var observedLayoutDirection = LayoutDirection.Ltr
+            composeRule.setContent {
+                VibeSyncNavigationShell(
+                    repository = repository,
+                    selectedTheme = theme.value,
+                    onThemeSelected = { theme.value = it },
+                    selectedLanguage = language.value,
+                    onLanguageSelected = { language.value = it },
+                    adsReady = true,
+                    feedBannerContent = {
+                        val currentDirection = LocalLayoutDirection.current
+                        SideEffect {
+                            observedLayoutDirection = currentDirection
+                        }
                     }
-                }
-            )
-        }
-
-        listOf("ur", "ar", "fa", "he", "iw-IL").forEach { tag ->
-            composeRule.runOnIdle { language.value = tag }
-            VibeTheme.entries.forEach { selected ->
-                composeRule.runOnIdle { theme.value = selected }
-                composeRule.waitForIdle()
-                assertEquals(LayoutDirection.Rtl, observedLayoutDirection)
+                )
             }
-        }
-        composeRule.runOnIdle { language.value = "en" }
-        composeRule.waitForIdle()
-        assertEquals(LayoutDirection.Ltr, observedLayoutDirection)
-        composeRule.onNodeWithTag("open-navigation-drawer").performClick()
-        composeRule.onNodeWithTag("drawer-destination-settings").performClick()
-        VibeTheme.entries.forEach { selected ->
-            composeRule.runOnIdle { theme.value = selected }
-            composeRule.waitForIdle()
-            composeRule.onNodeWithText(ThemeCatalog.tokensFor(selected).displayName).assertExists()
-        }
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("feed-note-${note.id}").fetchSemanticsNodes().isNotEmpty()
+            }
 
-        assertEquals(52, LanguageCatalog.supported.size)
-        LanguageCatalog.supported.forEach { locale ->
-            val expectedEditorTitle = StringCatalog.text("editor.title", locale.tag)
-            assertTrue(
-                "The editor title must resolve for ${locale.tag}.",
-                expectedEditorTitle.isNotBlank()
-            )
+            assertEquals(22, LanguageCatalog.supported.size)
+            assertEquals(listOf("ar"), LanguageCatalog.supported.filter { it.tag == "ar" }.map { it.tag })
+            LanguageCatalog.supported.forEach { locale ->
+                composeRule.runOnIdle { language.value = locale.tag }
+                VibeTheme.entries.forEach { selected ->
+                    composeRule.runOnIdle { theme.value = selected }
+                    composeRule.waitForIdle()
+                    val expectedDirection = if (locale.tag == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
+                    assertEquals(
+                        "Unexpected layout direction for ${locale.tag} under $selected.",
+                        expectedDirection,
+                        observedLayoutDirection
+                    )
+                }
+            }
+
+            composeRule.runOnIdle { language.value = "en-US" }
+            composeRule.waitForIdle()
+            assertEquals(LayoutDirection.Ltr, observedLayoutDirection)
+
+            composeRule.onNodeWithTag("feed-note-${note.id}").performClick()
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithTag("editor-title").fetchSemanticsNodes().isNotEmpty()
+            }
+            LanguageCatalog.supported.forEach { locale ->
+                composeRule.runOnIdle { language.value = locale.tag }
+                composeRule.waitForIdle()
+                val expectedEditorTitle = StringCatalog.text("editor.title", language.value)
+                composeRule.onNodeWithText(expectedEditorTitle).assertExists()
+            }
+        } finally {
+            composeRule.runOnUiThread { composeRule.activity.setContent { } }
+            composeRule.waitForIdle()
+            database.close()
+            context.deleteDatabase(databaseName)
         }
     }
 
@@ -185,14 +203,11 @@ class NavigationShellRenderTest {
                 )
             }
             val expectedAndroidTags = listOf(
-                "af", "am", "ar", "az-AZ", "be", "bg", "bn-BD", "ca", "cs-CZ", "da-DK",
-                "de-DE", "el-GR", "en-US", "es-ES", "et", "fa", "fi-FI", "fil", "fr-FR",
-                "gu", "hi-IN", "hr", "hu-HU", "id", "it-IT", "iw-IL", "ja-JP", "kn-IN",
-                "ko-KR", "lt", "lv", "ml-IN", "mr-IN", "ms", "nl-NL", "no-NO", "pl-PL",
-                "pt-BR", "ro", "ru-RU", "sk", "sl", "sr", "sv-SE", "sw", "ta-IN", "te-IN",
-                "th", "tr-TR", "uk", "vi", "zh-CN"
+                "en-US", "es-ES", "pt-BR", "hi-IN", "ar", "de-DE", "fr-FR", "ja-JP",
+                "ko-KR", "it-IT", "id", "ru-RU", "tr-TR", "vi", "th", "zh-CN",
+                "nl-NL", "bn-BD", "te-IN", "ta-IN", "ml-IN", "kn-IN"
             )
-            assertEquals(52, LanguageCatalog.androidApplicationLocales.size)
+            assertEquals(22, LanguageCatalog.androidApplicationLocales.size)
             assertEquals(expectedAndroidTags, LanguageCatalog.androidApplicationLocales.map { it.tag })
 
             // Keep Android 13+ system per-app language settings aligned with the in-app picker.
@@ -213,7 +228,7 @@ class NavigationShellRenderTest {
             } finally {
                 localeConfigParser.close()
             }
-            assertEquals("The system locale config must expose the same 52 picker locales.", expectedAndroidTags, configuredTags)
+            assertEquals("The system locale config must expose the same 22 picker locales.", expectedAndroidTags, configuredTags)
 
             val density = composeRule.activity.resources.displayMetrics.density
             val homeLanguageBounds = composeRule.onNodeWithTag("open-language-picker")
@@ -221,7 +236,7 @@ class NavigationShellRenderTest {
             assertTrue("The Home language icon must be at least 48dp wide.", homeLanguageBounds.width / density >= 48f)
             assertTrue("The Home language icon must be at least 48dp high.", homeLanguageBounds.height / density >= 48f)
             composeRule.onNodeWithTag("open-language-picker").performClick()
-            listOf("language-option-af", "language-option-am", "language-option-ar")
+            listOf("language-option-en_us", "language-option-es_es", "language-option-pt_br", "language-option-ar")
                 .forEach { composeRule.onNodeWithTag(it).assertExists() }
 
             // Selecting a picker row must update both the UI state and Android's per-app locale.
@@ -239,10 +254,10 @@ class NavigationShellRenderTest {
             assertTrue("The Settings language icon must be at least 48dp wide.", settingsLanguageBounds.width / density >= 48f)
             assertTrue("The Settings language icon must be at least 48dp high.", settingsLanguageBounds.height / density >= 48f)
             composeRule.onNodeWithTag("settings-language-selector").performClick()
-            composeRule.onNodeWithTag("language-option-da_dk").performClick()
+            composeRule.onNodeWithTag("language-option-fr_fr").performClick()
             composeRule.waitForIdle()
-            assertEquals("da-DK", language.value)
-            assertEquals("da-DK", AppCompatDelegate.getApplicationLocales().toLanguageTags())
+            assertEquals("fr-FR", language.value)
+            assertEquals("fr-FR", AppCompatDelegate.getApplicationLocales().toLanguageTags())
         } finally {
             InstrumentationRegistry.getInstrumentation().runOnMainSync {
                 AppCompatDelegate.setApplicationLocales(originalLocales)
@@ -251,11 +266,11 @@ class NavigationShellRenderTest {
     }
 
     @Test
-    fun appCompatBatchOneLocalesAndEnglishFallbackAreAvailable() {
+    fun appCompatRetainedBatchOneLocalesAndEnglishFallbackAreAvailable() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val original = AppCompatDelegate.getApplicationLocales()
         try {
-            listOf("af", "am", "ar", "az-AZ", "be", "bg", "bn-BD", "ca", "cs-CZ", "da-DK").forEach { tag ->
+            listOf("ar", "bn-BD").forEach { tag ->
                 instrumentation.runOnMainSync {
                     AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
                 }
@@ -264,14 +279,13 @@ class NavigationShellRenderTest {
                     AppCompatDelegate.getApplicationLocales().toLanguageTags().equals(tag, ignoreCase = true)
                 )
                 assertEquals("Cancel", StringCatalog.text("editor.cancel", tag))
-                assertEquals("Title", StringCatalog.text("editor.title", tag))
+                assertTrue(StringCatalog.text("editor.title", tag).isNotBlank())
                 assertTrue(
                     "The Batch 1 language label should be translated: $tag",
                     StringCatalog.text("settings.language", tag) != "Language"
                 )
             }
-            assertEquals("iw-IL", LanguageCatalog.findAndroidApplicationLocale("he-IL").tag)
-            assertEquals("iw-IL", LanguageCatalog.findAndroidApplicationLocale("iw-IL").tag)
+            assertEquals("en-US", LanguageCatalog.findAndroidApplicationLocale("xx-XX").tag)
         } finally {
             instrumentation.runOnMainSync {
                 AppCompatDelegate.setApplicationLocales(original)
@@ -283,16 +297,8 @@ class NavigationShellRenderTest {
     fun batchOneAndroidResourceFoldersTranslateAboutTitleAndKeepTheAppName() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val batchOne = listOf(
-            "af" to "Oor ons",
-            "am" to "ስለ እኛ",
             "ar" to "من نحن",
-            "az-AZ" to "Haqqımızda",
-            "be" to "Пра нас",
-            "bg" to "За нас",
-            "bn-BD" to "আমাদের সম্পর্কে",
-            "ca" to "Sobre nosaltres",
-            "cs-CZ" to "O nás",
-            "da-DK" to "Om os"
+            "bn-BD" to "আমাদের সম্পর্কে"
         )
         batchOne.forEach { (tag, expectedTitle) ->
             val configuration = Configuration(context.resources.configuration).apply {
