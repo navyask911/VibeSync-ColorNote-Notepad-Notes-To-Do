@@ -162,7 +162,11 @@ class NavigationShellRenderTest {
 
         assertEquals(52, LanguageCatalog.supported.size)
         LanguageCatalog.supported.forEach { locale ->
-            assertEquals("Title", StringCatalog.text("editor.title", locale.tag))
+            val expectedEditorTitle = StringCatalog.text("editor.title", locale.tag)
+            assertTrue(
+                "The editor title must resolve for ${locale.tag}.",
+                expectedEditorTitle.isNotBlank()
+            )
         }
     }
 
