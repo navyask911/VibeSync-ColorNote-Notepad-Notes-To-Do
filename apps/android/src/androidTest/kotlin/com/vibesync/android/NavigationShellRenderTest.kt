@@ -162,6 +162,27 @@ class NavigationShellRenderTest {
     }
 
     @Test
+    fun emptyFeedFocusesOnCreatingNotesWithoutPromotingBackupRestore() {
+        composeRule.setContent {
+            VibeSyncNavigationShell(
+                repository = null,
+                selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                onThemeSelected = {},
+                selectedLanguage = "en-US",
+                onLanguageSelected = {}
+            )
+        }
+        composeRule.onNodeWithTag("feed-empty").fetchSemanticsNode()
+        composeRule.onNodeWithText("Create a text note or checklist to get started.").fetchSemanticsNode()
+        composeRule.onNodeWithTag("empty-create-text-note").fetchSemanticsNode()
+        composeRule.onNodeWithTag("empty-create-checklist").fetchSemanticsNode()
+        assertTrue(
+            "The empty state must not promote Backup & Vault before the user has notes.",
+            composeRule.onAllNodesWithText("Create a text note or checklist, or import existing notes from Backup & Vault.").fetchSemanticsNodes().isEmpty()
+        )
+    }
+
+    @Test
     fun rtlLayoutDirectionIsAppliedForRtlLocalesAcrossAllThemesAndLtrRestores() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "rtl-localization-" + UUID.randomUUID() + ".db"

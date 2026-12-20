@@ -94,7 +94,8 @@ class ThemeAndLanguageTest {
             "backup.importDescription",
             "welcome.importHeading",
             "welcome.importDescription",
-            "welcome.continue"
+            "welcome.continue",
+            "navigation.emptyNotes"
         )
         val english = copyKeys.associateWith { StringCatalog.text(it, "en-US") }
         LanguageCatalog.supported.forEach { locale ->

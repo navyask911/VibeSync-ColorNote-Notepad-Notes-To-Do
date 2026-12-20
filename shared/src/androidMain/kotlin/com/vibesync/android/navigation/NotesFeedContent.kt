@@ -1056,13 +1056,6 @@ private fun FeedEmptyState(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.testTag("feed-empty-title")
             )
-            Text(
-                "Create a text note or checklist, or import existing notes from Backup & Vault.",
-                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp),
-                color = mutedColor,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().testTag("feed-empty-subtitle")
-            )
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
