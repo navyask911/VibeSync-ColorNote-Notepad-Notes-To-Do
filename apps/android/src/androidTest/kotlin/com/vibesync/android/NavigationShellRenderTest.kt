@@ -17,7 +17,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
@@ -150,18 +151,29 @@ class NavigationShellRenderTest {
         composeRule.onNodeWithTag("backup-tools-screen-title").fetchSemanticsNode()
         val restoreHeading = composeRule.onNodeWithTag("backup-vibesync-section-title").fetchSemanticsNode()
         val restoreButton = composeRule.onNodeWithText("Restore VibeSync backup (.vibesync)…").fetchSemanticsNode()
-        val restoreHelper = composeRule.onNodeWithTag("backup-vibesync-restore-helper").fetchSemanticsNode()
-        val importHeading = composeRule.onNodeWithTag("backup-import-from-another-app-title").fetchSemanticsNode()
+        val restoreHelper = composeRule.onNodeWithTag("backup-vibesync-restore-helper", useUnmergedTree = true).fetchSemanticsNode()
+        val importHeading = composeRule.onNodeWithTag("backup-import-from-another-app-title", useUnmergedTree = true).fetchSemanticsNode()
         val importDescription = composeRule.onNodeWithTag("backup-import-from-another-app-description").fetchSemanticsNode()
 
         assertTrue("VibeSync archive section must be clearly named.", restoreHeading.boundsInRoot.top > 0f)
         assertTrue("The VibeSync-only helper must appear below its restore action.", restoreHelper.boundsInRoot.top >= restoreButton.boundsInRoot.bottom)
         assertTrue("The import explanation must appear under the separate import heading.", importDescription.boundsInRoot.top > importHeading.boundsInRoot.top)
-        val semanticsTree = composeRule.onRoot(useUnmergedTree = true).printToString()
-        val restoreHelperOrder = semanticsTree.indexOf("backup-vibesync-restore-helper")
-        val importHeadingOrder = semanticsTree.indexOf("backup-import-from-another-app-title")
-        assertTrue("The separate other-app import section must follow VibeSync restore in the screen hierarchy.",
-            restoreHelperOrder >= 0 && importHeadingOrder > restoreHelperOrder)
+        val orderedSectionMarkers = composeRule.onAllNodes(
+            hasTestTag("backup-vibesync-restore-helper") or
+                hasTestTag("backup-import-from-another-app-title"),
+            useUnmergedTree = true
+        ).fetchSemanticsNodes()
+        assertEquals("Both restore and other-app import section markers must be present.", 2, orderedSectionMarkers.size)
+        assertEquals(
+            "The VibeSync restore helper must precede the separate other-app import section.",
+            restoreHelper.id,
+            orderedSectionMarkers[0].id
+        )
+        assertEquals(
+            "The other-app import heading must follow the VibeSync restore helper.",
+            importHeading.id,
+            orderedSectionMarkers[1].id
+        )
         composeRule.onNodeWithText("Only restores backups previously created in VibeSync Notes. Does not import from other note apps.").fetchSemanticsNode()
         composeRule.onNodeWithText("Import from another app").fetchSemanticsNode()
     }
