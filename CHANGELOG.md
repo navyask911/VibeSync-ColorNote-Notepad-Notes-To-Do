@@ -15,6 +15,7 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 - Set the Android application ID to `com.vibesyncNotepad.android`.
 - Enabled R8 release minification and resource shrinking.
 - Refreshed Android release and signing documentation.
+- Completed 22-language localization, Tinos serif typography with adjustable note text size, fixed ruled-line alignment, and long-press note/editor controls; removed Play Billing for the initial release (AdMob banner ads only).
 - Removed Play Billing and IAP for the initial 1.1.0 release; all app features are free and supported by the consent-gated Home Feed AdMob banner.
 
 ## [Unreleased]
