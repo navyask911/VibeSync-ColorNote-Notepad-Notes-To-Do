@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
@@ -155,31 +156,53 @@ class NavigationShellRenderTest {
 
         assertTrue("VibeSync archive section must be clearly named.", restoreHeading.boundsInRoot.top > 0f)
         assertTrue("The VibeSync-only helper must appear below its restore action.", restoreHelper.boundsInRoot.top >= restoreButton.boundsInRoot.bottom)
-        assertTrue("Other-app import must be a separate section below VibeSync restore.", importHeading.boundsInRoot.top > restoreHelper.boundsInRoot.bottom)
         assertTrue("The import explanation must appear under the separate import heading.", importDescription.boundsInRoot.top > importHeading.boundsInRoot.top)
+        val semanticsTree = composeRule.onRoot(useUnmergedTree = true).printToString()
+        val restoreHelperOrder = semanticsTree.indexOf("backup-vibesync-restore-helper")
+        val importHeadingOrder = semanticsTree.indexOf("backup-import-from-another-app-title")
+        assertTrue("The separate other-app import section must follow VibeSync restore in the screen hierarchy.",
+            restoreHelperOrder >= 0 && importHeadingOrder > restoreHelperOrder)
         composeRule.onNodeWithText("Only restores backups previously created in VibeSync Notes. Does not import from other note apps.").fetchSemanticsNode()
         composeRule.onNodeWithText("Import from another app").fetchSemanticsNode()
     }
 
     @Test
     fun emptyFeedFocusesOnCreatingNotesWithoutPromotingBackupRestore() {
-        composeRule.setContent {
-            VibeSyncNavigationShell(
-                repository = null,
-                selectedTheme = VibeTheme.PRIVACY_CLARITY,
-                onThemeSelected = {},
-                selectedLanguage = "en-US",
-                onLanguageSelected = {}
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "empty-feed-focus-" + UUID.randomUUID() + ".db"
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
+        try {
+            composeRule.setContent {
+                VibeSyncNavigationShell(
+                    repository = repository,
+                    selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                    onThemeSelected = {},
+                    selectedLanguage = "en-US",
+                    onLanguageSelected = {}
+                )
+            }
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithTag("feed-empty").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("feed-empty").fetchSemanticsNode()
+            composeRule.onNodeWithText("Your local notes will appear here.").fetchSemanticsNode()
+            composeRule.onNodeWithTag("empty-create-text-note").fetchSemanticsNode()
+            composeRule.onNodeWithTag("empty-create-checklist").fetchSemanticsNode()
+            assertTrue(
+                "The empty state must not promote Backup & Vault before the user has notes.",
+                composeRule.onAllNodesWithText("Create a text note or checklist, or import existing notes from Backup & Vault.").fetchSemanticsNodes().isEmpty()
             )
+            assertTrue(
+                "A VibeSync archive restore action must not be shown in the new-user empty feed.",
+                composeRule.onAllNodesWithText("Restore VibeSync backup (.vibesync)…").fetchSemanticsNodes().isEmpty()
+            )
+        } finally {
+            composeRule.runOnUiThread { composeRule.activity.setContent { } }
+            composeRule.waitForIdle()
+            database.close()
+            context.deleteDatabase(databaseName)
         }
-        composeRule.onNodeWithTag("feed-empty").fetchSemanticsNode()
-        composeRule.onNodeWithText("Create a text note or checklist to get started.").fetchSemanticsNode()
-        composeRule.onNodeWithTag("empty-create-text-note").fetchSemanticsNode()
-        composeRule.onNodeWithTag("empty-create-checklist").fetchSemanticsNode()
-        assertTrue(
-            "The empty state must not promote Backup & Vault before the user has notes.",
-            composeRule.onAllNodesWithText("Create a text note or checklist, or import existing notes from Backup & Vault.").fetchSemanticsNodes().isEmpty()
-        )
     }
 
     @Test

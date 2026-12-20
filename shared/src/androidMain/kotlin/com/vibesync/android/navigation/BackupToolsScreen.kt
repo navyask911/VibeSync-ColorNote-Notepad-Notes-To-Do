@@ -492,6 +492,25 @@ fun BackupToolsScreen(
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(StringCatalog.text("backup.importTitle", selectedLanguage), modifier = Modifier.testTag("backup-import-from-another-app-title"), style = MaterialTheme.typography.titleMedium)
+                Text(StringCatalog.text("backup.importDescription", selectedLanguage), modifier = Modifier.testTag("backup-import-from-another-app-description"))
+                Button(
+            modifier = Modifier.vibeButtonTarget(),onClick = { importOpenLauncher.launch(arrayOf("*/*")) }, enabled = database != null,
+            contentPadding = VibeFilledButtonContentPadding,
+        ) {
+                    VibeButtonLabel(StringCatalog.text("backup.importOneFile", selectedLanguage))
+                }
+                OutlinedButton(
+            modifier = Modifier.vibeButtonTarget(),onClick = {
+                    // A separate open-tree contract is registered below for import.
+                    importFolderPicker.launch(null)
+                }, enabled = database != null,
+            contentPadding = VibeFilledButtonContentPadding,
+        ) { VibeButtonLabel(StringCatalog.text("backup.importFolder", selectedLanguage)) }
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(StringCatalog.text("backup.scheduledTitle", selectedLanguage), style = MaterialTheme.typography.titleMedium)
                 Text(StringCatalog.text("backup.scheduledDescription", selectedLanguage))
                 Text(StringCatalog.text("backup.destination", selectedLanguage, selectedTreeUri?.lastPathSegment ?: StringCatalog.text("common.notSelected", selectedLanguage)))
@@ -528,25 +547,6 @@ fun BackupToolsScreen(
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(StringCatalog.text("backup.importTitle", selectedLanguage), modifier = Modifier.testTag("backup-import-from-another-app-title"), style = MaterialTheme.typography.titleMedium)
-                Text(StringCatalog.text("backup.importDescription", selectedLanguage), modifier = Modifier.testTag("backup-import-from-another-app-description"))
-                Button(
-            modifier = Modifier.vibeButtonTarget(),onClick = { importOpenLauncher.launch(arrayOf("*/*")) }, enabled = database != null,
-            contentPadding = VibeFilledButtonContentPadding,
-        ) {
-                    VibeButtonLabel(StringCatalog.text("backup.importOneFile", selectedLanguage))
-                }
-                OutlinedButton(
-            modifier = Modifier.vibeButtonTarget(),onClick = {
-                    // A separate open-tree contract is registered below for import.
-                    importFolderPicker.launch(null)
-                }, enabled = database != null,
-            contentPadding = VibeFilledButtonContentPadding,
-        ) { VibeButtonLabel(StringCatalog.text("backup.importFolder", selectedLanguage)) }
-            }
-        }
 
         Text(StringCatalog.text("backup.exportTitle", selectedLanguage), style = MaterialTheme.typography.titleMedium)
         Text(StringCatalog.text("backup.exportDescription", selectedLanguage))
