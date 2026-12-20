@@ -3,7 +3,6 @@ package com.vibesync.shared
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.test.assertFalse
 import androidx.compose.ui.text.font.FontFamily
 
 class ThemeAndLanguageTest {
@@ -59,39 +58,25 @@ class ThemeAndLanguageTest {
     }
 
     @Test
-    fun retainedLocaleCatalogsHaveExpectedCoverageAndPlaceholderParity() {
-        val translatedLocales = listOf(
-            "ar", "bn-BD", "de-DE", "es-ES", "fr-FR",
-            "pt-BR", "hi-IN", "ja-JP", "ko-KR", "it-IT", "id", "ru-RU", "tr-TR"
+    fun allTwentyTwoLocaleCatalogsHaveCompleteKeysAndPlaceholderParity() {
+        val expectedLocales = listOf(
+            "en-US", "es-ES", "pt-BR", "hi-IN", "ar", "de-DE", "fr-FR",
+            "ja-JP", "ko-KR", "it-IT", "id", "ru-RU", "tr-TR", "vi", "th",
+            "zh-CN", "nl-NL", "bn-BD", "te-IN", "ta-IN", "ml-IN", "kn-IN"
         )
-        translatedLocales.forEach { locale ->
-            assertTrue(
-                StringCatalog.text("about_us_title", locale) != StringCatalog.text("about_us_title", "en-US"),
-                "The retained locale must resolve its translated About title: $locale"
-            )
-        }
-        val completeCatalogLocales = listOf(
-            "de-DE", "es-ES", "fr-FR",
-            "pt-BR", "hi-IN", "ja-JP", "ko-KR", "it-IT", "id", "ru-RU", "tr-TR"
-        )
-        completeCatalogLocales.forEach { locale ->
+        assertEquals(expectedLocales, LanguageCatalog.supported.map { it.tag })
+        assertEquals(22, expectedLocales.size)
+        assertEquals(441, StringCatalog.englishKeys.size)
+        expectedLocales.forEach { locale ->
             assertTrue(
                 StringCatalog.hasCompleteTranslation(locale),
-                "The full catalog is missing a key or has a placeholder mismatch: $locale"
+                "The 441-key catalog is incomplete or has a placeholder mismatch: $locale"
             )
         }
-        val pendingBatch3BLocales = listOf("vi", "th", "zh-CN", "nl-NL", "te-IN", "ta-IN", "ml-IN", "kn-IN")
-        pendingBatch3BLocales.forEach { locale ->
-            assertFalse(StringCatalog.hasCompleteTranslation(locale), "Batch 3B locale should still use English fallback: $locale")
-            assertEquals(
-                StringCatalog.text("about_us_title", "en-US"),
-                StringCatalog.text("about_us_title", locale),
-                "Batch 3B locale should fall back to the English About title: $locale"
-            )
-            assertEquals(
-                StringCatalog.text("feed.searchPlaceholder", "en-US"),
-                StringCatalog.text("feed.searchPlaceholder", locale),
-                "Batch 3B locale should fall back to the English search hint: $locale"
+        expectedLocales.filterNot { it == "en-US" }.forEach { locale ->
+            assertTrue(
+                StringCatalog.text("about_us_title", locale) != StringCatalog.text("about_us_title", "en-US"),
+                "The locale must resolve its translated About title: $locale"
             )
         }
         assertEquals("Title", StringCatalog.text("editor.title", "en-US"))

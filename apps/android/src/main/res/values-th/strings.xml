@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">เกี่ยวกับเรา</string>
+    <string name="about_us_mission_heading">พันธกิจ</string>
+    <string name="about_us_mission">สร้างผลิตภัณฑ์และเชื่อมโยงผู้คนด้วยความเป็นส่วนตัวและความปลอดภัย เราพัฒนาแอป Android อย่างพิถีพิถัน และสำรวจแนวคิดรุ่นใหม่ด้านปัญญาประดิษฐ์ ความเป็นส่วนตัว และความปลอดภัย เพื่อสร้างเทคโนโลยีที่ให้ผู้คนมาก่อน</string>
+    <string name="about_us_ecosystem">ระบบนิเวศแอปมือถือของเรา</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">เครื่องมือ PDF สำหรับ Android ที่ใช้งานได้จริง ออกแบบมาเพื่อให้งานเอกสารในชีวิตประจำวันสะดวกยิ่งขึ้นแม้ขณะเดินทาง</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">ประสบการณ์วาดภาพและระบายสีที่สนุกสนาน มอบพื้นที่เรียบง่ายให้เด็ก ๆ ได้ค้นพบความคิดสร้างสรรค์</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">ทางลัด Android ที่สะดวกสำหรับผู้ใช้ที่ต้องการเข้าถึงตัวเลือกสำหรับนักพัฒนาบนอุปกรณ์ได้รวดเร็วยิ่งขึ้น</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">แอปความปลอดภัยและป้องกันไวรัสบนมือถือรุ่นใหม่ที่อยู่ระหว่างการพัฒนา โปรดติดตาม!</string>
+    <string name="about_us_website">เยี่ยมชมเว็บไซต์ของเรา</string>
+    <string name="about_us_more_apps">แอปเพิ่มเติมบน Google Play</string>
+    <string name="widget_quick_sticky_shortcut">ทางลัดโน้ตติดด่วน</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync ไม่พร้อมใช้งาน</string>
+    <string name="widget_database_unavailable">ไม่สามารถเปิดฐานข้อมูลโน้ตในเครื่องที่เข้ารหัสได้ ไม่มีการเปลี่ยนแปลงข้อมูลของวิดเจ็ต</string>
+    <string name="widget_choose_pinned_note">เลือกโน้ตที่ปักหมุด</string>
+    <string name="widget_choose_checklist">เลือกเช็กลิสต์</string>
+    <string name="widget_no_active_pinned_notes">ไม่พบโน้ตที่ปักหมุดและใช้งานอยู่ ปักหมุดโน้ตใน VibeSync แล้วแก้ไขวิดเจ็ตนี้</string>
+    <string name="widget_no_active_checklist_notes">ไม่พบโน้ตเช็กลิสต์ที่ใช้งานอยู่ สร้างเช็กลิสต์ใน VibeSync แล้วแก้ไขวิดเจ็ตนี้</string>
+    <string name="widget_locked_note_number">โน้ตที่ล็อก %1$d</string>
+    <string name="widget_untitled_checklist">เช็กลิสต์ไม่มีชื่อ</string>
+    <string name="widget_untitled_note">โน้ตไม่มีชื่อ</string>
+    <string name="widget_new_color_note">โน้ต %1$s ใหม่</string>
+    <string name="widget_new_color_checklist">เช็กลิสต์ %1$s ใหม่</string>
+    <string name="widget_checklist_title">เช็กลิสต์</string>
+    <string name="widget_locked_note">โน้ตที่ล็อก</string>
+    <string name="widget_locked_note_hint">โน้ตที่ล็อก • แตะเพื่อปลดล็อก</string>
+    <string name="widget_no_checklist_items">ยังไม่มีรายการในเช็กลิสต์</string>
+    <string name="widget_new_note">โน้ตใหม่</string>
+    <string name="widget_pinned_note">โน้ตที่ปักหมุด</string>
+    <string name="widget_pin_note_prompt">ปักหมุดโน้ตเพื่อแสดงที่นี่</string>
+    <string name="widget_choose_pinned_in_settings">เลือกโน้ตที่ปักหมุดในการตั้งค่าวิดเจ็ต</string>
+    <string name="widget_add_checklist_prompt">เพิ่มวิดเจ็ตเช็กลิสต์จากเมนูหน้าจอหลัก</string>
+    <string name="widget_done">เสร็จแล้ว</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">எங்களைப் பற்றி</string>
+    <string name="about_us_mission_heading">நோக்கம்</string>
+    <string name="about_us_mission">தனியுரிமை மற்றும் பாதுகாப்புடன் தயாரிப்புகளை உருவாக்கி மக்களை இணைப்பது. கவனமாக வடிவமைக்கப்பட்ட Android செயலிகளை உருவாக்கி, செயற்கை நுண்ணறிவு, தனியுரிமை, பாதுகாப்பு ஆகிய துறைகளின் அடுத்த தலைமுறை யோசனைகளை ஆராய்ந்து, மக்களுக்கு முன்னுரிமை தரும் தொழில்நுட்பத்தை உருவாக்குகிறோம்.</string>
+    <string name="about_us_ecosystem">எங்கள் மொபைல் செயலி சூழல்</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">பயணத்தின்போது அன்றாட ஆவணப் பணிகளை எளிதாக்க வடிவமைக்கப்பட்ட நடைமுறை Android PDF கருவி.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">குழந்தைகள் தங்கள் படைப்பாற்றலை ஆராய எளிய இடத்தை வழங்கும் மகிழ்ச்சியான வரைதல் மற்றும் வண்ணம் தீட்டும் அனுபவம்.</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">சாதனத்தில் Developer Options-ஐ விரைவாக அணுக விரும்புவோருக்கான வசதியான Android குறுக்குவழி.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">அடுத்த தலைமுறை மொபைல் பாதுகாப்பு மற்றும் வைரஸ் தடுப்பு செயலி தற்போது உருவாக்கத்தில் உள்ளது. தொடர்ந்து கவனியுங்கள்!</string>
+    <string name="about_us_website">எங்கள் இணையதளத்தைப் பார்வையிடவும்</string>
+    <string name="about_us_more_apps">Google Play-இல் மேலும் செயலிகள்</string>
+    <string name="widget_quick_sticky_shortcut">விரைவு ஒட்டுக் குறிப்பு குறுக்குவழி</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync கிடைக்கவில்லை</string>
+    <string name="widget_database_unavailable">குறியாக்கப்பட்ட உள்ளூர் குறிப்புகள் தரவுத்தளத்தைத் திறக்க முடியவில்லை. விட்ஜெட் தரவு மாற்றப்படவில்லை.</string>
+    <string name="widget_choose_pinned_note">பின் செய்யப்பட்ட குறிப்பைத் தேர்ந்தெடு</string>
+    <string name="widget_choose_checklist">சரிபார்ப்புப் பட்டியலைத் தேர்ந்தெடு</string>
+    <string name="widget_no_active_pinned_notes">செயலில் உள்ள பின் செய்யப்பட்ட குறிப்புகள் இல்லை. VibeSync-இல் ஒரு குறிப்பைப் பின் செய்து இந்த விட்ஜெட்டைத் திருத்தவும்.</string>
+    <string name="widget_no_active_checklist_notes">செயலில் உள்ள சரிபார்ப்புப் பட்டியல் குறிப்புகள் இல்லை. VibeSync-இல் சரிபார்ப்புப் பட்டியலை உருவாக்கி இந்த விட்ஜெட்டைத் திருத்தவும்.</string>
+    <string name="widget_locked_note_number">பூட்டிய குறிப்பு %1$d</string>
+    <string name="widget_untitled_checklist">தலைப்பில்லா சரிபார்ப்புப் பட்டியல்</string>
+    <string name="widget_untitled_note">தலைப்பில்லா குறிப்பு</string>
+    <string name="widget_new_color_note">புதிய %1$s குறிப்பு</string>
+    <string name="widget_new_color_checklist">புதிய %1$s சரிபார்ப்புப் பட்டியல்</string>
+    <string name="widget_checklist_title">சரிபார்ப்புப் பட்டியல்</string>
+    <string name="widget_locked_note">பூட்டிய குறிப்பு</string>
+    <string name="widget_locked_note_hint">பூட்டிய குறிப்பு • திறக்கத் தட்டவும்</string>
+    <string name="widget_no_checklist_items">சரிபார்ப்புப் பட்டியல் உருப்படிகள் இன்னும் இல்லை</string>
+    <string name="widget_new_note">புதிய குறிப்பு</string>
+    <string name="widget_pinned_note">பின் செய்யப்பட்ட குறிப்பு</string>
+    <string name="widget_pin_note_prompt">இங்கே காட்ட ஒரு குறிப்பைப் பின் செய்யவும்</string>
+    <string name="widget_choose_pinned_in_settings">விட்ஜெட் அமைப்புகளில் பின் செய்யப்பட்ட குறிப்பைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="widget_add_checklist_prompt">முகப்புத் திரை மெனுவிலிருந்து சரிபார்ப்புப் பட்டியல் விட்ஜெட்டைச் சேர்க்கவும்.</string>
+    <string name="widget_done">முடிந்தது</string>
+</resources>

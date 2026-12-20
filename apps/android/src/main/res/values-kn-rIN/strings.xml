@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">ನಮ್ಮ ಬಗ್ಗೆ</string>
+    <string name="about_us_mission_heading">ಧ್ಯೇಯ</string>
+    <string name="about_us_mission">ಗೌಪ್ಯತೆ ಮತ್ತು ಭದ್ರತೆಯೊಂದಿಗೆ ಉತ್ಪನ್ನಗಳನ್ನು ನಿರ್ಮಿಸಿ ಜನರನ್ನು ಸಂಪರ್ಕಿಸುವುದು. ನಾವು ಆಲೋಚಿಸಿ ರೂಪಿಸಿದ Android ಅಪ್ಲಿಕೇಶನ್‌ಗಳನ್ನು ಅಭಿವೃದ್ಧಿಪಡಿಸುತ್ತೇವೆ ಮತ್ತು ಕೃತಕ ಬುದ್ಧಿಮತ್ತೆ, ಗೌಪ್ಯತೆ ಹಾಗೂ ಭದ್ರತೆಯ ಮುಂದಿನ ತಲೆಮಾರಿನ ಆಲೋಚನೆಗಳನ್ನು ಅನ್ವೇಷಿಸಿ ಜನರಿಗೆ ಮೊದಲ ಆದ್ಯತೆ ನೀಡುವ ತಂತ್ರಜ್ಞಾನವನ್ನು ಸೃಷ್ಟಿಸುತ್ತೇವೆ.</string>
+    <string name="about_us_ecosystem">ನಮ್ಮ ಮೊಬೈಲ್ ಅಪ್ಲಿಕೇಶನ್ ಪರಿಸರ</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">ಪ್ರಯಾಣದಲ್ಲಿಯೂ ದೈನಂದಿನ ದಾಖಲೆ ಕೆಲಸಗಳನ್ನು ಸುಲಭಗೊಳಿಸಲು ವಿನ್ಯಾಸಗೊಳಿಸಿದ ಪ್ರಾಯೋಗಿಕ Android PDF ಉಪಕರಣ.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">ಮಕ್ಕಳಿಗೆ ಸೃಜನಶೀಲತೆಯನ್ನು ಅನ್ವೇಷಿಸಲು ಸರಳ ಸ್ಥಳ ಒದಗಿಸುವ ಮನರಂಜನೆಯ ಚಿತ್ರಕಲೆ ಮತ್ತು ಬಣ್ಣ ಹಚ್ಚುವ ಅನುಭವ.</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">ತಮ್ಮ ಸಾಧನದಲ್ಲಿನ Developer Options ಅನ್ನು ತ್ವರಿತವಾಗಿ ತೆರೆಯಲು ಬಯಸುವ ಬಳಕೆದಾರರಿಗಾಗಿ ಅನುಕೂಲಕರ Android ಶಾರ್ಟ್‌ಕಟ್.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">ಮುಂದಿನ ತಲೆಮಾರಿನ ಮೊಬೈಲ್ ಭದ್ರತೆ ಮತ್ತು ಆಂಟಿವೈರಸ್ ಅಪ್ಲಿಕೇಶನ್ ಪ್ರಸ್ತುತ ಅಭಿವೃದ್ಧಿಯಲ್ಲಿದೆ. ಮುಂದಿನ ಮಾಹಿತಿಗಾಗಿ ಗಮನಿಸಿ!</string>
+    <string name="about_us_website">ನಮ್ಮ ವೆಬ್‌ಸೈಟ್‌ಗೆ ಭೇಟಿ ನೀಡಿ</string>
+    <string name="about_us_more_apps">Google Play ನಲ್ಲಿ ಇನ್ನಷ್ಟು ಅಪ್ಲಿಕೇಶನ್‌ಗಳು</string>
+    <string name="widget_quick_sticky_shortcut">ತ್ವರಿತ ಸ್ಟಿಕ್ಕಿ ಟಿಪ್ಪಣಿ ಶಾರ್ಟ್‌ಕಟ್</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync ಲಭ್ಯವಿಲ್ಲ</string>
+    <string name="widget_database_unavailable">ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಸ್ಥಳೀಯ ಟಿಪ್ಪಣಿ ಡೇಟಾಬೇಸ್ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ವಿಜೆಟ್ ಡೇಟಾವನ್ನು ಬದಲಾಯಿಸಲಾಗಿಲ್ಲ.</string>
+    <string name="widget_choose_pinned_note">ಪಿನ್ ಮಾಡಿದ ಟಿಪ್ಪಣಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
+    <string name="widget_choose_checklist">ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
+    <string name="widget_no_active_pinned_notes">ಸಕ್ರಿಯ ಪಿನ್ ಮಾಡಿದ ಟಿಪ್ಪಣಿಗಳು ಕಂಡುಬಂದಿಲ್ಲ. VibeSyncನಲ್ಲಿ ಟಿಪ್ಪಣಿಯನ್ನು ಪಿನ್ ಮಾಡಿ, ನಂತರ ಈ ವಿಜೆಟ್ ಸಂಪಾದಿಸಿ.</string>
+    <string name="widget_no_active_checklist_notes">ಸಕ್ರಿಯ ಪರಿಶೀಲನಾ ಪಟ್ಟಿ ಟಿಪ್ಪಣಿಗಳು ಕಂಡುಬಂದಿಲ್ಲ. VibeSyncನಲ್ಲಿ ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯನ್ನು ರಚಿಸಿ, ನಂತರ ಈ ವಿಜೆಟ್ ಸಂಪಾದಿಸಿ.</string>
+    <string name="widget_locked_note_number">ಲಾಕ್ ಮಾಡಿದ ಟಿಪ್ಪಣಿ %1$d</string>
+    <string name="widget_untitled_checklist">ಶೀರ್ಷಿಕೆಯಿಲ್ಲದ ಪರಿಶೀಲನಾ ಪಟ್ಟಿ</string>
+    <string name="widget_untitled_note">ಶೀರ್ಷಿಕೆಯಿಲ್ಲದ ಟಿಪ್ಪಣಿ</string>
+    <string name="widget_new_color_note">ಹೊಸ %1$s ಟಿಪ್ಪಣಿ</string>
+    <string name="widget_new_color_checklist">ಹೊಸ %1$s ಪರಿಶೀಲನಾ ಪಟ್ಟಿ</string>
+    <string name="widget_checklist_title">ಪರಿಶೀಲನಾ ಪಟ್ಟಿ</string>
+    <string name="widget_locked_note">ಲಾಕ್ ಮಾಡಿದ ಟಿಪ್ಪಣಿ</string>
+    <string name="widget_locked_note_hint">ಲಾಕ್ ಮಾಡಿದ ಟಿಪ್ಪಣಿ • ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ</string>
+    <string name="widget_no_checklist_items">ಇನ್ನೂ ಪರಿಶೀಲನಾ ಪಟ್ಟಿ ಐಟಂಗಳಿಲ್ಲ</string>
+    <string name="widget_new_note">ಹೊಸ ಟಿಪ್ಪಣಿ</string>
+    <string name="widget_pinned_note">ಪಿನ್ ಮಾಡಿದ ಟಿಪ್ಪಣಿ</string>
+    <string name="widget_pin_note_prompt">ಇಲ್ಲಿ ತೋರಿಸಲು ಟಿಪ್ಪಣಿಯನ್ನು ಪಿನ್ ಮಾಡಿ</string>
+    <string name="widget_choose_pinned_in_settings">ವಿಜೆಟ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಪಿನ್ ಮಾಡಿದ ಟಿಪ್ಪಣಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.</string>
+    <string name="widget_add_checklist_prompt">ಮುಖಪುಟ ಪರದೆಯ ಮೆನುವಿನಿಂದ ಪರಿಶೀಲನಾ ಪಟ್ಟಿ ವಿಜೆಟ್ ಸೇರಿಸಿ.</string>
+    <string name="widget_done">ಮುಗಿದಿದೆ</string>
+</resources>

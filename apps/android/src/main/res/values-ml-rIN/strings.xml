@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">ഞങ്ങളെക്കുറിച്ച്</string>
+    <string name="about_us_mission_heading">ദൗത്യം</string>
+    <string name="about_us_mission">സ്വകാര്യതയും സുരക്ഷയും കാത്തുസൂക്ഷിച്ച് ഉൽപ്പന്നങ്ങൾ നിർമ്മിക്കുകയും ആളുകളെ ബന്ധിപ്പിക്കുകയും ചെയ്യുക. ശ്രദ്ധാപൂർവ്വം രൂപകൽപ്പന ചെയ്ത Android ആപ്പുകൾ വികസിപ്പിക്കുകയും കൃത്രിമ ബുദ്ധി, സ്വകാര്യത, സുരക്ഷ എന്നീ മേഖലകളിലെ അടുത്ത തലമുറ ആശയങ്ങൾ അന്വേഷിക്കുകയും ചെയ്ത് മനുഷ്യരെ മുൻനിർത്തുന്ന സാങ്കേതികവിദ്യ സൃഷ്ടിക്കുന്നു.</string>
+    <string name="about_us_ecosystem">ഞങ്ങളുടെ മൊബൈൽ ആപ്പ് ഇക്കോസിസ്റ്റം</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">യാത്രയ്ക്കിടയിലും ദൈനംദിന രേഖാപ്രവർത്തനങ്ങൾ എളുപ്പമാക്കാൻ രൂപകൽപ്പന ചെയ്ത പ്രായോഗിക Android PDF ഉപകരണം.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">കുട്ടികൾക്ക് സർഗ്ഗാത്മകത കണ്ടെത്താൻ ലളിതമായ ഇടം നൽകുന്ന രസകരമായ വരയ്ക്കൽ, നിറംപൂശൽ അനുഭവം.</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">ഉപകരണത്തിലെ Developer Options വേഗത്തിൽ തുറക്കാൻ ആഗ്രഹിക്കുന്നവർക്ക് സൗകര്യപ്രദമായ Android കുറുക്കുവഴി.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">അടുത്ത തലമുറയിലെ മൊബൈൽ സുരക്ഷാ, ആന്റിവൈറസ് ആപ്പ് ഇപ്പോൾ വികസനത്തിലാണ്. തുടർവിവരങ്ങൾക്കായി കാത്തിരിക്കുക!</string>
+    <string name="about_us_website">ഞങ്ങളുടെ വെബ്സൈറ്റ് സന്ദർശിക്കുക</string>
+    <string name="about_us_more_apps">Google Play-യിലെ കൂടുതൽ ആപ്പുകൾ</string>
+    <string name="widget_quick_sticky_shortcut">ദ്രുത സ്റ്റിക്കി കുറിപ്പ് കുറുക്കുവഴി</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync ലഭ്യമല്ല</string>
+    <string name="widget_database_unavailable">എൻക്രിപ്റ്റ് ചെയ്ത പ്രാദേശിക കുറിപ്പുകളുടെ ഡാറ്റാബേസ് തുറക്കാനായില്ല. വിഡ്ജറ്റ് ഡാറ്റയിൽ മാറ്റമൊന്നും വരുത്തിയിട്ടില്ല.</string>
+    <string name="widget_choose_pinned_note">പിൻ ചെയ്ത കുറിപ്പ് തിരഞ്ഞെടുക്കുക</string>
+    <string name="widget_choose_checklist">ചെക്ക്ലിസ്റ്റ് തിരഞ്ഞെടുക്കുക</string>
+    <string name="widget_no_active_pinned_notes">സജീവമായ പിൻ ചെയ്ത കുറിപ്പുകളൊന്നും കണ്ടെത്തിയില്ല. VibeSync-ൽ ഒരു കുറിപ്പ് പിൻ ചെയ്ത് ഈ വിഡ്ജറ്റ് തിരുത്തുക.</string>
+    <string name="widget_no_active_checklist_notes">സജീവ ചെക്ക്ലിസ്റ്റ് കുറിപ്പുകളൊന്നും കണ്ടെത്തിയില്ല. VibeSync-ൽ ഒരു ചെക്ക്ലിസ്റ്റ് സൃഷ്ടിച്ച് ഈ വിഡ്ജറ്റ് തിരുത്തുക.</string>
+    <string name="widget_locked_note_number">ലോക്ക് ചെയ്ത കുറിപ്പ് %1$d</string>
+    <string name="widget_untitled_checklist">തലക്കെട്ടില്ലാത്ത ചെക്ക്ലിസ്റ്റ്</string>
+    <string name="widget_untitled_note">തലക്കെട്ടില്ലാത്ത കുറിപ്പ്</string>
+    <string name="widget_new_color_note">പുതിയ %1$s കുറിപ്പ്</string>
+    <string name="widget_new_color_checklist">പുതിയ %1$s ചെക്ക്ലിസ്റ്റ്</string>
+    <string name="widget_checklist_title">ചെക്ക്ലിസ്റ്റ്</string>
+    <string name="widget_locked_note">ലോക്ക് ചെയ്ത കുറിപ്പ്</string>
+    <string name="widget_locked_note_hint">ലോക്ക് ചെയ്ത കുറിപ്പ് • തുറക്കാൻ ടാപ്പ് ചെയ്യുക</string>
+    <string name="widget_no_checklist_items">ഇതുവരെ ചെക്ക്ലിസ്റ്റ് ഇനങ്ങളില്ല</string>
+    <string name="widget_new_note">പുതിയ കുറിപ്പ്</string>
+    <string name="widget_pinned_note">പിൻ ചെയ്ത കുറിപ്പ്</string>
+    <string name="widget_pin_note_prompt">ഇവിടെ കാണിക്കാൻ ഒരു കുറിപ്പ് പിൻ ചെയ്യുക</string>
+    <string name="widget_choose_pinned_in_settings">വിഡ്ജറ്റ് ക്രമീകരണങ്ങളിൽ പിൻ ചെയ്ത കുറിപ്പ് തിരഞ്ഞെടുക്കുക.</string>
+    <string name="widget_add_checklist_prompt">ഹോം സ്ക്രീൻ മെനുവിൽ നിന്ന് ചെക്ക്ലിസ്റ്റ് വിഡ്ജറ്റ് ചേർക്കുക.</string>
+    <string name="widget_done">പൂർത്തിയായി</string>
+</resources>

@@ -54,8 +54,9 @@ class RetainedLocaleResourcesTest {
     )
 
     private val retainedLocales = listOf(
-        "ar", "bn-BD", "de-DE", "en-US", "es-ES", "fr-FR",
-        "pt-BR", "hi-IN", "ja-JP", "ko-KR", "it-IT", "id", "ru-RU", "tr-TR"
+        "en-US", "es-ES", "pt-BR", "hi-IN", "ar", "de-DE", "fr-FR",
+        "ja-JP", "ko-KR", "it-IT", "id", "ru-RU", "tr-TR", "vi", "th",
+        "zh-CN", "nl-NL", "bn-BD", "te-IN", "ta-IN", "ml-IN", "kn-IN"
     )
 
     private fun formatTokens(value: String): List<String> =
@@ -64,6 +65,7 @@ class RetainedLocaleResourcesTest {
     @Test
     fun retainedAndroidResourcesKeepAllKeysAndFormatPlaceholders() {
         assertEquals("Expected exactly 37 Android string resources", 37, resourceNames.size)
+        assertEquals("Expected exactly 22 supported locales", 22, retainedLocales.size)
         val baseResources = context.resources
         val resourceIds = resourceNames.associateWith { name ->
             val id = baseResources.getIdentifier(name, "string", context.packageName)
