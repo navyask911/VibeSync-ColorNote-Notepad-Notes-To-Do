@@ -197,7 +197,7 @@ object StringCatalog {
         "editor.lock" to "Lock",
         "editor.unlock" to "Unlock",
         "editor.edit" to "Edit",
-        "editor.view" to "View",
+        "editor.view" to "Preview",
         "editor.saved" to "Saved",
         "editor.saving" to "Saving…",
         "editor.saveFailed" to "Save failed",
