@@ -584,5 +584,13 @@ object StringCatalog {
         "de-DE" to (StringCatalogBatch2A.de + StringCatalogBatch2B.de + StringCatalogBatch2C.de + StringCatalogBatch2D.de + StringCatalogBatch2F.de + StringCatalogBatch2E.de),
         "es-ES" to (StringCatalogBatch2A.es + StringCatalogBatch2B.es + StringCatalogBatch2C.es + StringCatalogBatch2D.es + StringCatalogBatch2F.es + StringCatalogBatch2E.es),
         "fr-FR" to (StringCatalogBatch2A.fr + StringCatalogBatch2B.fr + StringCatalogBatch2C.fr + StringCatalogBatch2D.fr + StringCatalogBatch2F.fr + StringCatalogBatch2E.fr),
+        "pt-BR" to (StringCatalogBatch3AAPtBr.values + StringCatalogBatch3ABPtBr.values + StringCatalogBatch3ACPtBr.values + StringCatalogBatch3ADPtBr.values + StringCatalogBatch3AEPtBr.values),
+        "hi-IN" to (StringCatalogBatch3AAHiIn.values + StringCatalogBatch3ABHiIn.values + StringCatalogBatch3ACHiIn.values + StringCatalogBatch3ADHiIn.values + StringCatalogBatch3AEHiIn.values),
+        "ja-JP" to (StringCatalogBatch3AAJaJp.values + StringCatalogBatch3ABJaJp.values + StringCatalogBatch3ACJaJp.values + StringCatalogBatch3ADJaJp.values + StringCatalogBatch3AEJaJp.values),
+        "ko-KR" to (StringCatalogBatch3AAKoKr.values + StringCatalogBatch3ABKoKr.values + StringCatalogBatch3ACKoKr.values + StringCatalogBatch3ADKoKr.values + StringCatalogBatch3AEKoKr.values),
+        "it-IT" to (StringCatalogBatch3AAItIt.values + StringCatalogBatch3ABItIt.values + StringCatalogBatch3ACItIt.values + StringCatalogBatch3ADItIt.values + StringCatalogBatch3AEItIt.values),
+        "id" to (StringCatalogBatch3AAId.values + StringCatalogBatch3ABId.values + StringCatalogBatch3ACId.values + StringCatalogBatch3ADId.values + StringCatalogBatch3AEId.values),
+        "ru-RU" to (StringCatalogBatch3AARuRu.values + StringCatalogBatch3ABRuRu.values + StringCatalogBatch3ACRuRu.values + StringCatalogBatch3ADRuRu.values + StringCatalogBatch3AERuRu.values),
+        "tr-TR" to (StringCatalogBatch3AATrTr.values + StringCatalogBatch3ABTrTr.values + StringCatalogBatch3ACTrTr.values + StringCatalogBatch3ADTrTr.values + StringCatalogBatch3AETrTr.values),
     )
 }

@@ -54,7 +54,8 @@ class RetainedLocaleResourcesTest {
     )
 
     private val retainedLocales = listOf(
-        "ar", "bn-BD", "de-DE", "en-US", "es-ES", "fr-FR"
+        "ar", "bn-BD", "de-DE", "en-US", "es-ES", "fr-FR",
+        "pt-BR", "hi-IN", "ja-JP", "ko-KR", "it-IT", "id", "ru-RU", "tr-TR"
     )
 
     private fun formatTokens(value: String): List<String> =

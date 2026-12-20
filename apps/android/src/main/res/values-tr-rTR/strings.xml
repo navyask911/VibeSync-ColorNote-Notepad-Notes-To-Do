@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">Hakkımızda</string>
+    <string name="about_us_mission_heading">Misyon</string>
+    <string name="about_us_mission">Gizlilik ve güvenliği koruyarak ürünler geliştiriyor ve insanları bir araya getiriyoruz. Özenle tasarlanmış Android uygulamaları geliştiriyor; yapay zekâ, gizlilik ve güvenlik alanlarında yeni nesil fikirleri araştırarak insanı önceliklendiren teknoloji üretiyoruz.</string>
+    <string name="about_us_ecosystem">Mobil Uygulama Ekosistemimiz</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">Günlük belge işlerini hareket hâlindeyken kolaylaştırmak için tasarlanmış pratik bir Android PDF aracıdır.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">Çocuklara yaratıcılıklarını keşfedebilecekleri sade bir alan sunan eğlenceli bir çizim ve boyama deneyimi.</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">Cihazlarında Geliştirici Seçenekleri'ne daha hızlı erişmek isteyen kullanıcılar için kullanışlı bir Android kısayolu.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">Geliştirilmekte olan yeni nesil bir mobil güvenlik ve antivirüs uygulaması. Takipte kalın!</string>
+    <string name="about_us_website">Web Sitemizi Ziyaret Edin</string>
+    <string name="about_us_more_apps">Google Play'deki diğer uygulamalar</string>
+    <string name="widget_quick_sticky_shortcut">Hızlı Yapışkan Not Kısayolu</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync kullanılamıyor</string>
+    <string name="widget_database_unavailable">Şifrelenmiş yerel not veritabanı açılamadı. Pencere öğesinin verileri değiştirilmedi.</string>
+    <string name="widget_choose_pinned_note">Sabitlenmiş not seçin</string>
+    <string name="widget_choose_checklist">Kontrol listesi seçin</string>
+    <string name="widget_no_active_pinned_notes">Etkin sabitlenmiş not bulunamadı. VibeSync'te bir not sabitleyin ve bu pencere öğesini düzenleyin.</string>
+    <string name="widget_no_active_checklist_notes">Etkin kontrol listesi notu bulunamadı. VibeSync'te bir kontrol listesi oluşturun ve bu pencere öğesini düzenleyin.</string>
+    <string name="widget_locked_note_number">Kilitli Not %1$d</string>
+    <string name="widget_untitled_checklist">Başlıksız kontrol listesi</string>
+    <string name="widget_untitled_note">Başlıksız not</string>
+    <string name="widget_new_color_note">Yeni %1$s notu</string>
+    <string name="widget_new_color_checklist">Yeni %1$s kontrol listesi</string>
+    <string name="widget_checklist_title">Kontrol listesi</string>
+    <string name="widget_locked_note">Kilitli Not</string>
+    <string name="widget_locked_note_hint">Kilitli Not • Açmak için Dokunun</string>
+    <string name="widget_no_checklist_items">Henüz kontrol listesi öğesi yok</string>
+    <string name="widget_new_note">Yeni not</string>
+    <string name="widget_pinned_note">Sabitlenmiş not</string>
+    <string name="widget_pin_note_prompt">Burada göstermek için bir not sabitleyin</string>
+    <string name="widget_choose_pinned_in_settings">Pencere öğesi ayarlarından sabitlenmiş bir not seçin.</string>
+    <string name="widget_add_checklist_prompt">Ana ekran menüsünden bir kontrol listesi pencere öğesi ekleyin.</string>
+    <string name="widget_done">Tamam</string>
+</resources>

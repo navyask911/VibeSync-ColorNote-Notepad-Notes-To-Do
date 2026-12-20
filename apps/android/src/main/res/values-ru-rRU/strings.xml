@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">О нас</string>
+    <string name="about_us_mission_heading">Миссия</string>
+    <string name="about_us_mission">Мы создаём продукты и объединяем людей, уделяя особое внимание конфиденциальности и безопасности. Мы разрабатываем продуманные приложения для Android и изучаем перспективные идеи в области искусственного интеллекта, конфиденциальности и безопасности, создавая технологии, в центре которых — человек.</string>
+    <string name="about_us_ecosystem">Экосистема наших мобильных приложений</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">Практичный инструмент для работы с PDF на Android, созданный для упрощения повседневных задач с документами в дороге.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">Увлекательное рисование и раскрашивание, которое помогает детям в простой форме раскрывать творческие способности.</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">Удобный ярлык Android для пользователей, которым нужен быстрый доступ к параметрам разработчика на устройстве.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">Мобильное приложение нового поколения для защиты и антивирусной безопасности находится в разработке. Следите за новостями!</string>
+    <string name="about_us_website">Посетить наш сайт</string>
+    <string name="about_us_more_apps">Другие приложения в Google Play</string>
+    <string name="widget_quick_sticky_shortcut">Быстрый ярлык стикера</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync недоступен</string>
+    <string name="widget_database_unavailable">Не удалось открыть зашифрованную локальную базу заметок. Данные виджета не изменены.</string>
+    <string name="widget_choose_pinned_note">Выбрать закреплённую заметку</string>
+    <string name="widget_choose_checklist">Выбрать список</string>
+    <string name="widget_no_active_pinned_notes">Активные закреплённые заметки не найдены. Закрепите заметку в VibeSync, затем настройте этот виджет.</string>
+    <string name="widget_no_active_checklist_notes">Активные списки не найдены. Создайте список в VibeSync, затем настройте этот виджет.</string>
+    <string name="widget_locked_note_number">Заблокированная заметка %1$d</string>
+    <string name="widget_untitled_checklist">Список без названия</string>
+    <string name="widget_untitled_note">Заметка без названия</string>
+    <string name="widget_new_color_note">Новая заметка: %1$s</string>
+    <string name="widget_new_color_checklist">Новый список: %1$s</string>
+    <string name="widget_checklist_title">Список</string>
+    <string name="widget_locked_note">Заблокированная заметка</string>
+    <string name="widget_locked_note_hint">Заблокированная заметка • Нажмите, чтобы разблокировать</string>
+    <string name="widget_no_checklist_items">В списке пока нет пунктов</string>
+    <string name="widget_new_note">Новая заметка</string>
+    <string name="widget_pinned_note">Закреплённая заметка</string>
+    <string name="widget_pin_note_prompt">Закрепите заметку, чтобы она отображалась здесь</string>
+    <string name="widget_choose_pinned_in_settings">Выберите закреплённую заметку в настройках виджета.</string>
+    <string name="widget_add_checklist_prompt">Добавьте виджет списка через меню главного экрана.</string>
+    <string name="widget_done">Готово</string>
+</resources>

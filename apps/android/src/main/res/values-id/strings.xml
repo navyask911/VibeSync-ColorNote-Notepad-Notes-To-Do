@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">Tentang Kami</string>
+    <string name="about_us_mission_heading">Misi</string>
+    <string name="about_us_mission">Membangun produk dan menghubungkan orang dengan privasi serta keamanan. Kami mengembangkan aplikasi Android yang dirancang dengan cermat dan mengeksplorasi gagasan generasi berikutnya dalam kecerdasan buatan, privasi, dan keamanan—menciptakan teknologi yang mengutamakan manusia.</string>
+    <string name="about_us_ecosystem">Ekosistem Aplikasi Seluler Kami</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">Utilitas PDF Android praktis yang dirancang untuk memudahkan pekerjaan dokumen sehari-hari saat bepergian.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">Pengalaman menggambar dan mewarnai yang menyenangkan, memberi anak ruang sederhana untuk mengeksplorasi kreativitas.</string>
+    <string name="app_dev_name">Developer Options Shortcut</string>
+    <string name="app_dev_desc">Pintasan Android yang praktis bagi pengguna yang ingin mengakses Opsi Developer di perangkat dengan lebih cepat.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">Aplikasi keamanan seluler dan antivirus generasi berikutnya yang sedang dikembangkan. Nantikan kabar selanjutnya!</string>
+    <string name="about_us_website">Kunjungi Situs Web Kami</string>
+    <string name="about_us_more_apps">Aplikasi lainnya di Google Play</string>
+    <string name="widget_quick_sticky_shortcut">Pintasan Catatan Tempel Cepat</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync tidak tersedia</string>
+    <string name="widget_database_unavailable">Database catatan lokal terenkripsi tidak dapat dibuka. Tidak ada data widget yang diubah.</string>
+    <string name="widget_choose_pinned_note">Pilih catatan yang disematkan</string>
+    <string name="widget_choose_checklist">Pilih daftar periksa</string>
+    <string name="widget_no_active_pinned_notes">Tidak ditemukan catatan aktif yang disematkan. Sematkan catatan di VibeSync, lalu edit widget ini.</string>
+    <string name="widget_no_active_checklist_notes">Tidak ditemukan catatan daftar periksa yang aktif. Buat daftar periksa di VibeSync, lalu edit widget ini.</string>
+    <string name="widget_locked_note_number">Catatan Terkunci %1$d</string>
+    <string name="widget_untitled_checklist">Daftar periksa tanpa judul</string>
+    <string name="widget_untitled_note">Catatan tanpa judul</string>
+    <string name="widget_new_color_note">Catatan %1$s baru</string>
+    <string name="widget_new_color_checklist">Daftar periksa %1$s baru</string>
+    <string name="widget_checklist_title">Daftar periksa</string>
+    <string name="widget_locked_note">Catatan Terkunci</string>
+    <string name="widget_locked_note_hint">Catatan Terkunci • Ketuk untuk Membuka Kunci</string>
+    <string name="widget_no_checklist_items">Belum ada item daftar periksa</string>
+    <string name="widget_new_note">Catatan baru</string>
+    <string name="widget_pinned_note">Catatan yang disematkan</string>
+    <string name="widget_pin_note_prompt">Sematkan catatan untuk menampilkannya di sini</string>
+    <string name="widget_choose_pinned_in_settings">Pilih catatan yang disematkan di setelan widget.</string>
+    <string name="widget_add_checklist_prompt">Tambahkan widget daftar periksa dari menu layar utama.</string>
+    <string name="widget_done">Selesai</string>
+</resources>
