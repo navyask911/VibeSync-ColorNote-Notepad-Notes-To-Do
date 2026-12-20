@@ -58,6 +58,21 @@ class ThemeAndLanguageTest {
     }
 
     @Test
+    fun batchTwoLocalesHaveCompleteKeyAndPlaceholderParity() {
+        val batchTwoLocales = listOf(
+            "de-DE", "el-GR", "en-US", "es-ES", "et",
+            "fa", "fi-FI", "fil", "fr-FR", "gu"
+        )
+        batchTwoLocales.forEach { locale ->
+            assertTrue(
+                StringCatalog.hasCompleteTranslation(locale),
+                "Batch 2 catalog map is missing a key or has a placeholder mismatch: $locale"
+            )
+        }
+        assertEquals("Preview", StringCatalog.text("editor.view", "en-US"))
+    }
+
+    @Test
     fun exposesExactlyNineStickyColors() {
         assertEquals(9, StickyNotePalette.colors.size)
         assertEquals(9, StickyNotePalette.colors.map { it.name }.toSet().size)

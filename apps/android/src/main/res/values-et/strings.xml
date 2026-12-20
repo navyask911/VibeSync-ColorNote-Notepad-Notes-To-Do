@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">Meist</string>
+    <string name="about_us_mission_heading">Missioon</string>
+    <string name="about_us_mission">Loome tooteid ja ühendame inimesi, seades esikohale privaatsuse ja turvalisuse. Arendame läbimõeldud Androidi rakendusi ning uurime tehisintellekti, privaatsuse ja turvalisuse järgmise põlvkonna ideid, et luua inimesi esikohale seadev tehnoloogia.</string>
+    <string name="about_us_ecosystem">Meie mobiilirakenduste ökosüsteem</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">Praktiline Androidi PDF-tööriist, mis muudab igapäevased dokumenditoimingud liikvel olles lihtsamaks.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">Mänguline joonistamis- ja värvimiskogemus, kus lapsed saavad hõlpsalt oma loovust avastada.</string>
+    <string name="app_dev_name">Arendaja valikute otsetee</string>
+    <string name="app_dev_desc">Mugav Androidi otsetee kasutajatele, kes soovivad oma seadme arendaja valikutele kiiremini ligi pääseda.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">Uue põlvkonna mobiiliturbe ja viirusetõrje rakendus, mida praegu arendatakse. Püsige lainel!</string>
+    <string name="about_us_website">Külasta meie veebisaiti</string>
+    <string name="about_us_more_apps">Rohkem rakendusi teenuses Google Play</string>
+    <string name="widget_quick_sticky_shortcut">Kiirmärkme otsetee</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync pole saadaval</string>
+    <string name="widget_database_unavailable">Krüptitud kohalikku märkmete andmebaasi ei saanud avada. Vidina andmeid ei muudetud.</string>
+    <string name="widget_choose_pinned_note">Vali kinnitatud märge</string>
+    <string name="widget_choose_checklist">Vali kontroll-loend</string>
+    <string name="widget_no_active_pinned_notes">Aktiivseid kinnitatud märkmeid ei leitud. Kinnita märge VibeSyncis ja muuda seejärel seda vidinat.</string>
+    <string name="widget_no_active_checklist_notes">Aktiivseid kontroll-loendiga märkmeid ei leitud. Loo VibeSyncis kontroll-loend ja muuda seejärel seda vidinat.</string>
+    <string name="widget_locked_note_number">Lukustatud märge %1$d</string>
+    <string name="widget_untitled_checklist">Pealkirjata kontroll-loend</string>
+    <string name="widget_untitled_note">Pealkirjata märge</string>
+    <string name="widget_new_color_note">Uus %1$s märge</string>
+    <string name="widget_new_color_checklist">Uus %1$s kontroll-loend</string>
+    <string name="widget_checklist_title">Kontroll-loend</string>
+    <string name="widget_locked_note">Lukustatud märge</string>
+    <string name="widget_locked_note_hint">Lukustatud märge • avamiseks puuduta</string>
+    <string name="widget_no_checklist_items">Kontroll-loendi üksusi pole veel</string>
+    <string name="widget_new_note">Uus märge</string>
+    <string name="widget_pinned_note">Kinnitatud märge</string>
+    <string name="widget_pin_note_prompt">Kinnita märge, et see siin kuvataks.</string>
+    <string name="widget_choose_pinned_in_settings">Vali vidina seadetes kinnitatud märge.</string>
+    <string name="widget_add_checklist_prompt">Lisa avakuva menüüst kontroll-loendi vidin.</string>
+    <string name="widget_done">Valmis</string>
+</resources>

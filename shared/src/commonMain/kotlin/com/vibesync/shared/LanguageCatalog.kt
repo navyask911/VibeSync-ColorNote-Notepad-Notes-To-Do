@@ -588,6 +588,22 @@ object StringCatalog {
     // English is the complete canonical copy source; locale maps intentionally backfill in batches.
     val englishKeys: Set<String> get() = english.keys
 
+    /** True only when an exact locale map covers every canonical key and preserves all format tokens. */
+    fun hasCompleteTranslation(languageTag: String): Boolean {
+        val normalizedTag = languageTag.replace('_', '-')
+        val localized = translations.entries.firstOrNull {
+            it.key.equals(normalizedTag, ignoreCase = true)
+        }?.value ?: return false
+        if (localized.keys != english.keys) return false
+        return english.all { (key, source) ->
+            val translated = localized[key] ?: return@all false
+            placeholderTokens(source) == placeholderTokens(translated)
+        }
+    }
+
+    private fun placeholderTokens(value: String): List<String> =
+        Regex("%[0-9]+[$][sd]").findAll(value).map { it.value }.sorted().toList()
+
     fun text(key: String, languageTag: String, vararg arguments: Any?): String {
         val normalizedTag = languageTag.replace('_', '-')
         val localized = translations.entries.firstOrNull { it.key.equals(normalizedTag, ignoreCase = true) }?.value?.get(key)
@@ -823,5 +839,16 @@ object StringCatalog {
             "navigation.backupVault" to "Sikkerhedskopi og boks",
             "navigation.settings" to "Indstillinger"
         )
+    ) + mapOf(
+        "en-US" to english,
+        "de-DE" to (StringCatalogBatch2A.de + StringCatalogBatch2B.de + StringCatalogBatch2C.de + StringCatalogBatch2D.de + StringCatalogBatch2F.de + StringCatalogBatch2E.de),
+        "el-GR" to (StringCatalogBatch2A.el + StringCatalogBatch2B.el + StringCatalogBatch2C.el + StringCatalogBatch2D.el + StringCatalogBatch2F.el + StringCatalogBatch2E.el),
+        "es-ES" to (StringCatalogBatch2A.es + StringCatalogBatch2B.es + StringCatalogBatch2C.es + StringCatalogBatch2D.es + StringCatalogBatch2F.es + StringCatalogBatch2E.es),
+        "et" to (StringCatalogBatch2A.et + StringCatalogBatch2B.et + StringCatalogBatch2C.et + StringCatalogBatch2D.et + StringCatalogBatch2F.et + StringCatalogBatch2E.et),
+        "fa" to (StringCatalogBatch2A.fa + StringCatalogBatch2B.fa + StringCatalogBatch2C.fa + StringCatalogBatch2D.fa + StringCatalogBatch2F.fa + StringCatalogBatch2E.fa),
+        "fi-FI" to (StringCatalogBatch2A.fi + StringCatalogBatch2B.fi + StringCatalogBatch2C.fi + StringCatalogBatch2D.fi + StringCatalogBatch2F.fi + StringCatalogBatch2E.fi),
+        "fil" to (StringCatalogBatch2A.fil + StringCatalogBatch2B.fil + StringCatalogBatch2C.fil + StringCatalogBatch2D.fil + StringCatalogBatch2F.fil + StringCatalogBatch2E.fil),
+        "fr-FR" to (StringCatalogBatch2A.fr + StringCatalogBatch2B.fr + StringCatalogBatch2C.fr + StringCatalogBatch2D.fr + StringCatalogBatch2F.fr + StringCatalogBatch2E.fr),
+        "gu" to (StringCatalogBatch2A.gu + StringCatalogBatch2B.gu + StringCatalogBatch2C.gu + StringCatalogBatch2D.gu + StringCatalogBatch2F.gu + StringCatalogBatch2E.gu)
     )
 }

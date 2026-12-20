@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">Tietoa meistä</string>
+    <string name="about_us_mission_heading">Tehtävä</string>
+    <string name="about_us_mission">Rakennamme tuotteita ja yhdistämme ihmisiä yksityisyys ja turvallisuus etusijalla. Kehitämme harkittuja Android-sovelluksia ja tutkimme tekoälyn, yksityisyyden ja turvallisuuden seuraavan sukupolven ideoita luodaksemme ihmisen etusijalle asettavaa teknologiaa.</string>
+    <string name="about_us_ecosystem">Mobiilisovellustemme ekosysteemi</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">Käytännöllinen Androidin PDF-työkalu, joka helpottaa päivittäisiä asiakirjatehtäviä myös liikkeellä ollessa.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">Leikkisä piirustus- ja maalauskokemus, jossa lapset voivat helposti tutkia luovuuttaan.</string>
+    <string name="app_dev_name">Kehittäjäasetusten pikakuvake</string>
+    <string name="app_dev_desc">Kätevä Android-pikakuvake käyttäjille, jotka haluavat avata laitteen kehittäjäasetukset nopeammin.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">Uuden sukupolven mobiiliturva- ja virustorjuntasovellus, jota kehitetään parhaillaan. Pysy kuulolla!</string>
+    <string name="about_us_website">Vieraile verkkosivustollamme</string>
+    <string name="about_us_more_apps">Lisää sovelluksia Google Playssa</string>
+    <string name="widget_quick_sticky_shortcut">Pikamuistion pikakuvake</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync ei ole käytettävissä</string>
+    <string name="widget_database_unavailable">Salattua paikallista muistiinpanotietokantaa ei voitu avata. Widgetin tietoja ei muutettu.</string>
+    <string name="widget_choose_pinned_note">Valitse kiinnitetty muistiinpano</string>
+    <string name="widget_choose_checklist">Valitse tarkistuslista</string>
+    <string name="widget_no_active_pinned_notes">Aktiivisia kiinnitettyjä muistiinpanoja ei löytynyt. Kiinnitä muistiinpano VibeSynciin ja muokkaa sitten tätä widgetiä.</string>
+    <string name="widget_no_active_checklist_notes">Aktiivisia tarkistuslistoja ei löytynyt. Luo tarkistuslista VibeSynciin ja muokkaa sitten tätä widgetiä.</string>
+    <string name="widget_locked_note_number">Lukittu muistiinpano %1$d</string>
+    <string name="widget_untitled_checklist">Nimetön tarkistuslista</string>
+    <string name="widget_untitled_note">Nimetön muistiinpano</string>
+    <string name="widget_new_color_note">Uusi %1$s-muistiinpano</string>
+    <string name="widget_new_color_checklist">Uusi %1$s-tarkistuslista</string>
+    <string name="widget_checklist_title">Tarkistuslista</string>
+    <string name="widget_locked_note">Lukittu muistiinpano</string>
+    <string name="widget_locked_note_hint">Lukittu muistiinpano • avaa napauttamalla</string>
+    <string name="widget_no_checklist_items">Tarkistuslistassa ei ole vielä kohteita</string>
+    <string name="widget_new_note">Uusi muistiinpano</string>
+    <string name="widget_pinned_note">Kiinnitetty muistiinpano</string>
+    <string name="widget_pin_note_prompt">Kiinnitä muistiinpano, jotta se näkyy tässä.</string>
+    <string name="widget_choose_pinned_in_settings">Valitse kiinnitetty muistiinpano widgetin asetuksista.</string>
+    <string name="widget_add_checklist_prompt">Lisää tarkistuslistawidget aloitusnäytön valikosta.</string>
+    <string name="widget_done">Valmis</string>
+</resources>

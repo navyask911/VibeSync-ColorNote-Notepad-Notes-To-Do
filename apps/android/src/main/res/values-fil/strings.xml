@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">Tungkol sa Amin</string>
+    <string name="about_us_mission_heading">Misyon</string>
+    <string name="about_us_mission">Gumagawa kami ng mga produkto at nag-uugnay ng mga tao habang inuuna ang privacy at seguridad. Bumubuo kami ng mga pinag-isipang Android app at nagsasaliksik ng mga bagong ideya sa artificial intelligence, privacy, at seguridad upang lumikha ng teknolohiyang inuuna ang mga tao.</string>
+    <string name="about_us_ecosystem">Ang Ecosistema ng Aming mga Mobile App</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">Isang praktikal na Android PDF utility na nagpapadali sa pang-araw-araw na gawain sa dokumento kahit on the go.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">Isang masayang karanasan sa pagguhit at pagpipinta na nagbibigay sa mga bata ng simpleng lugar para tuklasin ang pagkamalikhain.</string>
+    <string name="app_dev_name">Shortcut sa Developer Options</string>
+    <string name="app_dev_desc">Isang maginhawang Android shortcut para sa mga gustong mas mabilis na ma-access ang Developer Options sa kanilang device.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">Isang bagong henerasyong mobile security at antivirus app na kasalukuyang ginagawa. Abangan ang mga susunod na balita!</string>
+    <string name="about_us_website">Bisitahin ang Aming Website</string>
+    <string name="about_us_more_apps">Iba pang app sa Google Play</string>
+    <string name="widget_quick_sticky_shortcut">Mabilisang tala</string>
+    <string name="widget_vibe_sync_unavailable">Hindi available ang VibeSync</string>
+    <string name="widget_database_unavailable">Hindi mabuksan ang naka-encrypt na lokal na database ng mga tala. Walang binagong widget data.</string>
+    <string name="widget_choose_pinned_note">Pumili ng naka-pin na tala</string>
+    <string name="widget_choose_checklist">Pumili ng checklist</string>
+    <string name="widget_no_active_pinned_notes">Walang nakitang aktibong naka-pin na tala. Mag-pin ng tala sa VibeSync, pagkatapos ay i-edit ang widget na ito.</string>
+    <string name="widget_no_active_checklist_notes">Walang nakitang aktibong checklist na tala. Gumawa ng checklist sa VibeSync, pagkatapos ay i-edit ang widget na ito.</string>
+    <string name="widget_locked_note_number">Naka-lock na tala %1$d</string>
+    <string name="widget_untitled_checklist">Walang pamagat na checklist</string>
+    <string name="widget_untitled_note">Walang pamagat na tala</string>
+    <string name="widget_new_color_note">Bagong tala na %1$s</string>
+    <string name="widget_new_color_checklist">Bagong listahan ng gawain na %1$s</string>
+    <string name="widget_checklist_title">Listahan ng mga gawain</string>
+    <string name="widget_locked_note">Naka-lock na tala</string>
+    <string name="widget_locked_note_hint">Naka-lock na tala • I-tap para i-unlock</string>
+    <string name="widget_no_checklist_items">Wala pang item sa listahan</string>
+    <string name="widget_new_note">Bagong tala</string>
+    <string name="widget_pinned_note">Naka-pin na tala</string>
+    <string name="widget_pin_note_prompt">Mag-pin ng tala para lumabas ito rito.</string>
+    <string name="widget_choose_pinned_in_settings">Pumili ng naka-pin na tala sa mga setting ng widget</string>
+    <string name="widget_add_checklist_prompt">Magdagdag ng widget na listahan mula sa menu ng home screen</string>
+    <string name="widget_done">Tapos na</string>
+</resources>

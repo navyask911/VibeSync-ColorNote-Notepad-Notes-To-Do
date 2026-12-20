@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">Σχετικά με εμάς</string>
+    <string name="about_us_mission_heading">Αποστολή</string>
+    <string name="about_us_mission">Δημιουργούμε προϊόντα και συνδέουμε ανθρώπους με προτεραιότητα την ιδιωτικότητα και την ασφάλεια. Αναπτύσσουμε προσεγμένες εφαρμογές Android και εξερευνούμε ιδέες νέας γενιάς στην τεχνητή νοημοσύνη, την ιδιωτικότητα και την ασφάλεια, δημιουργώντας τεχνολογία που βάζει τους ανθρώπους πρώτους.</string>
+    <string name="about_us_ecosystem">Το οικοσύστημα των εφαρμογών μας</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">Ένα πρακτικό εργαλείο PDF για Android που κάνει ευκολότερες τις καθημερινές εργασίες εγγράφων εν κινήσει.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">Μια παιχνιδιάρικη εμπειρία ζωγραφικής που προσφέρει στα παιδιά έναν απλό χώρο για να εξερευνήσουν τη δημιουργικότητά τους.</string>
+    <string name="app_dev_name">Συντόμευση Επιλογών προγραμματιστή</string>
+    <string name="app_dev_desc">Μια εύχρηστη συντόμευση Android για όσους θέλουν ταχύτερη πρόσβαση στις Επιλογές προγραμματιστή της συσκευής τους.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">Μια εφαρμογή ασφάλειας κινητών και antivirus επόμενης γενιάς που βρίσκεται υπό ανάπτυξη. Μείνετε συντονισμένοι!</string>
+    <string name="about_us_website">Επισκεφθείτε τον ιστότοπό μας</string>
+    <string name="about_us_more_apps">Περισσότερες εφαρμογές στο Google Play</string>
+    <string name="widget_quick_sticky_shortcut">Συντόμευση Γρήγορης Σημείωσης</string>
+    <string name="widget_vibe_sync_unavailable">Το VibeSync δεν είναι διαθέσιμο</string>
+    <string name="widget_database_unavailable">Δεν ήταν δυνατό το άνοιγμα της κρυπτογραφημένης τοπικής βάσης σημειώσεων. Δεν άλλαξαν δεδομένα widget.</string>
+    <string name="widget_choose_pinned_note">Επιλογή καρφιτσωμένης σημείωσης</string>
+    <string name="widget_choose_checklist">Επιλογή λίστας ελέγχου</string>
+    <string name="widget_no_active_pinned_notes">Δεν βρέθηκαν ενεργές καρφιτσωμένες σημειώσεις. Καρφιτσώστε μια σημείωση στο VibeSync και έπειτα επεξεργαστείτε αυτό το widget.</string>
+    <string name="widget_no_active_checklist_notes">Δεν βρέθηκαν ενεργές λίστες ελέγχου. Δημιουργήστε μια λίστα στο VibeSync και έπειτα επεξεργαστείτε αυτό το widget.</string>
+    <string name="widget_locked_note_number">Κλειδωμένη σημείωση %1$d</string>
+    <string name="widget_untitled_checklist">Λίστα χωρίς τίτλο</string>
+    <string name="widget_untitled_note">Σημείωση χωρίς τίτλο</string>
+    <string name="widget_new_color_note">Νέα σημείωση %1$s</string>
+    <string name="widget_new_color_checklist">Νέα λίστα %1$s</string>
+    <string name="widget_checklist_title">Λίστα ελέγχου</string>
+    <string name="widget_locked_note">Κλειδωμένη σημείωση</string>
+    <string name="widget_locked_note_hint">Κλειδωμένη σημείωση • Πατήστε για ξεκλείδωμα</string>
+    <string name="widget_no_checklist_items">Δεν υπάρχουν ακόμη στοιχεία λίστας</string>
+    <string name="widget_new_note">Νέα σημείωση</string>
+    <string name="widget_pinned_note">Καρφιτσωμένη σημείωση</string>
+    <string name="widget_pin_note_prompt">Καρφιτσώστε μια σημείωση για να εμφανιστεί εδώ.</string>
+    <string name="widget_choose_pinned_in_settings">Επιλέξτε καρφιτσωμένη σημείωση στις ρυθμίσεις widget.</string>
+    <string name="widget_add_checklist_prompt">Προσθέστε widget λίστας ελέγχου από το μενού της αρχικής οθόνης.</string>
+    <string name="widget_done">Έγινε</string>
+</resources>

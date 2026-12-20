@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VibeSync Notes</string>
+    <string name="about_us_title">અમારા વિશે</string>
+    <string name="about_us_mission_heading">મિશન</string>
+    <string name="about_us_mission">અમે ગોપનીયતા અને સુરક્ષાને પ્રાથમિકતા આપીને ઉત્પાદનો બનાવીએ છીએ અને લોકોને જોડીએ છીએ. અમે વિચારપૂર્વકની Android એપ્લિકેશનો વિકસાવીએ છીએ અને કૃત્રિમ બુદ્ધિ, ગોપનીયતા તથા સુરક્ષાના આગામી પેઢીના વિચારો શોધીએ છીએ, જેથી લોકો પ્રથમ આવે તેવી ટેક્નોલોજી બનાવી શકીએ.</string>
+    <string name="about_us_ecosystem">અમારી મોબાઇલ એપ્લિકેશનોનું ઇકોસિસ્ટમ</string>
+    <string name="app_pdf_name">VibeSync All in ONE PDF Suite</string>
+    <string name="app_pdf_desc">એક ઉપયોગી Android PDF સાધન, જે બહાર હો ત્યારે પણ દૈનિક દસ્તાવેજી કામ સરળ બનાવે છે.</string>
+    <string name="app_kids_name">Kids Drawing Studio</string>
+    <string name="app_kids_desc">ચિત્રકામ અને રંગકામનો રમૂજી અનુભવ, જે બાળકોને તેમની સર્જનાત્મકતા શોધવા માટે સરળ જગ્યા આપે છે.</string>
+    <string name="app_dev_name">ડેવલપર વિકલ્પો શૉર્ટકટ</string>
+    <string name="app_dev_desc">જે વપરાશકર્તાઓ તેમના ઉપકરણમાં Developer Options ઝડપથી ખોલવા માંગે છે તેમના માટે ઉપયોગી Android શૉર્ટકટ.</string>
+    <string name="app_av_name">SafeMobile Antivirus</string>
+    <string name="app_av_desc">આગામી પેઢીની મોબાઇલ સુરક્ષા અને એન્ટિવાયરસ એપ, જે હાલમાં વિકાસ હેઠળ છે. વધુ માહિતી માટે જોડાયેલા રહો!</string>
+    <string name="about_us_website">અમારી વેબસાઇટની મુલાકાત લો</string>
+    <string name="about_us_more_apps">Google Play પર વધુ એપ્લિકેશનો</string>
+    <string name="widget_quick_sticky_shortcut">ઝડપી સ્ટિકી શૉર્ટકટ</string>
+    <string name="widget_vibe_sync_unavailable">VibeSync ઉપલબ્ધ નથી</string>
+    <string name="widget_database_unavailable">એન્ક્રિપ્ટેડ સ્થાનિક નોંધોનો ડેટાબેઝ ખોલી શકાયો નથી. વિજેટ ડેટા બદલાયો નથી.</string>
+    <string name="widget_choose_pinned_note">પિન કરેલી નોંધ પસંદ કરો</string>
+    <string name="widget_choose_checklist">ચેકલિસ્ટ પસંદ કરો</string>
+    <string name="widget_no_active_pinned_notes">સક્રિય પિન કરેલી નોંધો મળી નથી. VibeSyncમાં નોંધ પિન કરો, પછી આ વિજેટ સંપાદિત કરો.</string>
+    <string name="widget_no_active_checklist_notes">સક્રિય ચેકલિસ્ટ નોંધો મળી નથી. VibeSyncમાં ચેકલિસ્ટ બનાવો, પછી આ વિજેટ સંપાદિત કરો.</string>
+    <string name="widget_locked_note_number">લૉક કરેલી નોંધ %1$d</string>
+    <string name="widget_untitled_checklist">શીર્ષક વિનાની ચેકલિસ્ટ</string>
+    <string name="widget_untitled_note">શીર્ષક વિનાની નોંધ</string>
+    <string name="widget_new_color_note">નવી %1$s નોંધ</string>
+    <string name="widget_new_color_checklist">નવી %1$s ચેકલિસ્ટ</string>
+    <string name="widget_checklist_title">ચેકલિસ્ટ</string>
+    <string name="widget_locked_note">લૉક કરેલી નોંધ</string>
+    <string name="widget_locked_note_hint">લૉક કરેલી નોંધ • અનલૉક કરવા ટૅપ કરો</string>
+    <string name="widget_no_checklist_items">હજુ કોઈ ચેકલિસ્ટ આઇટમ નથી</string>
+    <string name="widget_new_note">નવી નોંધ</string>
+    <string name="widget_pinned_note">પિન કરેલી નોંધ</string>
+    <string name="widget_pin_note_prompt">અહીં બતાવવા માટે નોંધ પિન કરો.</string>
+    <string name="widget_choose_pinned_in_settings">વિજેટ સેટિંગ્સમાં પિન કરેલી નોંધ પસંદ કરો.</string>
+    <string name="widget_add_checklist_prompt">હોમ-સ્ક્રીન મેનુમાંથી ચેકલિસ્ટ વિજેટ ઉમેરો.</string>
+    <string name="widget_done">થઈ ગયું</string>
+</resources>
