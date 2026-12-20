@@ -6,8 +6,7 @@ package com.vibesync.shared
  */
 internal object BackupUxCopy {
     private val translations: Map<String, Map<String, String>> = mapOf(
-                    "navigation.emptyNotes" to "Create a text note or checklist to get started.",
-"en-US" to mapOf(
+        "en-US" to mapOf(
             "backup.screenTitle" to "Backup & Restore",
             "backup.portableTitle" to "VibeSync backup (.vibesync)",
             "backup.portableDescription" to "Only restores backups previously created in VibeSync Notes. Does not import from other note apps.",
@@ -17,9 +16,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "Import from another app",
             "welcome.importDescription" to "Import supported ColorNote backup files (.backup/.doc), ColorNote JSON exports, or Markdown/TXT files from your device.",
             "welcome.continue" to "Create your first note",
+            "navigation.emptyNotes" to "Create a text note or checklist to get started.",
         ),
-                    "navigation.emptyNotes" to "أنشئ ملاحظة نصية أو قائمة تحقق للبدء.",
-"ar" to mapOf(
+        "ar" to mapOf(
             "backup.screenTitle" to "النسخ الاحتياطي والاستعادة",
             "backup.portableTitle" to "نسخة VibeSync الاحتياطية (.vibesync)",
             "backup.portableDescription" to "تستعيد فقط النسخ الاحتياطية التي أُنشئت مسبقًا في VibeSync Notes. لا تستورد من تطبيقات الملاحظات الأخرى.",
@@ -29,9 +28,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "استيراد من تطبيق آخر",
             "welcome.importDescription" to "استورد ملفات نسخ ColorNote الاحتياطية المدعومة (.backup/.doc)، أو ملفات JSON المُصدّرة من ColorNote، أو ملفات Markdown/TXT من جهازك.",
             "welcome.continue" to "أنشئ ملاحظتك الأولى",
+            "navigation.emptyNotes" to "أنشئ ملاحظة نصية أو قائمة تحقق للبدء.",
         ),
-                    "navigation.emptyNotes" to "শুরু করতে একটি টেক্সট নোট বা চেকলিস্ট তৈরি করুন।",
-"bn-BD" to mapOf(
+        "bn-BD" to mapOf(
             "backup.screenTitle" to "ব্যাকআপ ও পুনরুদ্ধার",
             "backup.portableTitle" to "VibeSync ব্যাকআপ (.vibesync)",
             "backup.portableDescription" to "শুধু VibeSync Notes-এ আগে তৈরি করা ব্যাকআপই পুনরুদ্ধার করে। অন্য নোট অ্যাপ থেকে আমদানি করে না।",
@@ -41,9 +40,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "অন্য অ্যাপ থেকে আমদানি",
             "welcome.importDescription" to "সমর্থিত ColorNote ব্যাকআপ ফাইল (.backup/.doc), ColorNote JSON এক্সপোর্ট, অথবা আপনার ডিভাইসের Markdown/TXT ফাইল আমদানি করুন।",
             "welcome.continue" to "আপনার প্রথম নোট তৈরি করুন",
+            "navigation.emptyNotes" to "শুরু করতে একটি টেক্সট নোট বা চেকলিস্ট তৈরি করুন।",
         ),
-                    "navigation.emptyNotes" to "Erstelle eine Textnotiz oder Checkliste, um loszulegen.",
-"de-DE" to mapOf(
+        "de-DE" to mapOf(
             "backup.screenTitle" to "Sichern & Wiederherstellen",
             "backup.portableTitle" to "VibeSync-Sicherung (.vibesync)",
             "backup.portableDescription" to "Stellt nur Sicherungen wieder her, die zuvor in VibeSync Notes erstellt wurden. Importiert keine Daten aus anderen Notiz-Apps.",
@@ -53,9 +52,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "Aus einer anderen App importieren",
             "welcome.importDescription" to "Importiere unterstützte ColorNote-Sicherungen (.backup/.doc), ColorNote-JSON-Exporte oder Markdown-/TXT-Dateien von deinem Gerät.",
             "welcome.continue" to "Erste Notiz erstellen",
+            "navigation.emptyNotes" to "Erstelle eine Textnotiz oder Checkliste, um loszulegen.",
         ),
-                    "navigation.emptyNotes" to "Crea una nota de texto o una lista para empezar.",
-"es-ES" to mapOf(
+        "es-ES" to mapOf(
             "backup.screenTitle" to "Copia de seguridad y restauración",
             "backup.portableTitle" to "Copia de seguridad de VibeSync (.vibesync)",
             "backup.portableDescription" to "Solo restaura copias creadas previamente en VibeSync Notes. No importa datos de otras aplicaciones de notas.",
@@ -65,9 +64,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "Importar desde otra aplicación",
             "welcome.importDescription" to "Importa archivos de copia de ColorNote compatibles (.backup/.doc), exportaciones JSON de ColorNote o archivos Markdown/TXT de tu dispositivo.",
             "welcome.continue" to "Crear tu primera nota",
+            "navigation.emptyNotes" to "Crea una nota de texto o una lista para empezar.",
         ),
-                    "navigation.emptyNotes" to "Créez une note texte ou une liste pour commencer.",
-"fr-FR" to mapOf(
+        "fr-FR" to mapOf(
             "backup.screenTitle" to "Sauvegarde et restauration",
             "backup.portableTitle" to "Sauvegarde VibeSync (.vibesync)",
             "backup.portableDescription" to "Restaure uniquement les sauvegardes créées auparavant dans VibeSync Notes. N’importe pas de données depuis d’autres applications de notes.",
@@ -77,9 +76,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "Importer depuis une autre application",
             "welcome.importDescription" to "Importez les fichiers de sauvegarde ColorNote compatibles (.backup/.doc), les exports JSON ColorNote ou les fichiers Markdown/TXT de votre appareil.",
             "welcome.continue" to "Créer votre première note",
+            "navigation.emptyNotes" to "Créez une note texte ou une liste pour commencer.",
         ),
-                    "navigation.emptyNotes" to "Crie uma nota de texto ou uma lista para começar.",
-"pt-BR" to mapOf(
+        "pt-BR" to mapOf(
             "backup.screenTitle" to "Backup e restauração",
             "backup.portableTitle" to "Backup do VibeSync (.vibesync)",
             "backup.portableDescription" to "Restaura apenas backups criados anteriormente no VibeSync Notes. Não importa dados de outros aplicativos de notas.",
@@ -89,9 +88,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "Importar de outro aplicativo",
             "welcome.importDescription" to "Importe arquivos de backup compatíveis do ColorNote (.backup/.doc), exportações JSON do ColorNote ou arquivos Markdown/TXT do seu dispositivo.",
             "welcome.continue" to "Criar sua primeira nota",
+            "navigation.emptyNotes" to "Crie uma nota de texto ou uma lista para começar.",
         ),
-                    "navigation.emptyNotes" to "शुरू करने के लिए एक टेक्स्ट नोट या चेकलिस्ट बनाएं।",
-"hi-IN" to mapOf(
+        "hi-IN" to mapOf(
             "backup.screenTitle" to "बैकअप और पुनर्स्थापना",
             "backup.portableTitle" to "VibeSync बैकअप (.vibesync)",
             "backup.portableDescription" to "यह केवल VibeSync Notes में पहले बनाए गए बैकअप को पुनर्स्थापित करता है। यह अन्य नोट ऐप्स से डेटा आयात नहीं करता।",
@@ -101,9 +100,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "दूसरे ऐप से आयात करें",
             "welcome.importDescription" to "अपने डिवाइस से समर्थित ColorNote बैकअप फ़ाइलें (.backup/.doc), ColorNote JSON एक्सपोर्ट या Markdown/TXT फ़ाइलें आयात करें।",
             "welcome.continue" to "अपना पहला नोट बनाएं",
+            "navigation.emptyNotes" to "शुरू करने के लिए एक टेक्स्ट नोट या चेकलिस्ट बनाएं।",
         ),
-                    "navigation.emptyNotes" to "テキストメモまたはチェックリストを作成して始めましょう。",
-"ja-JP" to mapOf(
+        "ja-JP" to mapOf(
             "backup.screenTitle" to "バックアップと復元",
             "backup.portableTitle" to "VibeSync バックアップ（.vibesync）",
             "backup.portableDescription" to "VibeSync Notes で以前に作成したバックアップのみを復元します。他のメモアプリからのデータ取り込みには対応していません。",
@@ -113,9 +112,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "別のアプリからインポート",
             "welcome.importDescription" to "対応する ColorNote バックアップファイル（.backup/.doc）、ColorNote JSON エクスポート、または端末内の Markdown/TXT ファイルをインポートします。",
             "welcome.continue" to "最初のメモを作成",
+            "navigation.emptyNotes" to "テキストメモまたはチェックリストを作成して始めましょう。",
         ),
-                    "navigation.emptyNotes" to "텍스트 메모 또는 체크리스트를 만들어 시작하세요.",
-"ko-KR" to mapOf(
+        "ko-KR" to mapOf(
             "backup.screenTitle" to "백업 및 복원",
             "backup.portableTitle" to "VibeSync 백업 (.vibesync)",
             "backup.portableDescription" to "VibeSync Notes에서 이전에 만든 백업만 복원합니다. 다른 메모 앱의 데이터는 가져오지 않습니다.",
@@ -125,9 +124,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "다른 앱에서 가져오기",
             "welcome.importDescription" to "지원되는 ColorNote 백업 파일(.backup/.doc), ColorNote JSON 내보내기 또는 기기의 Markdown/TXT 파일을 가져옵니다.",
             "welcome.continue" to "첫 노트 만들기",
+            "navigation.emptyNotes" to "텍스트 메모 또는 체크리스트를 만들어 시작하세요.",
         ),
-                    "navigation.emptyNotes" to "Crea una nota di testo o una checklist per iniziare.",
-"it-IT" to mapOf(
+        "it-IT" to mapOf(
             "backup.screenTitle" to "Backup e ripristino",
             "backup.portableTitle" to "Backup VibeSync (.vibesync)",
             "backup.portableDescription" to "Ripristina solo i backup creati in precedenza in VibeSync Notes. Non importa dati da altre app per note.",
@@ -137,9 +136,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "Importa da un'altra app",
             "welcome.importDescription" to "Importa file di backup ColorNote supportati (.backup/.doc), esportazioni JSON di ColorNote o file Markdown/TXT dal dispositivo.",
             "welcome.continue" to "Crea la tua prima nota",
+            "navigation.emptyNotes" to "Crea una nota di testo o una checklist per iniziare.",
         ),
-                    "navigation.emptyNotes" to "Buat catatan teks atau daftar periksa untuk memulai.",
-"id" to mapOf(
+        "id" to mapOf(
             "backup.screenTitle" to "Cadangkan & Pulihkan",
             "backup.portableTitle" to "Cadangan VibeSync (.vibesync)",
             "backup.portableDescription" to "Hanya memulihkan cadangan yang sebelumnya dibuat di VibeSync Notes. Tidak mengimpor data dari aplikasi catatan lain.",
@@ -149,9 +148,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "Impor dari aplikasi lain",
             "welcome.importDescription" to "Impor file cadangan ColorNote yang didukung (.backup/.doc), ekspor JSON ColorNote, atau file Markdown/TXT dari perangkat Anda.",
             "welcome.continue" to "Buat catatan pertama Anda",
+            "navigation.emptyNotes" to "Buat catatan teks atau daftar periksa untuk memulai.",
         ),
-                    "navigation.emptyNotes" to "Создайте текстовую заметку или список дел, чтобы начать.",
-"ru-RU" to mapOf(
+        "ru-RU" to mapOf(
             "backup.screenTitle" to "Резервное копирование и восстановление",
             "backup.portableTitle" to "Резервная копия VibeSync (.vibesync)",
             "backup.portableDescription" to "Восстанавливает только резервные копии, ранее созданные в VibeSync Notes. Не импортирует данные из других приложений заметок.",
@@ -161,9 +160,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "Импорт из другого приложения",
             "welcome.importDescription" to "Импортируйте поддерживаемые файлы резервных копий ColorNote (.backup/.doc), экспорты ColorNote в JSON или файлы Markdown/TXT с устройства.",
             "welcome.continue" to "Создать первую заметку",
+            "navigation.emptyNotes" to "Создайте текстовую заметку или список дел, чтобы начать.",
         ),
-                    "navigation.emptyNotes" to "Başlamak için bir metin notu veya kontrol listesi oluşturun.",
-"tr-TR" to mapOf(
+        "tr-TR" to mapOf(
             "backup.screenTitle" to "Yedekleme ve Geri Yükleme",
             "backup.portableTitle" to "VibeSync yedeği (.vibesync)",
             "backup.portableDescription" to "Yalnızca daha önce VibeSync Notes içinde oluşturulmuş yedekleri geri yükler. Diğer not uygulamalarından veri içe aktarmaz.",
@@ -173,9 +172,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "Başka bir uygulamadan içe aktar",
             "welcome.importDescription" to "Desteklenen ColorNote yedek dosyalarını (.backup/.doc), ColorNote JSON dışa aktarımlarını veya cihazınızdaki Markdown/TXT dosyalarını içe aktarın.",
             "welcome.continue" to "İlk notunuzu oluşturun",
+            "navigation.emptyNotes" to "Başlamak için bir metin notu veya kontrol listesi oluşturun.",
         ),
-                    "navigation.emptyNotes" to "Tạo ghi chú văn bản hoặc danh sách kiểm tra để bắt đầu.",
-"vi" to mapOf(
+        "vi" to mapOf(
             "backup.screenTitle" to "Sao lưu & Khôi phục",
             "backup.portableTitle" to "Bản sao lưu VibeSync (.vibesync)",
             "backup.portableDescription" to "Chỉ khôi phục các bản sao lưu đã được tạo trước đó trong VibeSync Notes. Không nhập dữ liệu từ ứng dụng ghi chú khác.",
@@ -185,9 +184,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "Nhập từ ứng dụng khác",
             "welcome.importDescription" to "Nhập các tệp sao lưu ColorNote được hỗ trợ (.backup/.doc), bản xuất JSON của ColorNote hoặc tệp Markdown/TXT từ thiết bị.",
             "welcome.continue" to "Tạo ghi chú đầu tiên",
+            "navigation.emptyNotes" to "Tạo ghi chú văn bản hoặc danh sách kiểm tra để bắt đầu.",
         ),
-                    "navigation.emptyNotes" to "สร้างบันทึกข้อความหรือรายการตรวจสอบเพื่อเริ่มต้น",
-"th" to mapOf(
+        "th" to mapOf(
             "backup.screenTitle" to "สำรองและกู้คืน",
             "backup.portableTitle" to "ข้อมูลสำรอง VibeSync (.vibesync)",
             "backup.portableDescription" to "กู้คืนได้เฉพาะข้อมูลสำรองที่สร้างไว้ก่อนหน้านี้ใน VibeSync Notes เท่านั้น ไม่ได้นำเข้าข้อมูลจากแอปจดบันทึกอื่น",
@@ -197,9 +196,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "นำเข้าจากแอปอื่น",
             "welcome.importDescription" to "นำเข้าไฟล์สำรอง ColorNote ที่รองรับ (.backup/.doc), ไฟล์ส่งออก JSON ของ ColorNote หรือไฟล์ Markdown/TXT จากอุปกรณ์",
             "welcome.continue" to "สร้างโน้ตแรกของคุณ",
+            "navigation.emptyNotes" to "สร้างบันทึกข้อความหรือรายการตรวจสอบเพื่อเริ่มต้น",
         ),
-                    "navigation.emptyNotes" to "创建一条文本笔记或清单以开始使用。",
-"zh-CN" to mapOf(
+        "zh-CN" to mapOf(
             "backup.screenTitle" to "备份与恢复",
             "backup.portableTitle" to "VibeSync 备份（.vibesync）",
             "backup.portableDescription" to "仅恢复此前在 VibeSync Notes 中创建的备份，不会从其他笔记应用导入数据。",
@@ -209,9 +208,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "从其他应用导入",
             "welcome.importDescription" to "从设备导入受支持的 ColorNote 备份文件（.backup/.doc）、ColorNote JSON 导出文件或 Markdown/TXT 文件。",
             "welcome.continue" to "创建第一条笔记",
+            "navigation.emptyNotes" to "创建一条文本笔记或清单以开始使用。",
         ),
-                    "navigation.emptyNotes" to "Maak een tekstnotitie of checklist om te beginnen.",
-"nl-NL" to mapOf(
+        "nl-NL" to mapOf(
             "backup.screenTitle" to "Back-up en herstel",
             "backup.portableTitle" to "VibeSync-back-up (.vibesync)",
             "backup.portableDescription" to "Herstelt alleen back-ups die eerder in VibeSync Notes zijn gemaakt. Importeert geen gegevens uit andere notitie-apps.",
@@ -221,9 +220,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "Importeren uit een andere app",
             "welcome.importDescription" to "Importeer ondersteunde ColorNote-back-upbestanden (.backup/.doc), ColorNote-JSON-exportbestanden of Markdown-/TXT-bestanden vanaf je apparaat.",
             "welcome.continue" to "Maak je eerste notitie",
+            "navigation.emptyNotes" to "Maak een tekstnotitie of checklist om te beginnen.",
         ),
-                    "navigation.emptyNotes" to "ప్రారంభించడానికి టెక్స్ట్ నోట్ లేదా చెక్‌లిస్ట్‌ను సృష్టించండి.",
-"te-IN" to mapOf(
+        "te-IN" to mapOf(
             "backup.screenTitle" to "బ్యాకప్ & పునరుద్ధరణ",
             "backup.portableTitle" to "VibeSync బ్యాకప్ (.vibesync)",
             "backup.portableDescription" to "ఇది ముందుగా VibeSync Notes‌లో సృష్టించిన బ్యాకప్‌లను మాత్రమే పునరుద్ధరిస్తుంది. ఇతర నోట్స్ యాప్‌ల నుంచి డేటాను దిగుమతి చేయదు.",
@@ -233,9 +232,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "మరొక యాప్ నుంచి దిగుమతి",
             "welcome.importDescription" to "మీ పరికరం నుంచి మద్దతు ఉన్న ColorNote బ్యాకప్ ఫైళ్లు (.backup/.doc), ColorNote JSON ఎగుమతులు లేదా Markdown/TXT ఫైళ్లను దిగుమతి చేయండి.",
             "welcome.continue" to "మీ మొదటి నోట్‌ను సృష్టించండి",
+            "navigation.emptyNotes" to "ప్రారంభించడానికి టెక్స్ట్ నోట్ లేదా చెక్‌లిస్ట్‌ను సృష్టించండి.",
         ),
-                    "navigation.emptyNotes" to "தொடங்குவதற்கு உரைக் குறிப்பு அல்லது சரிபார்ப்புப் பட்டியலை உருவாக்குங்கள்.",
-"ta-IN" to mapOf(
+        "ta-IN" to mapOf(
             "backup.screenTitle" to "காப்புப்பிரதி மற்றும் மீட்டமை",
             "backup.portableTitle" to "VibeSync காப்புப்பிரதி (.vibesync)",
             "backup.portableDescription" to "VibeSync Notes-இல் முன்பு உருவாக்கப்பட்ட காப்புப்பிரதிகளை மட்டுமே மீட்டமைக்கும். பிற குறிப்பு செயலிகளில் இருந்து தரவை இறக்குமதி செய்யாது.",
@@ -245,9 +244,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "வேறு செயலியில் இருந்து இறக்குமதி",
             "welcome.importDescription" to "உங்கள் சாதனத்திலிருந்து ஆதரிக்கப்படும் ColorNote காப்புப்பிரதி கோப்புகள் (.backup/.doc), ColorNote JSON ஏற்றுமதிகள் அல்லது Markdown/TXT கோப்புகளை இறக்குமதி செய்யுங்கள்.",
             "welcome.continue" to "உங்கள் முதல் குறிப்பை உருவாக்குங்கள்",
+            "navigation.emptyNotes" to "தொடங்குவதற்கு உரைக் குறிப்பு அல்லது சரிபார்ப்புப் பட்டியலை உருவாக்குங்கள்.",
         ),
-                    "navigation.emptyNotes" to "ആരംഭിക്കാൻ ഒരു ടെക്സ്റ്റ് കുറിപ്പോ ചെക്ക്‌ലിസ്റ്റോ സൃഷ്ടിക്കുക.",
-"ml-IN" to mapOf(
+        "ml-IN" to mapOf(
             "backup.screenTitle" to "ബാക്കപ്പും പുനഃസ്ഥാപിക്കലും",
             "backup.portableTitle" to "VibeSync ബാക്കപ്പ് (.vibesync)",
             "backup.portableDescription" to "VibeSync Notes-ൽ മുമ്പ് സൃഷ്ടിച്ച ബാക്കപ്പുകൾ മാത്രമേ പുനഃസ്ഥാപിക്കൂ. മറ്റ് കുറിപ്പ് ആപ്പുകളിൽ നിന്ന് ഡാറ്റ ഇറക്കുമതി ചെയ്യില്ല.",
@@ -257,9 +256,9 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "മറ്റൊരു ആപ്പിൽ നിന്ന് ഇറക്കുമതി ചെയ്യുക",
             "welcome.importDescription" to "നിങ്ങളുടെ ഉപകരണത്തിൽ നിന്ന് പിന്തുണയ്ക്കുന്ന ColorNote ബാക്കപ്പ് ഫയലുകൾ (.backup/.doc), ColorNote JSON എക്സ്പോർട്ടുകൾ, അല്ലെങ്കിൽ Markdown/TXT ഫയലുകൾ ഇറക്കുമതി ചെയ്യുക.",
             "welcome.continue" to "നിങ്ങളുടെ ആദ്യ കുറിപ്പ് സൃഷ്ടിക്കുക",
+            "navigation.emptyNotes" to "ആരംഭിക്കാൻ ഒരു ടെക്സ്റ്റ് കുറിപ്പോ ചെക്ക്‌ലിസ്റ്റോ സൃഷ്ടിക്കുക.",
         ),
-                    "navigation.emptyNotes" to "ಪ್ರಾರಂಭಿಸಲು ಪಠ್ಯ ಟಿಪ್ಪಣಿ ಅಥವಾ ಪರಿಶೀಲನಾಪಟ್ಟಿಯನ್ನು ರಚಿಸಿ.",
-"kn-IN" to mapOf(
+        "kn-IN" to mapOf(
             "backup.screenTitle" to "ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ",
             "backup.portableTitle" to "VibeSync ಬ್ಯಾಕಪ್ (.vibesync)",
             "backup.portableDescription" to "VibeSync Notes‌ನಲ್ಲಿ ಹಿಂದೆ ರಚಿಸಿದ ಬ್ಯಾಕಪ್‌ಗಳನ್ನು ಮಾತ್ರ ಮರುಸ್ಥಾಪಿಸುತ್ತದೆ. ಇತರ ನೋಟ್ ಅಪ್ಲಿಕೇಶನ್‌ಗಳಿಂದ ಡೇಟಾವನ್ನು ಆಮದು ಮಾಡುವುದಿಲ್ಲ.",
@@ -269,6 +268,7 @@ internal object BackupUxCopy {
             "welcome.importHeading" to "ಇನ್ನೊಂದು ಅಪ್ಲಿಕೇಶನ್‌ನಿಂದ ಆಮದು",
             "welcome.importDescription" to "ನಿಮ್ಮ ಸಾಧನದಿಂದ ಬೆಂಬಲಿತ ColorNote ಬ್ಯಾಕಪ್ ಫೈಲ್‌ಗಳು (.backup/.doc), ColorNote JSON ರಫ್ತುಗಳು ಅಥವಾ Markdown/TXT ಫೈಲ್‌ಗಳನ್ನು ಆಮದು ಮಾಡಿ.",
             "welcome.continue" to "ನಿಮ್ಮ ಮೊದಲ ಟಿಪ್ಪಣಿಯನ್ನು ರಚಿಸಿ",
+            "navigation.emptyNotes" to "ಪ್ರಾರಂಭಿಸಲು ಪಠ್ಯ ಟಿಪ್ಪಣಿ ಅಥವಾ ಪರಿಶೀಲನಾಪಟ್ಟಿಯನ್ನು ರಚಿಸಿ.",
         ),
     )
 
