@@ -102,7 +102,7 @@ class NavigationShellRenderTest {
 
 
     @Test
-    fun firstLaunchWelcomeOffersOneTapLocalColorNoteImport() {
+    fun firstLaunchPrioritizesCreatingANoteAndKeepsOtherAppImportSecondary() {
         var importTapped = false
         var continueTapped = false
         composeRule.setContent {
@@ -114,9 +114,51 @@ class NavigationShellRenderTest {
 
         composeRule.onNodeWithTag("welcome-privacy-tagline").fetchSemanticsNode()
         composeRule.onNodeWithText("100% On-Device · Zero Cloud · Your Notes Stay Yours").fetchSemanticsNode()
+        val createNoteTop = composeRule.onNodeWithTag("welcome-continue").fetchSemanticsNode().boundsInRoot.top
+        val importTop = composeRule.onNodeWithTag("welcome-import-notes").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("Creating the first note must appear before the secondary import action.", createNoteTop < importTop)
+        composeRule.onNodeWithText("Create your first note").fetchSemanticsNode()
+        composeRule.onNodeWithText("Import from another app").fetchSemanticsNode()
+        composeRule.onNodeWithText("Import supported ColorNote backup files (.backup/.doc), ColorNote JSON exports, or Markdown/TXT files from your device.").fetchSemanticsNode()
+        assertTrue(
+            "A VibeSync archive restore action must not be shown during first launch.",
+            composeRule.onAllNodesWithText("Restore VibeSync backup (.vibesync)…").fetchSemanticsNodes().isEmpty()
+        )
+
         composeRule.onNodeWithTag("welcome-import-notes").performClick()
-        assertTrue("Welcome import action must invoke the importer hand-off.", importTapped)
-        assertTrue("Importing from welcome also completes the one-time welcome.", !continueTapped)
+        assertTrue("Secondary import action must invoke the ColorNote/file importer hand-off.", importTapped)
+        assertTrue("Using the import action must not invoke the primary create-note action.", !continueTapped)
+    }
+
+    @Test
+    fun backupVaultClearlySeparatesVibeSyncRestoreFromOtherAppImport() {
+        composeRule.setContent {
+            VibeSyncNavigationShell(
+                repository = null,
+                selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                onThemeSelected = {},
+                selectedLanguage = "en-US",
+                onLanguageSelected = {}
+            )
+        }
+        composeRule.onNodeWithTag("feed-app-title").fetchSemanticsNode()
+        composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+        composeRule.onNodeWithTag("drawer-destination-backup-vault").performClick()
+        composeRule.onNodeWithTag("shell-screen-backup-vault").fetchSemanticsNode()
+
+        composeRule.onNodeWithTag("backup-tools-screen-title").fetchSemanticsNode()
+        val restoreHeading = composeRule.onNodeWithTag("backup-vibesync-section-title").fetchSemanticsNode()
+        val restoreButton = composeRule.onNodeWithText("Restore VibeSync backup (.vibesync)…").fetchSemanticsNode()
+        val restoreHelper = composeRule.onNodeWithTag("backup-vibesync-restore-helper").fetchSemanticsNode()
+        val importHeading = composeRule.onNodeWithTag("backup-import-from-another-app-title").fetchSemanticsNode()
+        val importDescription = composeRule.onNodeWithTag("backup-import-from-another-app-description").fetchSemanticsNode()
+
+        assertTrue("VibeSync archive section must be clearly named.", restoreHeading.boundsInRoot.top > 0f)
+        assertTrue("The VibeSync-only helper must appear below its restore action.", restoreHelper.boundsInRoot.top >= restoreButton.boundsInRoot.bottom)
+        assertTrue("Other-app import must be a separate section below VibeSync restore.", importHeading.boundsInRoot.top > restoreHelper.boundsInRoot.bottom)
+        assertTrue("The import explanation must appear under the separate import heading.", importDescription.boundsInRoot.top > importHeading.boundsInRoot.top)
+        composeRule.onNodeWithText("Only restores backups previously created in VibeSync Notes. Does not import from other note apps.").fetchSemanticsNode()
+        composeRule.onNodeWithText("Import from another app").fetchSemanticsNode()
     }
 
     @Test

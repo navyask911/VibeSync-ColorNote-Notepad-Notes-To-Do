@@ -456,7 +456,7 @@ fun BackupToolsScreen(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(StringCatalog.text("backup.screenTitle", selectedLanguage), style = MaterialTheme.typography.titleLarge)
+        Text(StringCatalog.text("backup.screenTitle", selectedLanguage), modifier = Modifier.testTag("backup-tools-screen-title"), style = MaterialTheme.typography.titleLarge)
         Text(
             "Backups are encrypted before they leave the app. The password is used only in memory and is never saved. Import and export run locally.",
             style = MaterialTheme.typography.bodyMedium
@@ -464,8 +464,7 @@ fun BackupToolsScreen(
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(StringCatalog.text("backup.portableTitle", selectedLanguage), style = MaterialTheme.typography.titleMedium)
-                Text(StringCatalog.text("backup.portableDescription", selectedLanguage))
+                Text(StringCatalog.text("backup.portableTitle", selectedLanguage), modifier = Modifier.testTag("backup-vibesync-section-title"), style = MaterialTheme.typography.titleMedium)
                 Button(
             modifier = Modifier.vibeButtonTarget(),
                     onClick = { startBackup(BackupPasswordAction.EXPORT_FILE) },
@@ -478,6 +477,7 @@ fun BackupToolsScreen(
                     enabled = database != null,
             contentPadding = VibeFilledButtonContentPadding,
         ) { VibeButtonLabel(StringCatalog.text("backup.restoreArchive", selectedLanguage)) }
+                Text(StringCatalog.text("backup.portableDescription", selectedLanguage), modifier = Modifier.testTag("backup-vibesync-restore-helper"))
                 if (backupDueAt > 0L) {
                     Text(StringCatalog.text("backup.scheduledDue", selectedLanguage), color = MaterialTheme.colorScheme.primary)
                     Button(
@@ -530,8 +530,8 @@ fun BackupToolsScreen(
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(StringCatalog.text("backup.importTitle", selectedLanguage), style = MaterialTheme.typography.titleMedium)
-                Text(StringCatalog.text("backup.importDescription", selectedLanguage))
+                Text(StringCatalog.text("backup.importTitle", selectedLanguage), modifier = Modifier.testTag("backup-import-from-another-app-title"), style = MaterialTheme.typography.titleMedium)
+                Text(StringCatalog.text("backup.importDescription", selectedLanguage), modifier = Modifier.testTag("backup-import-from-another-app-description"))
                 Button(
             modifier = Modifier.vibeButtonTarget(),onClick = { importOpenLauncher.launch(arrayOf("*/*")) }, enabled = database != null,
             contentPadding = VibeFilledButtonContentPadding,

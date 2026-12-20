@@ -10,11 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,8 +24,8 @@ import com.vibesync.shared.LanguageCatalog
 import com.vibesync.shared.StringCatalog
 
 /**
- * Local-first first-run introduction. The Import notes action opens the existing local-only
- * importer instead of copying data through a cloud or third-party file picker.
+ * Local-first first-run introduction. Creating the first note is the primary action;
+ * supported ColorNote backups and text exports remain available as a secondary local import.
  */
 @Composable
 fun FirstLaunchWelcomeScreen(
@@ -67,38 +66,27 @@ fun FirstLaunchWelcomeScreen(
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(28.dp))
-            Card(Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        StringCatalog.text("welcome.importHeading", selectedLanguage),
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        StringCatalog.text("welcome.importDescription", selectedLanguage),
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center
-                    )
-                    Button(
-                        onClick = onImportFromColorNote,
-                        modifier = (Modifier.fillMaxWidth().testTag("welcome-import-notes")).vibeButtonTarget(),
-            contentPadding = VibeFilledButtonContentPadding,
-        ) {
-                        VibeButtonLabel(StringCatalog.text("backup.importTitle", selectedLanguage))
-                    }
-                }
-            }
-            Spacer(Modifier.height(16.dp))
-            OutlinedButton(
+            Button(
                 onClick = onContinue,
                 modifier = (Modifier.fillMaxWidth().testTag("welcome-continue")).vibeButtonTarget(),
-            contentPadding = VibeFilledButtonContentPadding,
-        ) {
+                contentPadding = VibeFilledButtonContentPadding
+            ) {
                 VibeButtonLabel(StringCatalog.text("welcome.continue", selectedLanguage))
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                StringCatalog.text("welcome.importDescription", selectedLanguage),
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(
+                onClick = onImportFromColorNote,
+                modifier = Modifier.testTag("welcome-import-notes").vibeButtonTarget(),
+                contentPadding = VibeTextButtonContentPadding
+            ) {
+                VibeButtonLabel(StringCatalog.text("welcome.importHeading", selectedLanguage))
             }
         }
     }

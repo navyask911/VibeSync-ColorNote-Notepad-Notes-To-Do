@@ -84,6 +84,30 @@ class ThemeAndLanguageTest {
     }
 
     @Test
+    fun backupAndFirstLaunchCopyIsLocalizedForAllTwentyTwoLocales() {
+        val copyKeys = listOf(
+            "backup.screenTitle",
+            "backup.portableTitle",
+            "backup.portableDescription",
+            "backup.restoreArchive",
+            "backup.importTitle",
+            "backup.importDescription",
+            "welcome.importHeading",
+            "welcome.importDescription",
+            "welcome.continue"
+        )
+        val english = copyKeys.associateWith { StringCatalog.text(it, "en-US") }
+        LanguageCatalog.supported.forEach { locale ->
+            copyKeys.forEach { key ->
+                val value = StringCatalog.text(key, locale.tag)
+                assertTrue("Missing localized backup/welcome copy for $key in ${locale.tag}", value.isNotBlank())
+                assertTrue("Backup/welcome copy fell back to English for $key in ${locale.tag}", value != english.getValue(key) || locale.tag == "en-US")
+            }
+        }
+        assertEquals(441, StringCatalog.englishKeys.size)
+    }
+
+    @Test
     fun exposesExactlyNineStickyColors() {
         assertEquals(9, StickyNotePalette.colors.size)
         assertEquals(9, StickyNotePalette.colors.map { it.name }.toSet().size)
