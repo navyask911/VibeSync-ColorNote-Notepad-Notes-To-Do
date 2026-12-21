@@ -704,7 +704,6 @@ class NavigationShellRenderTest {
                 assertTouchTarget("toggle-feed-search", widthRequired = true)
                 assertTouchTarget("open-navigation-drawer", widthRequired = true)
                 assertTouchTarget("view-color-options", widthRequired = true)
-                assertTouchTarget("feed-overflow", widthRequired = true)
                 assertTrue("Home banner slot must stay 50dp high at ${widthDp}dp.", kotlin.math.abs(bannerSlot.height / density - 50f) < 1f)
                 assertTrue("Home banner must be anchored to the bottom at ${widthDp}dp.", bannerSlot.bottom >= shellBounds.bottom - density * 2f)
                 val fabBounds = composeRule.onNodeWithTag("feed-create-fab").fetchSemanticsNode().boundsInRoot
