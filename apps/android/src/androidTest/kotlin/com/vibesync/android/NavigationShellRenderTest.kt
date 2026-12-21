@@ -786,6 +786,12 @@ class NavigationShellRenderTest {
                 assertTrue("Bulk color picker option must fit within ${widthDp}dp.", colorPickerBounds.left >= shellBounds.left && colorPickerBounds.right <= shellBounds.right)
                 composeRule.onNodeWithTag("bulk-color-pink").performClick()
                 composeRule.waitUntil(5_000) { repository.getNote(note.id)?.colorId == "pink" }
+                // runBulk clears selection after its database write finishes. Wait for the
+                // contextual bar to leave before the next width verifies the normal top bar.
+                composeRule.waitUntil(5_000) {
+                    composeRule.onAllNodesWithTag("multiselect-bottom-actions")
+                        .fetchSemanticsNodes().isEmpty()
+                }
                 composeRule.waitUntil(5_000) {
                     composeRule.onAllNodesWithTag("feed-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
                 }
