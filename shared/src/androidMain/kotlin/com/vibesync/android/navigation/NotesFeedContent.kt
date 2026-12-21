@@ -334,8 +334,11 @@ fun NotesFeedContent(
                                 title = {
                                     Text(
                                         "VibeSync Notes",
-                                        style = (if (maxWidth < 360.dp) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
-                                            .copy(fontWeight = FontWeight.SemiBold),
+                                        style = (if (maxWidth < 360.dp) {
+                                            MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp)
+                                        } else {
+                                            MaterialTheme.typography.titleLarge
+                                        }).copy(fontWeight = FontWeight.SemiBold),
                                         modifier = Modifier.testTag("feed-app-title"),
                                         maxLines = 1,
                                         softWrap = false,

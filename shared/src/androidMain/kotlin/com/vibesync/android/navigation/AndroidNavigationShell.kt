@@ -1311,6 +1311,7 @@ private fun GuardedNoteEditor(
             noteId = noteId,
             selectedLanguage = selectedLanguage,
             noteTextSizeSp = noteTextSizeSp,
+            onNoteTextSizeSpChange = onNoteTextSizeSpChange,
             onBack = onBack,
             onOpenNote = onOpenNote,
         )
