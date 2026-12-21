@@ -386,42 +386,53 @@ fun NotesFeedContent(
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        BulkActionButton(StringCatalog.text("navigation.archive", selectedLanguage), "bulk-archive") {
+                        BulkActionButton(StringCatalog.text("navigation.archive", selectedLanguage), "archive", "bulk-archive") {
                             runBulk { repo, ids -> repo.bulkArchive(ids) }
                         }
-                        BulkActionButton(StringCatalog.text("editor.delete", selectedLanguage), "bulk-trash") {
+                        BulkActionButton(StringCatalog.text("editor.delete", selectedLanguage), "trash", "bulk-trash") {
                             runBulk { repo, ids -> repo.bulkMoveToTrash(ids) }
                         }
-                        BulkActionButton(StringCatalog.text("editor.color", selectedLanguage), "bulk-color") {
+                        BulkActionButton(StringCatalog.text("editor.color", selectedLanguage), "color", "bulk-color") {
                             colorSheetVisible = true
                         }
-                        BulkActionButton(StringCatalog.text("editor.reminder", selectedLanguage), "bulk-reminder") {
+                        BulkActionButton(StringCatalog.text("editor.reminder", selectedLanguage), "reminder", "bulk-reminder") {
                             openReminderPicker()
                         }
+                        val moreOptionsLabel = StringCatalog.text("feed.moreOptionsAccessibility", selectedLanguage)
+                        val moreActionsDescription = StringCatalog.text("feed.moreActionsAccessibility", selectedLanguage)
                         Box(
                             Modifier.weight(1f)
                                 .widthIn(min = 48.dp)
-                                .height(48.dp)
+                                .heightIn(min = 56.dp)
                                 .clickable(
-                                    onClickLabel = StringCatalog.text("feed.moreActionsAccessibility", selectedLanguage),
+                                    onClickLabel = moreActionsDescription,
                                     role = Role.Button
                                 ) { moreActionsExpanded = true }
+                                .semantics { contentDescription = moreActionsDescription }
                                 .testTag("bulk-more"),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                "More",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                softWrap = false
-                            )
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                VibeIconGlyph("more", Modifier.testTag("bulk-more-icon"))
+                                Text(
+                                    moreOptionsLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                             DropdownMenu(
                                 moreActionsExpanded,
                                 onDismissRequest = { moreActionsExpanded = false }
                             ) {
                                 DropdownMenuItem(
                                     text = { Text(StringCatalog.text(if (allSelectedPinned) "editor.unpin" else "editor.pin", selectedLanguage)) },
+                                    leadingIcon = { VibeIconGlyph("pin", Modifier.testTag("bulk-pin-icon")) },
                                     onClick = {
                                         moreActionsExpanded = false
                                         toggleSelectedPin()
@@ -430,6 +441,7 @@ fun NotesFeedContent(
                                 )
                                 DropdownMenuItem(
                                     text = { Text(StringCatalog.text("feed.check", selectedLanguage)) },
+                                    leadingIcon = { VibeIconGlyph("check", Modifier.testTag("bulk-check-icon")) },
                                     onClick = {
                                         moreActionsExpanded = false
                                         checkSelected()
@@ -438,6 +450,7 @@ fun NotesFeedContent(
                                 )
                                 DropdownMenuItem(
                                     text = { Text(StringCatalog.text("feed.duplicate", selectedLanguage)) },
+                                    leadingIcon = { VibeIconGlyph("duplicate", Modifier.testTag("bulk-duplicate-icon")) },
                                     onClick = {
                                         moreActionsExpanded = false
                                         duplicateSelected()
@@ -446,6 +459,7 @@ fun NotesFeedContent(
                                 )
                                 DropdownMenuItem(
                                     text = { Text(StringCatalog.text("feed.send", selectedLanguage)) },
+                                    leadingIcon = { VibeIconGlyph("send", Modifier.testTag("bulk-send-icon")) },
                                     onClick = {
                                         moreActionsExpanded = false
                                         sendSelected()
@@ -455,6 +469,7 @@ fun NotesFeedContent(
                                 if (hasSelectedUnlockedNotes) {
                                     DropdownMenuItem(
                                         text = { Text(StringCatalog.text("editor.lock", selectedLanguage)) },
+                                        leadingIcon = { VibeIconGlyph("lock", Modifier.testTag("bulk-lock-icon")) },
                                         onClick = {
                                             moreActionsExpanded = false
                                             lockSelected()
@@ -465,6 +480,7 @@ fun NotesFeedContent(
                                 if (hasSelectedLockedNotes) {
                                     DropdownMenuItem(
                                         text = { Text(StringCatalog.text("editor.unlock", selectedLanguage)) },
+                                        leadingIcon = { VibeIconGlyph("unlock", Modifier.testTag("bulk-unlock-icon")) },
                                         onClick = {
                                             moreActionsExpanded = false
                                             unlockSelected()
@@ -764,6 +780,7 @@ fun NotesFeedContent(
 @Composable
 private fun RowScope.BulkActionButton(
     label: String,
+    glyph: String,
     tag: String,
     onClick: () -> Unit
 ) {
@@ -771,23 +788,30 @@ private fun RowScope.BulkActionButton(
         modifier = Modifier
             .weight(1f)
             .widthIn(min = 48.dp)
-            .heightIn(min = 48.dp)
+            .heightIn(min = 56.dp)
             .clickable(
                 onClickLabel = label,
                 role = Role.Button,
                 onClick = onClick
             )
+            .semantics { contentDescription = label }
             .testTag(tag),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            VibeIconGlyph(glyph, Modifier.testTag("$tag-icon"))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

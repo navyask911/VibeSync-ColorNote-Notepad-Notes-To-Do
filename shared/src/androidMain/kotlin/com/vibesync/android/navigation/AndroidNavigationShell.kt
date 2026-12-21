@@ -143,9 +143,9 @@ internal fun VibeButtonLabel(text: String) {
 
 /** Locally drawn outlined icons keep the Android shell crisp without an icon-pack dependency. */
 @Composable
-internal fun VibeIconGlyph(glyph: String) {
+internal fun VibeIconGlyph(glyph: String, modifier: Modifier = Modifier) {
     val ink = LocalContentColor.current
-    Canvas(Modifier.size(24.dp)) {
+    Canvas(modifier.size(24.dp)) {
         val unit = size.minDimension / 24f
         val strokeWidth = 1.8f * unit
         val outline = Stroke(strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -203,6 +203,66 @@ internal fun VibeIconGlyph(glyph: String) {
                 line(9f, 3f, 15f, 3f)
                 line(9f, 10f, 9f, 18f)
                 line(15f, 10f, 15f, 18f)
+            }
+            "color", "palette" -> {
+                drawCircle(ink, 8.5f * unit, point(11f, 12f), style = outline)
+                drawCircle(ink, 1.15f * unit, point(8f, 8f), style = outline)
+                drawCircle(ink, 1.15f * unit, point(13f, 7.5f), style = outline)
+                drawCircle(ink, 1.15f * unit, point(16f, 12f), style = outline)
+                line(8f, 17f, 13f, 17f)
+            }
+            "reminder", "bell" -> {
+                val bell = Path().apply {
+                    moveTo(6f * unit, 17f * unit)
+                    lineTo(7.5f * unit, 15f * unit)
+                    lineTo(7.5f * unit, 10f * unit)
+                    cubicTo(7.5f * unit, 4f * unit, 16.5f * unit, 4f * unit, 16.5f * unit, 10f * unit)
+                    lineTo(16.5f * unit, 15f * unit)
+                    lineTo(18f * unit, 17f * unit)
+                    close()
+                }
+                drawPath(bell, SolidColor(ink), style = outline)
+                line(9f, 17f, 15f, 17f)
+                drawCircle(ink, 1.2f * unit, point(12f, 20f), style = outline)
+            }
+            "pin" -> {
+                rounded(7f, 3f, 17f, 13f, 2f)
+                line(9f, 5f, 15f, 11f)
+                line(12f, 13f, 8f, 20f)
+                line(15f, 13f, 19f, 17f)
+            }
+            "duplicate" -> {
+                rounded(7f, 6f, 19f, 21f, 2f)
+                rounded(4f, 3f, 16f, 18f, 2f)
+                line(8f, 8f, 12f, 8f)
+                line(8f, 12f, 12f, 12f)
+            }
+            "send" -> {
+                polyline(3f to 11f, 21f to 3f, 15f to 21f, 11f to 13f, 3f to 11f)
+                line(11f, 13f, 21f, 3f)
+            }
+            "lock" -> {
+                rounded(4f, 10f, 20f, 21f, 2f)
+                val shackle = Path().apply {
+                    moveTo(8f * unit, 10f * unit)
+                    lineTo(8f * unit, 8f * unit)
+                    cubicTo(8f * unit, 2f * unit, 16f * unit, 2f * unit, 16f * unit, 8f * unit)
+                    lineTo(16f * unit, 10f * unit)
+                }
+                drawPath(shackle, SolidColor(ink), style = outline)
+                drawCircle(ink, 1f * unit, point(12f, 15f))
+                line(12f, 16f, 12f, 18f)
+            }
+            "unlock" -> {
+                rounded(4f, 10f, 20f, 21f, 2f)
+                val shackle = Path().apply {
+                    moveTo(8f * unit, 10f * unit)
+                    lineTo(8f * unit, 8f * unit)
+                    cubicTo(8f * unit, 2f * unit, 15f * unit, 2f * unit, 17f * unit, 6f * unit)
+                }
+                drawPath(shackle, SolidColor(ink), style = outline)
+                drawCircle(ink, 1f * unit, point(12f, 15f))
+                line(12f, 16f, 12f, 18f)
             }
             "backup", "☁" -> {
                 val cloud = Path().apply {

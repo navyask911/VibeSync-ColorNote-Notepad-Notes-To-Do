@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
@@ -694,6 +695,18 @@ class NavigationShellRenderTest {
                 composeRule.onNodeWithTag("editor-save").performClick()
 
                 composeRule.onNodeWithTag("feed-note-" + note.id).performTouchInput { longClick() }
+                listOf(
+                    "bulk-archive-icon", "bulk-trash-icon", "bulk-color-icon",
+                    "bulk-reminder-icon", "bulk-more-icon"
+                ).forEach { iconTag ->
+                    composeRule.onNodeWithTag(iconTag, useUnmergedTree = true).assertExists()
+                }
+                val archiveDescription = composeRule.onNodeWithTag("bulk-archive")
+                    .fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)
+                val moreDescription = composeRule.onNodeWithTag("bulk-more")
+                    .fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)
+                assertEquals(listOf("Archive"), archiveDescription)
+                assertEquals(listOf("More actions"), moreDescription)
                 val actionBounds = composeRule.onNodeWithTag("multiselect-bottom-actions").fetchSemanticsNode().boundsInRoot
                 assertTrue("Multi-select actions must stay within ${widthDp}dp.", actionBounds.left >= shellBounds.left && actionBounds.right <= shellBounds.right)
                 listOf("bulk-archive", "bulk-trash", "bulk-color", "bulk-reminder", "bulk-more")
