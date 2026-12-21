@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -94,10 +95,10 @@ class NoteTextSizeSettingsTest {
             }
             composeRule.onNodeWithTag("editor-text-size-increase").assertIsNotEnabled()
             composeRule.onNodeWithTag("editor-title-size-28sp").assertExists()
-            val body28=composeRule.onNodeWithTag("editor-body").fetchSemanticsNode().boundsInRoot
-            val rules28=composeRule.onNodeWithTag("editor-ruled-lines").fetchSemanticsNode().boundsInRoot
-            assertEquals(body28.left,rules28.left,0.5f); assertEquals(body28.top,rules28.top,0.5f)
-            assertEquals(body28.width,rules28.width,0.5f); assertEquals(body28.height,rules28.height,0.5f)
+            val initialBody28=composeRule.onNodeWithTag("editor-body").fetchSemanticsNode().boundsInRoot
+            val initialRules28=composeRule.onNodeWithTag("editor-ruled-lines").fetchSemanticsNode().boundsInRoot
+            assertEquals(initialBody28.left,initialRules28.left,0.5f); assertEquals(initialBody28.top,initialRules28.top,0.5f)
+            assertEquals(initialBody28.width,initialRules28.width,0.5f); assertEquals(initialBody28.height,initialRules28.height,0.5f)
 
             composeRule.onNodeWithTag("editor-save").performClick()
             composeRule.waitUntil(10_000) { composeRule.onAllNodesWithTag("open-navigation-drawer").fetchSemanticsNodes().isNotEmpty() }

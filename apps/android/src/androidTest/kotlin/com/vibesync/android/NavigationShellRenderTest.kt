@@ -634,7 +634,7 @@ class NavigationShellRenderTest {
                     feedTopBarBounds.left >= shellBounds.left && feedTopBarBounds.right <= shellBounds.right
                 )
                 val titleNode = composeRule.onNodeWithTag("feed-app-title").fetchSemanticsNode()
-                val titleText = titleNode.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+                val titleText = titleNode.config[SemanticsProperties.Text].joinToString("") { it.text }
                 assertEquals("VibeSync Notes", titleText)
                 assertTrue(
                     "The full Main Feed title must remain inside the top bar at ${widthDp}dp.",
@@ -765,9 +765,9 @@ class NavigationShellRenderTest {
                     composeRule.onNodeWithTag(iconTag, useUnmergedTree = true).assertExists()
                 }
                 val archiveDescription = composeRule.onNodeWithTag("bulk-archive")
-                    .fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)
+                    .fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
                 val moreDescription = composeRule.onNodeWithTag("bulk-more")
-                    .fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)
+                    .fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
                 assertEquals(listOf("Archive"), archiveDescription)
                 assertEquals(listOf("More actions"), moreDescription)
                 val actionBounds = composeRule.onNodeWithTag("multiselect-bottom-actions").fetchSemanticsNode().boundsInRoot
