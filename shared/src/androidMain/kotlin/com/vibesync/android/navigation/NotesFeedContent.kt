@@ -326,7 +326,8 @@ fun NotesFeedContent(
                         )
                     } else {
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            if (LocalConfiguration.current.screenWidthDp < 360) {
+                            val screenWidthDp = LocalConfiguration.current.screenWidthDp
+                            if (screenWidthDp < 480) {
                                 // A compact fixed-slot row avoids TopAppBar's title-slot
                                 // measurement squeezing the full product title on 320dp screens.
                                 Surface(
@@ -344,12 +345,23 @@ fun NotesFeedContent(
                                         ) { VibeIconGlyph("☰") }
                                         Text(
                                             "VibeSync Notes",
-                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontSize = if (screenWidthDp < 360) 14.sp else MaterialTheme.typography.titleMedium.fontSize,
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
                                             modifier = Modifier.weight(1f).padding(horizontal = 4.dp).testTag("feed-app-title"),
                                             maxLines = 1,
                                             softWrap = false,
                                             overflow = TextOverflow.Clip
                                         )
+                                        if (screenWidthDp >= 360) {
+                                            IconButton(
+                                                onClick = onOpenLanguagePicker,
+                                                modifier = Modifier.testTag("open-language-picker")
+                                                    .semantics { contentDescription = StringCatalog.text("settings.language", selectedLanguage) }
+                                                    .vibeIconButtonTarget()
+                                            ) { VibeIconGlyph("language") }
+                                        }
                                         IconButton(
                                             onClick = {
                                                 searchExpanded = !searchExpanded
