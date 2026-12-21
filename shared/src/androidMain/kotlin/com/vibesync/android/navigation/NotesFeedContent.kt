@@ -325,48 +325,88 @@ fun NotesFeedContent(
                         )
                     } else {
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            val showLanguageAction = maxWidth >= 360.dp
-                            TopAppBar(
-                                modifier = Modifier.testTag("feed-top-bar"),
-                                navigationIcon = {
-                                    IconButton(onClick = onOpenDrawer, modifier = (Modifier.testTag("open-navigation-drawer")).vibeIconButtonTarget()) { VibeIconGlyph("☰") }
-                                },
-                                title = {
-                                    Text(
-                                        "VibeSync Notes",
-                                        style = (if (maxWidth < 360.dp) {
-                                            MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp)
-                                        } else {
-                                            MaterialTheme.typography.titleLarge
-                                        }).copy(fontWeight = FontWeight.SemiBold),
-                                        modifier = Modifier.testTag("feed-app-title"),
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Clip
-                                    )
-                                },
-                                actions = {
-                                    if (showLanguageAction) {
+                            if (maxWidth < 360.dp) {
+                                // A compact fixed-slot row avoids TopAppBar's title-slot
+                                // measurement squeezing the full product title on 320dp screens.
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().testTag("feed-top-bar"),
+                                    color = Color.White,
+                                    contentColor = Color(0xFF26313C)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().height(64.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        IconButton(
+                                            onClick = onOpenDrawer,
+                                            modifier = Modifier.testTag("open-navigation-drawer").vibeIconButtonTarget()
+                                        ) { VibeIconGlyph("☰") }
+                                        Text(
+                                            "VibeSync Notes",
+                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            modifier = Modifier.weight(1f).padding(horizontal = 4.dp).testTag("feed-app-title"),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Clip
+                                        )
+                                        IconButton(
+                                            onClick = {
+                                                searchExpanded = !searchExpanded
+                                                if (!searchExpanded) searchText = ""
+                                            },
+                                            modifier = Modifier.testTag("toggle-feed-search")
+                                                .semantics { contentDescription = StringCatalog.text("feed.searchAccessibility", selectedLanguage) }
+                                                .vibeIconButtonTarget()
+                                        ) { VibeIconGlyph("⌕") }
+                                        IconButton(
+                                            onClick = { viewDialogVisible = true },
+                                            modifier = Modifier.testTag("view-color-options")
+                                                .semantics { contentDescription = StringCatalog.text("feed.viewOptionsAccessibility", selectedLanguage) }
+                                                .vibeIconButtonTarget()
+                                        ) { VibeIconGlyph("▦") }
+                                    }
+                                }
+                            } else {
+                                TopAppBar(
+                                    modifier = Modifier.testTag("feed-top-bar"),
+                                    navigationIcon = {
+                                        IconButton(onClick = onOpenDrawer, modifier = (Modifier.testTag("open-navigation-drawer")).vibeIconButtonTarget()) { VibeIconGlyph("☰") }
+                                    },
+                                    title = {
+                                        Text(
+                                            "VibeSync Notes",
+                                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                                            modifier = Modifier.testTag("feed-app-title"),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Clip
+                                        )
+                                    },
+                                    actions = {
                                         IconButton(
                                             onClick = onOpenLanguagePicker,
                                             modifier = Modifier.testTag("open-language-picker")
                                                 .semantics { contentDescription = StringCatalog.text("settings.language", selectedLanguage) }
                                                 .vibeIconButtonTarget()
                                         ) { VibeIconGlyph("language") }
-                                    }
-                                    IconButton(
-                                        onClick = {
-                                            searchExpanded = !searchExpanded
-                                            if (!searchExpanded) searchText = ""
-                                        },
-                                        modifier = (Modifier.testTag("toggle-feed-search")
-                                            .semantics { contentDescription = StringCatalog.text("feed.searchAccessibility", selectedLanguage) }).vibeIconButtonTarget()
-                                    ) { VibeIconGlyph("⌕") }
-                                    IconButton(onClick = { viewDialogVisible = true }, modifier = (Modifier.testTag("view-color-options")
-                                        .semantics { contentDescription = StringCatalog.text("feed.viewOptionsAccessibility", selectedLanguage) }).vibeIconButtonTarget()) { VibeIconGlyph("▦") }
-                                },
-                                colors = feedTopBarColors
-                            )
+                                        IconButton(
+                                            onClick = {
+                                                searchExpanded = !searchExpanded
+                                                if (!searchExpanded) searchText = ""
+                                            },
+                                            modifier = (Modifier.testTag("toggle-feed-search")
+                                                .semantics { contentDescription = StringCatalog.text("feed.searchAccessibility", selectedLanguage) }).vibeIconButtonTarget()
+                                        ) { VibeIconGlyph("⌕") }
+                                        IconButton(
+                                            onClick = { viewDialogVisible = true },
+                                            modifier = Modifier.testTag("view-color-options")
+                                                .semantics { contentDescription = StringCatalog.text("feed.viewOptionsAccessibility", selectedLanguage) }
+                                                .vibeIconButtonTarget()
+                                        ) { VibeIconGlyph("▦") }
+                                    },
+                                    colors = feedTopBarColors
+                                )
+                            }
                         }
                     }
                     HorizontalDivider(
