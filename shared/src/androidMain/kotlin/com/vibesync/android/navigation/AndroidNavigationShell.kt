@@ -829,6 +829,7 @@ private fun ShellDestinationContent(
             noteId = route.noteId,
             selectedLanguage = selectedLanguage,
             noteTextSizeSp = noteTextSizeSp,
+            onNoteTextSizeSpChange = onNoteTextSizeSpChange,
             onBack = onBackFromNote,
             onOpenNote = onOpenNote,
         )
@@ -1157,6 +1158,7 @@ private fun GuardedNoteEditor(
     noteId: String,
     selectedLanguage: String,
     noteTextSizeSp: Float = AndroidNoteTextSizePreferences.DEFAULT_SP,
+    onNoteTextSizeSpChange: (Float) -> Unit,
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
 ) {
@@ -1237,6 +1239,7 @@ private fun GuardedNoteEditor(
                     noteId = noteId,
                     selectedLanguage = selectedLanguage,
                     noteTextSizeSp = noteTextSizeSp,
+                    onNoteTextSizeSpChange = onNoteTextSizeSpChange,
                     onBack = onBack,
                     onOpenNote = onOpenNote,
                 )
