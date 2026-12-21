@@ -664,7 +664,7 @@ class NavigationShellRenderTest {
                 val filterRowBounds = composeRule.onNodeWithTag("feed-filter-strip").fetchSemanticsNode().boundsInRoot
                 val sortBounds = composeRule.onNodeWithTag("sort-menu").fetchSemanticsNode().boundsInRoot
                 val tagBounds = composeRule.onNodeWithTag("tag-filter").fetchSemanticsNode().boundsInRoot
-                val tagPillBounds = composeRule.onNodeWithTag("tag-filter-pill").fetchSemanticsNode().boundsInRoot
+                val tagPillBounds = composeRule.onNodeWithTag("tag-filter-pill", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
                 val countBounds = composeRule.onNodeWithTag("feed-count-details").fetchSemanticsNode().boundsInRoot
                 assertTrue(
                     "The filter strip must remain inside the ${widthDp}dp viewport.",
