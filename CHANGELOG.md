@@ -4,6 +4,27 @@ All notable changes to VibeSync will be documented in this file.
 
 This project follows the spirit of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries summarize notable product, platform, and repository changes.
 
+## [1.2.0] — 2026-12-21
+
+### Added
+- Added a 22-language localization experience with an in-app language switcher and AppCompat per-app language support, including Arabic right-to-left layout and English fallback for missing translations.
+- Added live note text-size controls from 12–28sp: a Settings control and editor A− / A+ actions in the overflow menu. Ruled-line spacing follows the selected size, and checklist text wraps across lines.
+- Added long-press note controls and editor actions with outlined icons in the contextual bottom action bar and its More menu.
+
+### Changed
+- Applied Tinos serif typography throughout the note experience.
+- Cleaned up the Main Feed top bar by removing its non-functional three-dot overflow, showing the full “VibeSync Notes” title without ellipsis, and aligning the #tag filter pill with the sub-bar controls. The functional Note Editor three-dot overflow remains.
+- Clarified Backup & Restore versus “Import from another app”, added explicit VibeSync-only restore helper copy, and made restore less prominent during first launch.
+- Added an adaptive launcher icon with a foreground asset and #FDF8F2 background.
+- Kept monetization to AdMob banner ads using the configured production identifiers; removed Play Billing and in-app purchases for this release.
+
+### Fixed
+- Corrected ruled-line alignment using TextLayoutResult line geometry, including Kannada text, multiline content, and wrapped URLs.
+
+### Release
+- Bumped the Android app version to 1.2.0 (versionCode 3).
+- Enabled R8 release minification and resource shrinking.
+
 ## [1.1.0] — 2026-12-19
 
 ### Added
