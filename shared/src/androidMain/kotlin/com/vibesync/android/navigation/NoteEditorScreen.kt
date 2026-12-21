@@ -73,6 +73,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -136,6 +138,7 @@ fun NoteEditorScreen(
     noteId: String,
     selectedLanguage: String,
     noteTextSizeSp: Float = AndroidNoteTextSizePreferences.DEFAULT_SP,
+    onNoteTextSizeSpChange: (Float) -> Unit = {},
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
 ) {
@@ -155,7 +158,16 @@ fun NoteEditorScreen(
             Text(StringCatalog.text("editor.noteMissing", selectedLanguage))
         }
         is EditorLoadState.Ready -> ActiveNoteEditor(
-            repository!!, database, state.note, state.items, state.reminders, selectedLanguage, noteTextSizeSp, onBack, onOpenNote,
+            repository = repository!!,
+            database = database,
+            note = state.note,
+            initialItems = state.items,
+            initialReminders = state.reminders,
+            selectedLanguage = selectedLanguage,
+            noteTextSizeSp = noteTextSizeSp,
+            onNoteTextSizeSpChange = onNoteTextSizeSpChange,
+            onBack = onBack,
+            onOpenNote = onOpenNote
         )
     }
 }
@@ -224,6 +236,7 @@ private fun ActiveNoteEditor(
     initialReminders: List<LocalReminder>,
     selectedLanguage: String,
     noteTextSizeSp: Float,
+    onNoteTextSizeSpChange: (Float) -> Unit,
     onBack: () -> Unit,
     onOpenNote: (String) -> Unit,
 ) {
@@ -505,25 +518,38 @@ private fun ActiveNoteEditor(
                 ) { VibeIconGlyph("✓") }
             },
             title = {
-                BasicTextField(
-                    value = title,
-                    onValueChange = { next ->
-                        title = next
-                        recordText(nextTitle = next, deferTextEdit = true, editField = "title")
-                        queueSave(nextTitle = next)
-                    },
-                    modifier = Modifier.fillMaxWidth().testTag("editor-title"),
-                    enabled = editMode,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.titleLarge.copy(
-                        color = currentColor.foreground,
-                        textDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None
-                    ),
-                    decorationBox = { innerTextField ->
-                        if (title.isEmpty()) Text(StringCatalog.text("editor.title", selectedLanguage), style = MaterialTheme.typography.titleLarge, color = currentColor.foreground.copy(alpha = 0.62f))
-                        innerTextField()
-                    }
-                )
+                Box(
+                    Modifier.fillMaxWidth().testTag("editor-title-size-${bodyTextSizeSp.toInt()}sp")
+                ) {
+                    BasicTextField(
+                        value = title,
+                        onValueChange = { next ->
+                            title = next
+                            recordText(nextTitle = next, deferTextEdit = true, editField = "title")
+                            queueSave(nextTitle = next)
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("editor-title"),
+                        enabled = editMode,
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.titleLarge.copy(
+                            color = currentColor.foreground,
+                            fontSize = bodyTextSizeSp.sp,
+                            lineHeight = (bodyTextSizeSp * 1.5f).sp,
+                            textDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None
+                        ),
+                        decorationBox = { innerTextField ->
+                            if (title.isEmpty()) Text(
+                                StringCatalog.text("editor.title", selectedLanguage),
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontSize = bodyTextSizeSp.sp,
+                                    lineHeight = (bodyTextSizeSp * 1.5f).sp
+                                ),
+                                color = currentColor.foreground.copy(alpha = 0.62f)
+                            )
+                            innerTextField()
+                        }
+                    )
+                }
             },
             actions = {
                 Surface(
@@ -535,10 +561,40 @@ private fun ActiveNoteEditor(
                 ) {}
                 Box {
                     IconButton(
-                        onClick = { overflowExpanded = true },
+                        onClick = { overflowExpanded = !overflowExpanded },
                         modifier = (Modifier.testTag("editor-overflow")).vibeIconButtonTarget()
                     ) { VibeIconGlyph("⋮") }
                     DropdownMenu(overflowExpanded, onDismissRequest = { overflowExpanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text(StringCatalog.text("settings.noteTextSizeValue", selectedLanguage, bodyTextSizeSp.toInt())) },
+                            onClick = {},
+                            enabled = false,
+                            modifier = Modifier.testTag("editor-text-size-current")
+                        )
+                        DropdownMenuItem(
+                            text = { Text("A−", fontWeight = FontWeight.SemiBold) },
+                            onClick = {
+                                onNoteTextSizeSpChange(AndroidNoteTextSizePreferences.normalize(bodyTextSizeSp - 1f))
+                                overflowExpanded = false
+                            },
+                            enabled = bodyTextSizeSp > AndroidNoteTextSizePreferences.MIN_SP,
+                            modifier = Modifier.testTag("editor-text-size-decrease")
+                                .semantics {
+                                    contentDescription = StringCatalog.text("settings.noteTextSize", selectedLanguage) + " −"
+                                }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("A+", fontWeight = FontWeight.SemiBold) },
+                            onClick = {
+                                onNoteTextSizeSpChange(AndroidNoteTextSizePreferences.normalize(bodyTextSizeSp + 1f))
+                                overflowExpanded = false
+                            },
+                            enabled = bodyTextSizeSp < AndroidNoteTextSizePreferences.MAX_SP,
+                            modifier = Modifier.testTag("editor-text-size-increase")
+                                .semantics {
+                                    contentDescription = StringCatalog.text("settings.noteTextSize", selectedLanguage) + " +"
+                                }
+                        )
                         DropdownMenuItem(text = { Text(StringCatalog.text(if (pinned) "editor.unpin" else "editor.pin", selectedLanguage)) }, onClick = {
                             pinned = !pinned
                             queueSave(nextPinned = pinned)
@@ -1109,6 +1165,7 @@ private fun ChecklistEditorContent(
     onItemsChanged: (List<ChecklistItem>) -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
+    val checklistLineSpacingPx = with(LocalDensity.current) { (noteTextSizeSp * 1.5f).sp.toPx() }
     val ids = items.map { it.id }
     val focusRequesters = remember(ids) { ids.associateWith { FocusRequester() } }
     val draftFocusRequester = remember(noteId) { FocusRequester() }
@@ -1139,21 +1196,27 @@ private fun ChecklistEditorContent(
     LazyColumn(
         modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp, max = 520.dp)
             .drawBehind {
-                var y = 28.dp.toPx()
+                var y = checklistLineSpacingPx
                 while (y < size.height) {
                     drawLine(
                         color = accent.foreground.copy(alpha = 0.14f),
                         start = Offset(0f, y), end = Offset(size.width, y),
                         strokeWidth = 1.dp.toPx()
                     )
-                    y += 28.dp.toPx()
+                    y += checklistLineSpacingPx
                 }
             }
             .testTag("checklist-items"),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
-            Row(Modifier.fillMaxWidth().background(accent.background.copy(alpha = 0.28f)).padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(accent.background.copy(alpha = 0.28f))
+                    .padding(4.dp)
+                    .testTag("checklist-item-row-size-${noteTextSizeSp.toInt()}sp"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 if (editMode) {
                     Box(
                         Modifier.size(48.dp).pointerInput(item.id, items.size) {
@@ -1181,7 +1244,7 @@ private fun ChecklistEditorContent(
                         value = item.content,
                         onValueChange = { value -> onItemsChanged(items.map { if (it.id == item.id) it.copy(content = value) else it }) },
                         modifier = Modifier.weight(1f).focusRequester(focusRequesters[item.id]!!).testTag("checklist-item-$index"),
-                        singleLine = true,
+                        singleLine = false,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(
                             color = accent.foreground,
                             fontSize = noteTextSizeSp.sp,
@@ -1246,7 +1309,7 @@ private fun ChecklistEditorContent(
                         .padding(start = 60.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)
                         .focusRequester(draftFocusRequester)
                         .testTag("checklist-new-item"),
-                    singleLine = true,
+                    singleLine = false,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = accent.foreground,
                         fontSize = noteTextSizeSp.sp,

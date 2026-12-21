@@ -17,7 +17,12 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTextInput
@@ -29,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import com.vibesync.shared.VibeSyncTypography
 import androidx.compose.ui.layout.Layout
@@ -102,7 +108,7 @@ class NavigationShellRenderTest {
 
 
     @Test
-    fun firstLaunchWelcomeOffersOneTapLocalColorNoteImport() {
+    fun firstLaunchPrioritizesCreatingANoteAndKeepsOtherAppImportSecondary() {
         var importTapped = false
         var continueTapped = false
         composeRule.setContent {
@@ -114,9 +120,107 @@ class NavigationShellRenderTest {
 
         composeRule.onNodeWithTag("welcome-privacy-tagline").fetchSemanticsNode()
         composeRule.onNodeWithText("100% On-Device · Zero Cloud · Your Notes Stay Yours").fetchSemanticsNode()
+        val createNoteTop = composeRule.onNodeWithTag("welcome-continue").fetchSemanticsNode().boundsInRoot.top
+        val importTop = composeRule.onNodeWithTag("welcome-import-notes").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("Creating the first note must appear before the secondary import action.", createNoteTop < importTop)
+        composeRule.onNodeWithText("Create your first note").fetchSemanticsNode()
+        composeRule.onNodeWithText("Import from another app").fetchSemanticsNode()
+        composeRule.onNodeWithText("Import supported ColorNote backup files (.backup/.doc), ColorNote JSON exports, or Markdown/TXT files from your device.").fetchSemanticsNode()
+        assertTrue(
+            "A VibeSync archive restore action must not be shown during first launch.",
+            composeRule.onAllNodesWithText("Restore VibeSync backup (.vibesync)…").fetchSemanticsNodes().isEmpty()
+        )
+
         composeRule.onNodeWithTag("welcome-import-notes").performClick()
-        assertTrue("Welcome import action must invoke the importer hand-off.", importTapped)
-        assertTrue("Importing from welcome also completes the one-time welcome.", !continueTapped)
+        assertTrue("Secondary import action must invoke the ColorNote/file importer hand-off.", importTapped)
+        assertTrue("Using the import action must not invoke the primary create-note action.", !continueTapped)
+    }
+
+    @Test
+    fun backupVaultClearlySeparatesVibeSyncRestoreFromOtherAppImport() {
+        composeRule.setContent {
+            VibeSyncNavigationShell(
+                repository = null,
+                selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                onThemeSelected = {},
+                selectedLanguage = "en-US",
+                onLanguageSelected = {}
+            )
+        }
+        composeRule.onNodeWithTag("feed-app-title").fetchSemanticsNode()
+        composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+        composeRule.onNodeWithTag("drawer-destination-backup-vault").performClick()
+        composeRule.onNodeWithTag("shell-screen-backup-vault").fetchSemanticsNode()
+
+        composeRule.onNodeWithTag("backup-tools-screen-title").fetchSemanticsNode()
+        val restoreHeading = composeRule.onNodeWithTag("backup-vibesync-section-title").fetchSemanticsNode()
+        val restoreButton = composeRule.onNodeWithText("Restore VibeSync backup (.vibesync)…").fetchSemanticsNode()
+        val restoreHelper = composeRule.onNodeWithTag("backup-vibesync-restore-helper", useUnmergedTree = true).fetchSemanticsNode()
+        val importHeading = composeRule.onNodeWithTag("backup-import-from-another-app-title", useUnmergedTree = true).fetchSemanticsNode()
+        val importDescription = composeRule.onNodeWithTag("backup-import-from-another-app-description").fetchSemanticsNode()
+
+        assertTrue("VibeSync archive section must be clearly named.", restoreHeading.boundsInRoot.top > 0f)
+        assertTrue("The VibeSync-only helper must appear below its restore action.", restoreHelper.boundsInRoot.top >= restoreButton.boundsInRoot.bottom)
+        assertTrue("The import explanation must appear under the separate import heading.", importDescription.boundsInRoot.top > importHeading.boundsInRoot.top)
+        val semanticsTreeRoot = composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
+        val semanticsNodeIdsInTreeOrder = mutableListOf<Int>()
+        fun collectSemanticsNodeIds(node: SemanticsNode) {
+            semanticsNodeIdsInTreeOrder += node.id
+            val children: List<SemanticsNode> = node.children
+            children.forEach { child -> collectSemanticsNodeIds(child) }
+        }
+        collectSemanticsNodeIds(semanticsTreeRoot)
+        val restoreHelperTreeIndex = semanticsNodeIdsInTreeOrder.indexOf(restoreHelper.id)
+        val importHeadingTreeIndex = semanticsNodeIdsInTreeOrder.indexOf(importHeading.id)
+        assertTrue(
+            "Both restore and other-app import markers must be present in the semantics tree.",
+            restoreHelperTreeIndex >= 0 && importHeadingTreeIndex >= 0
+        )
+        assertTrue(
+            "The other-app import section must follow the VibeSync restore section in semantics tree order.",
+            importHeadingTreeIndex > restoreHelperTreeIndex
+        )
+        composeRule.onNodeWithText("Only restores backups previously created in VibeSync Notes. Does not import from other note apps.").fetchSemanticsNode()
+        composeRule.onNodeWithText("Import from another app").fetchSemanticsNode()
+    }
+
+    @Test
+    fun emptyFeedFocusesOnCreatingNotesWithoutPromotingBackupRestore() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "empty-feed-focus-" + UUID.randomUUID() + ".db"
+        val database = AndroidEncryptedDatabase.open(context, databaseName)
+        val repository = NotesRepository(database) { System.currentTimeMillis() }
+        try {
+            composeRule.setContent {
+                VibeSyncNavigationShell(
+                    repository = repository,
+                    selectedTheme = VibeTheme.PRIVACY_CLARITY,
+                    onThemeSelected = {},
+                    selectedLanguage = "en-US",
+                    onLanguageSelected = {}
+                )
+            }
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithTag("feed-empty").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("feed-empty").fetchSemanticsNode()
+            composeRule.onNodeWithText("Your local notes will appear here.").fetchSemanticsNode()
+            composeRule.onNodeWithTag("empty-create-text-note").fetchSemanticsNode()
+            composeRule.onNodeWithTag("empty-create-checklist").fetchSemanticsNode()
+            assertTrue(
+                "The empty state must not promote Backup & Vault before the user has notes.",
+                composeRule.onAllNodesWithText("Create a text note or checklist, or import existing notes from Backup & Vault.").fetchSemanticsNodes().isEmpty()
+            )
+            assertTrue(
+                "A VibeSync archive restore action must not be shown in the new-user empty feed.",
+                composeRule.onAllNodesWithText("Restore VibeSync backup (.vibesync)…").fetchSemanticsNodes().isEmpty()
+            )
+        } finally {
+            composeRule.runOnUiThread { composeRule.activity.setContent { } }
+            composeRule.waitForIdle()
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
     }
 
     @Test
@@ -189,7 +293,7 @@ class NavigationShellRenderTest {
     }
 
     @Test
-    fun languageSwitcherIsVisibleOnHomeAndSettingsAndListsAllRequestedLocales() {
+    fun languageSwitcherRemainsAvailableInSettingsAndListsAllRequestedLocales() {
         val originalLocales = AppCompatDelegate.getApplicationLocales()
         val language = mutableStateOf("en-US")
         try {
@@ -230,14 +334,19 @@ class NavigationShellRenderTest {
             }
             assertEquals("The system locale config must expose the same 22 picker locales.", expectedAndroidTags, configuredTags)
 
+            composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+            composeRule.onNodeWithTag("drawer-destination-settings").performClick()
+            composeRule.onNodeWithTag("settings-language-current").fetchSemanticsNode()
+            composeRule.onNodeWithTag("open-language-picker-secondary").fetchSemanticsNode()
+
             val density = composeRule.activity.resources.displayMetrics.density
-            val homeLanguageBounds = composeRule.onNodeWithTag("open-language-picker")
-                .assertExists().fetchSemanticsNode().boundsInRoot
-            assertTrue("The Home language icon must be at least 48dp wide.", homeLanguageBounds.width / density >= 48f)
-            assertTrue("The Home language icon must be at least 48dp high.", homeLanguageBounds.height / density >= 48f)
-            composeRule.onNodeWithTag("open-language-picker").performClick()
+            val settingsLanguageBounds = composeRule.onNodeWithTag("settings-language-selector")
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue("The Settings language control must be at least 48dp wide.", settingsLanguageBounds.width / density >= 48f)
+            assertTrue("The Settings language control must be at least 48dp high.", settingsLanguageBounds.height / density >= 48f)
+            composeRule.onNodeWithTag("settings-language-selector").performClick()
             listOf("language-option-en_us", "language-option-es_es", "language-option-pt_br", "language-option-ar")
-                .forEach { composeRule.onNodeWithTag(it).assertExists() }
+                .forEach { composeRule.onNodeWithTag(it).fetchSemanticsNode() }
 
             // Selecting a picker row must update both the UI state and Android's per-app locale.
             composeRule.onNodeWithTag("language-option-ar").performClick()
@@ -245,14 +354,6 @@ class NavigationShellRenderTest {
             assertEquals("ar", language.value)
             assertEquals("ar", AppCompatDelegate.getApplicationLocales().toLanguageTags())
 
-            composeRule.onNodeWithTag("open-navigation-drawer").performClick()
-            composeRule.onNodeWithTag("drawer-destination-settings").performClick()
-            composeRule.onNodeWithTag("settings-language-current").assertExists()
-            composeRule.onNodeWithTag("open-language-picker-secondary").assertExists()
-            val settingsLanguageBounds = composeRule.onNodeWithTag("settings-language-selector")
-                .assertExists().fetchSemanticsNode().boundsInRoot
-            assertTrue("The Settings language icon must be at least 48dp wide.", settingsLanguageBounds.width / density >= 48f)
-            assertTrue("The Settings language icon must be at least 48dp high.", settingsLanguageBounds.height / density >= 48f)
             composeRule.onNodeWithTag("settings-language-selector").performClick()
             composeRule.onNodeWithTag("language-option-fr_fr").performClick()
             composeRule.waitForIdle()
@@ -453,7 +554,7 @@ class NavigationShellRenderTest {
     }
 
     @Test
-    fun compactAndNormalPhoneWidthsKeepDrawerFeedColorAndEditorControlsInsideViewport() {
+    fun compactAndNormalPhoneWidthsKeepFullFeedTitleAlignedFiltersAndEditorControlsInsideViewport() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "ui-width-" + UUID.randomUUID() + ".db"
         val database = AndroidEncryptedDatabase.open(context, databaseName)
@@ -481,8 +582,15 @@ class NavigationShellRenderTest {
                         density = baseDensity.density * (maxWidth / targetWidthDp),
                         fontScale = baseDensity.fontScale
                     )
+                    // Simulate Android's window-width configuration as well as its logical density.
+                    val simulatedConfiguration = Configuration(
+                        androidx.compose.ui.platform.LocalConfiguration.current
+                    ).apply {
+                        screenWidthDp = widthDpState.intValue
+                    }
                     androidx.compose.runtime.CompositionLocalProvider(
-                        androidx.compose.ui.platform.LocalDensity provides simulatedDensity
+                        androidx.compose.ui.platform.LocalDensity provides simulatedDensity,
+                        androidx.compose.ui.platform.LocalConfiguration provides simulatedConfiguration
                     ) {
                         VibeSyncNavigationShell(
                             repository = repository,
@@ -527,6 +635,62 @@ class NavigationShellRenderTest {
                 val bannerSlot = composeRule.onNodeWithTag("feed-ad-compact-slot").fetchSemanticsNode().boundsInRoot
                 // Bounds are in pixels; divide by the simulated logical density for dp assertions.
                 val density = shellBounds.width / widthDp
+                val feedTopBarBounds = composeRule.onNodeWithTag("feed-top-bar").fetchSemanticsNode().boundsInRoot
+                assertTrue(
+                    "The Main Feed top bar must remain inside the ${widthDp}dp viewport.",
+                    feedTopBarBounds.left >= shellBounds.left && feedTopBarBounds.right <= shellBounds.right
+                )
+                val titleNode = composeRule.onNodeWithTag("feed-app-title").fetchSemanticsNode()
+                val titleText = titleNode.config[SemanticsProperties.Text].joinToString("") { it.text }
+                assertEquals("VibeSync Notes", titleText)
+                assertTrue(
+                    "The full Main Feed title must remain inside the top bar at ${widthDp}dp.",
+                    titleNode.boundsInRoot.left >= feedTopBarBounds.left &&
+                        titleNode.boundsInRoot.right <= feedTopBarBounds.right
+                )
+                val titleLayoutResults = mutableListOf<TextLayoutResult>()
+                composeRule.onNodeWithTag("feed-app-title").performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                    it(titleLayoutResults)
+                }
+                assertEquals("A single title layout result is expected.", 1, titleLayoutResults.size)
+                assertTrue(
+                    "VibeSync Notes must not overflow or truncate at ${widthDp}dp.",
+                    !titleLayoutResults.single().didOverflowWidth
+                )
+                assertTrue(
+                    "The dead Main Feed overflow button must be absent at ${widthDp}dp.",
+                    composeRule.onAllNodesWithTag("feed-overflow").fetchSemanticsNodes().isEmpty()
+                )
+                val languageActionCount = composeRule.onAllNodesWithTag("open-language-picker").fetchSemanticsNodes().size
+                if (widthDp < 360) {
+                    assertEquals("The Language globe moves out of the compact top bar.", 0, languageActionCount)
+                } else {
+                    assertEquals("The Language globe remains in the standard-width top bar.", 1, languageActionCount)
+                }
+
+                val filterRowBounds = composeRule.onNodeWithTag("feed-filter-strip").fetchSemanticsNode().boundsInRoot
+                val sortBounds = composeRule.onNodeWithTag("sort-menu").fetchSemanticsNode().boundsInRoot
+                val tagBounds = composeRule.onNodeWithTag("tag-filter").fetchSemanticsNode().boundsInRoot
+                val tagPillBounds = composeRule.onNodeWithTag("tag-filter-pill", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val countBounds = composeRule.onNodeWithTag("feed-count-details").fetchSemanticsNode().boundsInRoot
+                assertTrue(
+                    "The filter strip must remain inside the ${widthDp}dp viewport.",
+                    filterRowBounds.left >= shellBounds.left && filterRowBounds.right <= shellBounds.right
+                )
+                listOf("sort-menu" to sortBounds, "tag-filter" to tagBounds, "feed-count-details" to countBounds)
+                    .forEach { (tag, bounds) ->
+                        assertTrue("$tag must retain a 48dp filter-row target at ${widthDp}dp.", bounds.height + 0.5f >= 48f * density)
+                        assertTrue("$tag must remain within the filter strip.", bounds.left >= filterRowBounds.left && bounds.right <= filterRowBounds.right)
+                    }
+                val verticalCenters = listOf(sortBounds, tagBounds, countBounds).map { (it.top + it.bottom) / 2f }
+                assertTrue(
+                    "Sort, tag, and count controls must share a common vertical center at ${widthDp}dp.",
+                    verticalCenters.maxOrNull()!! - verticalCenters.minOrNull()!! <= density
+                )
+                assertTrue(
+                    "The visible tag pill should use the compact 32dp height.",
+                    kotlin.math.abs(tagPillBounds.height / density - 32f) < 1f
+                )
                 fun assertTouchTarget(tag: String, widthRequired: Boolean = false) {
                     val bounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
                     // Semantics bounds are integer physical pixels while Compose min sizes are dp.
@@ -547,7 +711,6 @@ class NavigationShellRenderTest {
                 assertTouchTarget("toggle-feed-search", widthRequired = true)
                 assertTouchTarget("open-navigation-drawer", widthRequired = true)
                 assertTouchTarget("view-color-options", widthRequired = true)
-                assertTouchTarget("feed-overflow", widthRequired = true)
                 assertTrue("Home banner slot must stay 50dp high at ${widthDp}dp.", kotlin.math.abs(bannerSlot.height / density - 50f) < 1f)
                 assertTrue("Home banner must be anchored to the bottom at ${widthDp}dp.", bannerSlot.bottom >= shellBounds.bottom - density * 2f)
                 val fabBounds = composeRule.onNodeWithTag("feed-create-fab").fetchSemanticsNode().boundsInRoot
@@ -591,9 +754,29 @@ class NavigationShellRenderTest {
                 assertTouchTarget("editor-color-swatch", widthRequired = true)
                 assertTouchTarget("editor-undo")
                 assertTouchTarget("editor-redo")
+                if (widthDp == 320) {
+                    composeRule.onNodeWithTag("editor-overflow").performClick()
+                    composeRule.onNodeWithTag("editor-menu-pin").fetchSemanticsNode()
+                    composeRule.onNodeWithTag("editor-menu-reminder").fetchSemanticsNode()
+                    composeRule.onNodeWithTag("editor-menu-export").fetchSemanticsNode()
+                    composeRule.onNodeWithTag("editor-menu-pin").performClick()
+                    composeRule.waitUntil(5_000) { repository.getNote(note.id)?.isPinned == true }
+                }
                 composeRule.onNodeWithTag("editor-save").performClick()
 
                 composeRule.onNodeWithTag("feed-note-" + note.id).performTouchInput { longClick() }
+                listOf(
+                    "bulk-archive-icon", "bulk-trash-icon", "bulk-color-icon",
+                    "bulk-reminder-icon", "bulk-more-icon"
+                ).forEach { iconTag ->
+                    composeRule.onNodeWithTag(iconTag, useUnmergedTree = true).assertExists()
+                }
+                val archiveDescription = composeRule.onNodeWithTag("bulk-archive")
+                    .fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
+                val moreDescription = composeRule.onNodeWithTag("bulk-more")
+                    .fetchSemanticsNode().config[SemanticsProperties.ContentDescription]
+                assertEquals(listOf("Archive"), archiveDescription)
+                assertEquals(listOf("More actions"), moreDescription)
                 val actionBounds = composeRule.onNodeWithTag("multiselect-bottom-actions").fetchSemanticsNode().boundsInRoot
                 assertTrue("Multi-select actions must stay within ${widthDp}dp.", actionBounds.left >= shellBounds.left && actionBounds.right <= shellBounds.right)
                 listOf("bulk-archive", "bulk-trash", "bulk-color", "bulk-reminder", "bulk-more")
@@ -610,6 +793,12 @@ class NavigationShellRenderTest {
                 assertTrue("Bulk color picker option must fit within ${widthDp}dp.", colorPickerBounds.left >= shellBounds.left && colorPickerBounds.right <= shellBounds.right)
                 composeRule.onNodeWithTag("bulk-color-pink").performClick()
                 composeRule.waitUntil(5_000) { repository.getNote(note.id)?.colorId == "pink" }
+                // runBulk clears selection after its database write finishes. Wait for the
+                // contextual bar to leave before the next width verifies the normal top bar.
+                composeRule.waitUntil(5_000) {
+                    composeRule.onAllNodesWithTag("multiselect-bottom-actions")
+                        .fetchSemanticsNodes().isEmpty()
+                }
                 composeRule.waitUntil(5_000) {
                     composeRule.onAllNodesWithTag("feed-note-" + note.id).fetchSemanticsNodes().isNotEmpty()
                 }

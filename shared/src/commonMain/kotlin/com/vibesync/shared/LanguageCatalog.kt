@@ -524,7 +524,7 @@ object StringCatalog {
         val normalizedTag = languageTag.replace('_', '-')
         val localized = translations.entries.firstOrNull { it.key.equals(normalizedTag, ignoreCase = true) }?.value?.get(key)
             ?: translations.entries.firstOrNull { it.key.equals(normalizedTag.substringBefore('-'), ignoreCase = true) }?.value?.get(key)
-        var value = localized ?: english[key] ?: key
+        var value = BackupUxCopy.text(key, normalizedTag) ?: localized ?: english[key] ?: key
         arguments.forEachIndexed { index, argument ->
             val replacement = argument?.toString() ?: ""
             val position = index + 1

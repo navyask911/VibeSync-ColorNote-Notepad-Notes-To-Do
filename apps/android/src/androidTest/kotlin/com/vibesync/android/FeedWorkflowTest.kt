@@ -673,6 +673,7 @@ class FeedWorkflowTest {
         val checklist = repository.createNote(type = NoteType.CHECKLIST, title = checklistTitle)
         val checklistItemId = UUID.randomUUID().toString()
         var duplicateId: String? = null
+        var openedNoteId: String? = null
         try {
             repository.upsertChecklistItem(
                 ChecklistItem(checklistItemId, checklist.id, "Finish draft", false, 0L, 1_000L)
@@ -686,7 +687,7 @@ class FeedWorkflowTest {
                         databaseLoading = false,
                         databaseFailed = false,
                         selectedLanguage = LanguageCatalog.DEFAULT_LANGUAGE_TAG,
-                        onOpenNote = {},
+                        onOpenNote = { openedNoteId = it },
                         isPremium = false
                     )
                 }
@@ -695,12 +696,27 @@ class FeedWorkflowTest {
                 composeRule.onAllNodesWithTag("feed-note-" + checklist.id).fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithTag("feed-note-" + checklist.id).performTouchInput { longClick() }
+            listOf(
+                "bulk-archive-icon", "bulk-trash-icon", "bulk-color-icon",
+                "bulk-reminder-icon", "bulk-more-icon"
+            ).forEach { iconTag ->
+                composeRule.onNodeWithTag(iconTag, useUnmergedTree = true).assertExists()
+            }
+            listOf("Archive", "Delete", "Color", "Reminder", "More options").forEach { label ->
+                composeRule.onNodeWithText(label).assertExists()
+            }
+            listOf("bulk-archive", "bulk-trash", "bulk-color", "bulk-reminder", "bulk-more")
+                .forEach { composeRule.onNodeWithTag(it).assertExists() }
             composeRule.onNodeWithTag("bulk-more").performClick()
             composeRule.waitUntil(5_000) {
                 composeRule.onAllNodesWithTag("bulk-check").fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithTag("bulk-duplicate").assertExists()
             composeRule.onNodeWithTag("bulk-send").assertExists()
+            listOf("bulk-pin-icon", "bulk-check-icon", "bulk-duplicate-icon", "bulk-send-icon", "bulk-lock-icon")
+                .forEach { iconTag ->
+                    composeRule.onNodeWithTag(iconTag, useUnmergedTree = true).assertExists()
+                }
             composeRule.onNodeWithTag("bulk-check").performClick()
             composeRule.waitUntil(5_000) {
                 repository.getNote(checklist.id)?.isComplete == true
@@ -733,6 +749,14 @@ class FeedWorkflowTest {
             assertTrue("Vault lock creation is available without an in-app purchase.", repository.getNote(checklist.id)?.isLocked == true)
             assertTrue("Locking a note must persist its Keystore key binding in the same SQLCipher database.",
                 vaultManager.hasNoteKeyRow(store.database, checklist.id))
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodesWithTag("feed-note-" + checklist.id).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("feed-note-" + checklist.id).performTouchInput { longClick() }
+            composeRule.onNodeWithTag("bulk-more").performClick()
+            composeRule.onNodeWithTag("bulk-unlock-icon", useUnmergedTree = true).assertExists()
+            composeRule.onNodeWithTag("bulk-unlock").performClick()
+            assertEquals("Unlock must hand the selected locked note to the guarded editor route.", checklist.id, openedNoteId)
         } finally {
             val generatedNotes = repository.listFeed(FeedQuery()).all
                 .map { it.note }
@@ -806,7 +830,10 @@ class FeedWorkflowTest {
             composeRule.onNodeWithTag("open-navigation-drawer").assertExists()
             composeRule.onNodeWithTag("toggle-feed-search").assertExists()
             composeRule.onNodeWithTag("view-color-options").assertExists()
-            composeRule.onNodeWithTag("feed-overflow").assertExists()
+            assertTrue(
+                "The Main Feed must not expose its non-functional overflow action.",
+                composeRule.onAllNodesWithTag("feed-overflow").fetchSemanticsNodes().isEmpty()
+            )
 
             composeRule.onNodeWithTag("feed-filter-strip").assertExists()
             composeRule.onNodeWithTag("sort-menu").assertExists()
@@ -816,9 +843,9 @@ class FeedWorkflowTest {
             composeRule.onNodeWithText("Details · 0").assertExists()
 
             composeRule.onNodeWithText("Your local notes will appear here.").assertExists()
-            composeRule.onNodeWithText(
-                "Create a text note or checklist, or import existing notes from Backup & Vault."
-            ).assertExists()
+            assertTextDoesNotExist("Create a text note or checklist, or import existing notes from Backup & Vault.")
+            composeRule.onNodeWithText("New text note").assertExists()
+            composeRule.onNodeWithText("New checklist").assertExists()
             composeRule.onNodeWithTag("empty-create-text-note").assertExists()
             composeRule.onNodeWithTag("empty-create-checklist").assertExists()
 
