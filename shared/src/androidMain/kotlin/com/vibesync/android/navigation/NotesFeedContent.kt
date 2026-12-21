@@ -325,7 +325,7 @@ fun NotesFeedContent(
                         )
                     } else {
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            if (maxWidth < 360.dp) {
+                            if (maxWidth < 336.dp) {
                                 // A compact fixed-slot row avoids TopAppBar's title-slot
                                 // measurement squeezing the full product title on 320dp screens.
                                 Surface(
