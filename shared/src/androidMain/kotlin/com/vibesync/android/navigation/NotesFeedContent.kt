@@ -550,7 +550,8 @@ fun NotesFeedContent(
                         modifier = Modifier
                             .widthIn(min = 48.dp, max = 88.dp)
                             .heightIn(min = 48.dp)
-                            .clickable(role = Role.Button) { tagMenuExpanded = true }
+                            .clickable(role = Role.Checkbox) { tagMenuExpanded = true }
+                            .semantics { selected = selectedTagId != null }
                             .testTag("tag-filter"),
                         contentAlignment = Alignment.Center
                     ) {
