@@ -830,7 +830,10 @@ class FeedWorkflowTest {
             composeRule.onNodeWithTag("open-navigation-drawer").assertExists()
             composeRule.onNodeWithTag("toggle-feed-search").assertExists()
             composeRule.onNodeWithTag("view-color-options").assertExists()
-            composeRule.onNodeWithTag("feed-overflow").assertExists()
+            assertTrue(
+                "The Main Feed must not expose its non-functional overflow action.",
+                composeRule.onAllNodesWithTag("feed-overflow").fetchSemanticsNodes().isEmpty()
+            )
 
             composeRule.onNodeWithTag("feed-filter-strip").assertExists()
             composeRule.onNodeWithTag("sort-menu").assertExists()

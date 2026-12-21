@@ -86,7 +86,6 @@ fun NotesFeedContent(
     var selectedIds by rememberSaveable(status) { mutableStateOf(emptyList<String>()) }
     var tagMenuExpanded by remember { mutableStateOf(false) }
     var sortMenuExpanded by remember { mutableStateOf(false) }
-    var overflowExpanded by remember { mutableStateOf(false) }
     var createPickerVisible by rememberSaveable { mutableStateOf(false) }
     var viewDialogVisible by rememberSaveable { mutableStateOf(false) }
     var colorSheetVisible by rememberSaveable { mutableStateOf(false) }
@@ -324,50 +323,46 @@ fun NotesFeedContent(
                             colors = feedTopBarColors
                         )
                     } else {
-                        TopAppBar(
-                            modifier = Modifier.testTag("feed-top-bar"),
-                            navigationIcon = {
-                                IconButton(onClick = onOpenDrawer, modifier = (Modifier.testTag("open-navigation-drawer")).vibeIconButtonTarget()) { VibeIconGlyph("☰") }
-                            },
-                            title = {
-                                Text(
-                                    "VibeSync Notes",
-                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                                    modifier = Modifier.testTag("feed-app-title"),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            actions = {
-                                IconButton(
-                                    onClick = onOpenLanguagePicker,
-                                    modifier = Modifier.testTag("open-language-picker")
-                                        .semantics { contentDescription = StringCatalog.text("settings.language", selectedLanguage) }
-                                        .vibeIconButtonTarget()
-                                ) { VibeIconGlyph("language") }
-                                IconButton(
-                                    onClick = {
-                                        searchExpanded = !searchExpanded
-                                        if (!searchExpanded) searchText = ""
-                                    },
-                                    modifier = (Modifier.testTag("toggle-feed-search")
-                                        .semantics { contentDescription = StringCatalog.text("feed.searchAccessibility", selectedLanguage) }).vibeIconButtonTarget()
-                                ) { VibeIconGlyph("⌕") }
-                                IconButton(onClick = { viewDialogVisible = true }, modifier = (Modifier.testTag("view-color-options")
-                                    .semantics { contentDescription = StringCatalog.text("feed.viewOptionsAccessibility", selectedLanguage) }).vibeIconButtonTarget()) { VibeIconGlyph("▦") }
-                                Box {
-                                    IconButton(onClick = { overflowExpanded = true }, modifier = (Modifier.testTag("feed-overflow")
-                                        .semantics { contentDescription = StringCatalog.text("feed.moreOptionsAccessibility", selectedLanguage) }).vibeIconButtonTarget()) { VibeIconGlyph("⋮") }
-                                    DropdownMenu(overflowExpanded, onDismissRequest = { overflowExpanded = false }) {
-                                        if (status == NoteStatus.TRASH) DropdownMenuItem(
-                                            text = { Text(StringCatalog.text("feed.emptyTrash", selectedLanguage)) },
-                                            onClick = { emptyTrashConfirmation = true; overflowExpanded = false }
-                                        )
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val showLanguageAction = maxWidth >= 360.dp
+                            TopAppBar(
+                                modifier = Modifier.testTag("feed-top-bar"),
+                                navigationIcon = {
+                                    IconButton(onClick = onOpenDrawer, modifier = (Modifier.testTag("open-navigation-drawer")).vibeIconButtonTarget()) { VibeIconGlyph("☰") }
+                                },
+                                title = {
+                                    Text(
+                                        "VibeSync Notes",
+                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                                        modifier = Modifier.testTag("feed-app-title"),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Clip
+                                    )
+                                },
+                                actions = {
+                                    if (showLanguageAction) {
+                                        IconButton(
+                                            onClick = onOpenLanguagePicker,
+                                            modifier = Modifier.testTag("open-language-picker")
+                                                .semantics { contentDescription = StringCatalog.text("settings.language", selectedLanguage) }
+                                                .vibeIconButtonTarget()
+                                        ) { VibeIconGlyph("language") }
                                     }
-                                }
-                            },
-                            colors = feedTopBarColors
-                        )
+                                    IconButton(
+                                        onClick = {
+                                            searchExpanded = !searchExpanded
+                                            if (!searchExpanded) searchText = ""
+                                        },
+                                        modifier = (Modifier.testTag("toggle-feed-search")
+                                            .semantics { contentDescription = StringCatalog.text("feed.searchAccessibility", selectedLanguage) }).vibeIconButtonTarget()
+                                    ) { VibeIconGlyph("⌕") }
+                                    IconButton(onClick = { viewDialogVisible = true }, modifier = (Modifier.testTag("view-color-options")
+                                        .semantics { contentDescription = StringCatalog.text("feed.viewOptionsAccessibility", selectedLanguage) }).vibeIconButtonTarget()) { VibeIconGlyph("▦") }
+                                },
+                                colors = feedTopBarColors
+                            )
+                        }
                     }
                     HorizontalDivider(
                         modifier = Modifier.fillMaxWidth().testTag("feed-top-divider"),
@@ -551,20 +546,37 @@ fun NotesFeedContent(
                         }
                     }
                     Text("·", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF9AA3AB), modifier = Modifier.testTag("feed-filter-separator"))
-                    Box {
-                        FilterChip(
-                            selected = selectedTagId != null,
-                            onClick = { tagMenuExpanded = true },
-                            label = {
+                    Box(
+                        modifier = Modifier
+                            .widthIn(min = 48.dp, max = 88.dp)
+                            .heightIn(min = 48.dp)
+                            .clickable(role = Role.Button) { tagMenuExpanded = true }
+                            .testTag("tag-filter"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            modifier = Modifier
+                                .widthIn(min = 48.dp, max = 88.dp)
+                                .height(32.dp)
+                                .testTag("tag-filter-pill"),
+                            shape = RoundedCornerShape(50),
+                            color = if (selectedTagId != null) MaterialTheme.colorScheme.secondaryContainer else Color.White,
+                            contentColor = if (selectedTagId != null) MaterialTheme.colorScheme.onSecondaryContainer else Color(0xFF59636D),
+                            border = BorderStroke(
+                                1.dp,
+                                if (selectedTagId != null) MaterialTheme.colorScheme.secondary else Color(0xFFDCE2E7)
+                            )
+                        ) {
+                            Box(Modifier.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                                 Text(
-                                    selectedTag?.let { "#$it" } ?: "#tag",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    selectedTag?.let { "#${it}" } ?: "#tag",
+                                    style = MaterialTheme.typography.bodySmall,
                                     maxLines = 1,
-                                    softWrap = false
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                            },
-                            modifier = (Modifier.testTag("tag-filter")).vibeButtonTarget()
-                        )
+                            }
+                        }
                         DropdownMenu(tagMenuExpanded, onDismissRequest = { tagMenuExpanded = false }) {
                             DropdownMenuItem(text = { Text(StringCatalog.text("feed.allTags", selectedLanguage)) }, onClick = { selectedTagId = null; tagMenuExpanded = false })
                             tagCounts.forEach { item ->
@@ -575,6 +587,7 @@ fun NotesFeedContent(
                             }
                         }
                     }
+
                     if (selectedColor != null) {
                         val color = StickyNotePalette.colors.first { it.name.equals(selectedColor, true) }
                         TextButton(
@@ -584,14 +597,19 @@ fun NotesFeedContent(
                         ) { VibeButtonLabel(color.displayName + " ×") }
                     }
                     Spacer(Modifier.weight(1f))
-                    Text(
-                        presentation.label + " · " + snapshot.all.size,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF7B858E),
-                        modifier = Modifier.testTag("feed-count-details"),
-                        maxLines = 1,
-                        softWrap = false
-                    )
+                    Box(
+                        Modifier.heightIn(min = 48.dp).testTag("feed-count-details"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            presentation.label + " · " + snapshot.all.size,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF7B858E),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             } else Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

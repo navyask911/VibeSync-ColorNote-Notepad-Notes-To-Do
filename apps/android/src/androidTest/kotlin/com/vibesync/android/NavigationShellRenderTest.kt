@@ -19,8 +19,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTextInput
@@ -32,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import com.vibesync.shared.VibeSyncTypography
 import androidx.compose.ui.layout.Layout
@@ -290,7 +293,7 @@ class NavigationShellRenderTest {
     }
 
     @Test
-    fun languageSwitcherIsVisibleOnHomeAndSettingsAndListsAllRequestedLocales() {
+    fun languageSwitcherRemainsAvailableInSettingsAndListsAllRequestedLocales() {
         val originalLocales = AppCompatDelegate.getApplicationLocales()
         val language = mutableStateOf("en-US")
         try {
@@ -331,14 +334,19 @@ class NavigationShellRenderTest {
             }
             assertEquals("The system locale config must expose the same 22 picker locales.", expectedAndroidTags, configuredTags)
 
+            composeRule.onNodeWithTag("open-navigation-drawer").performClick()
+            composeRule.onNodeWithTag("drawer-destination-settings").performClick()
+            composeRule.onNodeWithTag("settings-language-current").fetchSemanticsNode()
+            composeRule.onNodeWithTag("open-language-picker-secondary").fetchSemanticsNode()
+
             val density = composeRule.activity.resources.displayMetrics.density
-            val homeLanguageBounds = composeRule.onNodeWithTag("open-language-picker")
-                .assertExists().fetchSemanticsNode().boundsInRoot
-            assertTrue("The Home language icon must be at least 48dp wide.", homeLanguageBounds.width / density >= 48f)
-            assertTrue("The Home language icon must be at least 48dp high.", homeLanguageBounds.height / density >= 48f)
-            composeRule.onNodeWithTag("open-language-picker").performClick()
+            val settingsLanguageBounds = composeRule.onNodeWithTag("settings-language-selector")
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue("The Settings language control must be at least 48dp wide.", settingsLanguageBounds.width / density >= 48f)
+            assertTrue("The Settings language control must be at least 48dp high.", settingsLanguageBounds.height / density >= 48f)
+            composeRule.onNodeWithTag("settings-language-selector").performClick()
             listOf("language-option-en_us", "language-option-es_es", "language-option-pt_br", "language-option-ar")
-                .forEach { composeRule.onNodeWithTag(it).assertExists() }
+                .forEach { composeRule.onNodeWithTag(it).fetchSemanticsNode() }
 
             // Selecting a picker row must update both the UI state and Android's per-app locale.
             composeRule.onNodeWithTag("language-option-ar").performClick()
@@ -346,14 +354,6 @@ class NavigationShellRenderTest {
             assertEquals("ar", language.value)
             assertEquals("ar", AppCompatDelegate.getApplicationLocales().toLanguageTags())
 
-            composeRule.onNodeWithTag("open-navigation-drawer").performClick()
-            composeRule.onNodeWithTag("drawer-destination-settings").performClick()
-            composeRule.onNodeWithTag("settings-language-current").assertExists()
-            composeRule.onNodeWithTag("open-language-picker-secondary").assertExists()
-            val settingsLanguageBounds = composeRule.onNodeWithTag("settings-language-selector")
-                .assertExists().fetchSemanticsNode().boundsInRoot
-            assertTrue("The Settings language icon must be at least 48dp wide.", settingsLanguageBounds.width / density >= 48f)
-            assertTrue("The Settings language icon must be at least 48dp high.", settingsLanguageBounds.height / density >= 48f)
             composeRule.onNodeWithTag("settings-language-selector").performClick()
             composeRule.onNodeWithTag("language-option-fr_fr").performClick()
             composeRule.waitForIdle()
@@ -554,7 +554,7 @@ class NavigationShellRenderTest {
     }
 
     @Test
-    fun compactAndNormalPhoneWidthsKeepDrawerFeedColorAndEditorControlsInsideViewport() {
+    fun compactAndNormalPhoneWidthsKeepFullFeedTitleAlignedFiltersAndEditorControlsInsideViewport() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "ui-width-" + UUID.randomUUID() + ".db"
         val database = AndroidEncryptedDatabase.open(context, databaseName)
@@ -628,6 +628,62 @@ class NavigationShellRenderTest {
                 val bannerSlot = composeRule.onNodeWithTag("feed-ad-compact-slot").fetchSemanticsNode().boundsInRoot
                 // Bounds are in pixels; divide by the simulated logical density for dp assertions.
                 val density = shellBounds.width / widthDp
+                val feedTopBarBounds = composeRule.onNodeWithTag("feed-top-bar").fetchSemanticsNode().boundsInRoot
+                assertTrue(
+                    "The Main Feed top bar must remain inside the ${widthDp}dp viewport.",
+                    feedTopBarBounds.left >= shellBounds.left && feedTopBarBounds.right <= shellBounds.right
+                )
+                val titleNode = composeRule.onNodeWithTag("feed-app-title").fetchSemanticsNode()
+                val titleText = titleNode.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
+                assertEquals("VibeSync Notes", titleText)
+                assertTrue(
+                    "The full Main Feed title must remain inside the top bar at ${widthDp}dp.",
+                    titleNode.boundsInRoot.left >= feedTopBarBounds.left &&
+                        titleNode.boundsInRoot.right <= feedTopBarBounds.right
+                )
+                val titleLayoutResults = mutableListOf<TextLayoutResult>()
+                composeRule.onNodeWithTag("feed-app-title").performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                    it(titleLayoutResults)
+                }
+                assertEquals("A single title layout result is expected.", 1, titleLayoutResults.size)
+                assertTrue(
+                    "VibeSync Notes must not overflow or truncate at ${widthDp}dp.",
+                    !titleLayoutResults.single().didOverflowWidth
+                )
+                assertTrue(
+                    "The dead Main Feed overflow button must be absent at ${widthDp}dp.",
+                    composeRule.onAllNodesWithTag("feed-overflow").fetchSemanticsNodes().isEmpty()
+                )
+                val languageActionCount = composeRule.onAllNodesWithTag("open-language-picker").fetchSemanticsNodes().size
+                if (widthDp < 360) {
+                    assertEquals("The Language globe moves out of the compact top bar.", 0, languageActionCount)
+                } else {
+                    assertEquals("The Language globe remains in the standard-width top bar.", 1, languageActionCount)
+                }
+
+                val filterRowBounds = composeRule.onNodeWithTag("feed-filter-strip").fetchSemanticsNode().boundsInRoot
+                val sortBounds = composeRule.onNodeWithTag("sort-menu").fetchSemanticsNode().boundsInRoot
+                val tagBounds = composeRule.onNodeWithTag("tag-filter").fetchSemanticsNode().boundsInRoot
+                val tagPillBounds = composeRule.onNodeWithTag("tag-filter-pill").fetchSemanticsNode().boundsInRoot
+                val countBounds = composeRule.onNodeWithTag("feed-count-details").fetchSemanticsNode().boundsInRoot
+                assertTrue(
+                    "The filter strip must remain inside the ${widthDp}dp viewport.",
+                    filterRowBounds.left >= shellBounds.left && filterRowBounds.right <= shellBounds.right
+                )
+                listOf("sort-menu" to sortBounds, "tag-filter" to tagBounds, "feed-count-details" to countBounds)
+                    .forEach { (tag, bounds) ->
+                        assertTrue("$tag must retain a 48dp filter-row target at ${widthDp}dp.", bounds.height + 0.5f >= 48f * density)
+                        assertTrue("$tag must remain within the filter strip.", bounds.left >= filterRowBounds.left && bounds.right <= filterRowBounds.right)
+                    }
+                val verticalCenters = listOf(sortBounds, tagBounds, countBounds).map { (it.top + it.bottom) / 2f }
+                assertTrue(
+                    "Sort, tag, and count controls must share a common vertical center at ${widthDp}dp.",
+                    verticalCenters.maxOrNull()!! - verticalCenters.minOrNull()!! <= density
+                )
+                assertTrue(
+                    "The visible tag pill should use the compact 32dp height.",
+                    kotlin.math.abs(tagPillBounds.height / density - 32f) < 1f
+                )
                 fun assertTouchTarget(tag: String, widthRequired: Boolean = false) {
                     val bounds = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
                     // Semantics bounds are integer physical pixels while Compose min sizes are dp.
@@ -692,6 +748,14 @@ class NavigationShellRenderTest {
                 assertTouchTarget("editor-color-swatch", widthRequired = true)
                 assertTouchTarget("editor-undo")
                 assertTouchTarget("editor-redo")
+                if (widthDp == 320) {
+                    composeRule.onNodeWithTag("editor-overflow").performClick()
+                    composeRule.onNodeWithTag("editor-menu-pin").fetchSemanticsNode()
+                    composeRule.onNodeWithTag("editor-menu-reminder").fetchSemanticsNode()
+                    composeRule.onNodeWithTag("editor-menu-export").fetchSemanticsNode()
+                    composeRule.onNodeWithTag("editor-menu-pin").performClick()
+                    composeRule.waitUntil(5_000) { repository.getNote(note.id)?.isPinned == true }
+                }
                 composeRule.onNodeWithTag("editor-save").performClick()
 
                 composeRule.onNodeWithTag("feed-note-" + note.id).performTouchInput { longClick() }
