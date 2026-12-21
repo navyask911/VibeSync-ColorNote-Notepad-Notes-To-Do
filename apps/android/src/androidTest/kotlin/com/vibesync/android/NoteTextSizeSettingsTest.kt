@@ -76,25 +76,36 @@ class NoteTextSizeSettingsTest {
                     composeRule.onAllNodesWithTag("editor-content-size-15sp").fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithTag("editor-title-size-15sp").assertExists()
+            composeRule.onNodeWithTag("editor-overflow").performClick()
             composeRule.onNodeWithTag("editor-text-size-current").assertTextEquals("Note text: 15 sp")
             val body15=composeRule.onNodeWithTag("editor-body").fetchSemanticsNode().boundsInRoot
             val rules15=composeRule.onNodeWithTag("editor-ruled-lines").fetchSemanticsNode().boundsInRoot
             assertEquals(body15.left,rules15.left,0.5f); assertEquals(body15.top,rules15.top,0.5f)
             assertEquals(body15.width,rules15.width,0.5f); assertEquals(body15.height,rules15.height,0.5f)
 
-            repeat(3) { composeRule.onNodeWithTag("editor-text-size-decrease").performClick() }
+            repeat(3) { index ->
+                composeRule.onNodeWithTag("editor-text-size-decrease").performClick()
+                if (index < 2) composeRule.onNodeWithTag("editor-overflow").performClick()
+            }
             composeRule.waitUntil(5_000) {
                 AndroidNoteTextSizePreferences.read(prefs) == 12f &&
                     composeRule.onAllNodesWithTag("editor-content-size-12sp").fetchSemanticsNodes().isNotEmpty()
             }
+            composeRule.onNodeWithTag("editor-overflow").performClick()
             composeRule.onNodeWithTag("editor-text-size-decrease").assertIsNotEnabled()
-            repeat(16) { composeRule.onNodeWithTag("editor-text-size-increase").performClick() }
+            composeRule.onNodeWithTag("editor-overflow").performClick()
+            repeat(16) {
+                composeRule.onNodeWithTag("editor-overflow").performClick()
+                composeRule.onNodeWithTag("editor-text-size-increase").performClick()
+            }
             composeRule.waitUntil(5_000) {
                 AndroidNoteTextSizePreferences.read(prefs) == 28f &&
                     composeRule.onAllNodesWithTag("editor-content-size-28sp").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onNodeWithTag("editor-text-size-increase").assertIsNotEnabled()
             composeRule.onNodeWithTag("editor-title-size-28sp").assertExists()
+            composeRule.onNodeWithTag("editor-overflow").performClick()
+            composeRule.onNodeWithTag("editor-text-size-increase").assertIsNotEnabled()
+            composeRule.onNodeWithTag("editor-overflow").performClick()
             val initialBody28=composeRule.onNodeWithTag("editor-body").fetchSemanticsNode().boundsInRoot
             val initialRules28=composeRule.onNodeWithTag("editor-ruled-lines").fetchSemanticsNode().boundsInRoot
             assertEquals(initialBody28.left,initialRules28.left,0.5f); assertEquals(initialBody28.top,initialRules28.top,0.5f)
@@ -185,7 +196,9 @@ class NoteTextSizeSettingsTest {
             val row15Height = composeRule.onNodeWithTag("checklist-item-row-size-15sp")
                 .fetchSemanticsNode().boundsInRoot.height
             assertTrue("Checklist row height must respond to the larger note text size.", row15Height > row14Height)
+            composeRule.onNodeWithTag("editor-overflow").performClick()
             composeRule.onNodeWithTag("editor-text-size-current").assertTextEquals("Note text: 15 sp")
+            composeRule.onNodeWithTag("editor-overflow").performClick()
             composeRule.onNodeWithTag("editor-save").performClick()
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithTag("feed-app-title").fetchSemanticsNodes().isNotEmpty()

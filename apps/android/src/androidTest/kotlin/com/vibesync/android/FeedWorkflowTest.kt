@@ -843,9 +843,9 @@ class FeedWorkflowTest {
             composeRule.onNodeWithText("Details · 0").assertExists()
 
             composeRule.onNodeWithText("Your local notes will appear here.").assertExists()
-            composeRule.onNodeWithText(
-                "Create a text note or checklist, or import existing notes from Backup & Vault."
-            ).assertExists()
+            assertTextDoesNotExist("Create a text note or checklist, or import existing notes from Backup & Vault.")
+            composeRule.onNodeWithText("New text note").assertExists()
+            composeRule.onNodeWithText("New checklist").assertExists()
             composeRule.onNodeWithTag("empty-create-text-note").assertExists()
             composeRule.onNodeWithTag("empty-create-checklist").assertExists()
 

@@ -561,7 +561,7 @@ private fun ActiveNoteEditor(
                 ) {}
                 Box {
                     IconButton(
-                        onClick = { overflowExpanded = true },
+                        onClick = { overflowExpanded = !overflowExpanded },
                         modifier = (Modifier.testTag("editor-overflow")).vibeIconButtonTarget()
                     ) { VibeIconGlyph("⋮") }
                     DropdownMenu(overflowExpanded, onDismissRequest = { overflowExpanded = false }) {
@@ -575,6 +575,7 @@ private fun ActiveNoteEditor(
                             text = { Text("A−", fontWeight = FontWeight.SemiBold) },
                             onClick = {
                                 onNoteTextSizeSpChange(AndroidNoteTextSizePreferences.normalize(bodyTextSizeSp - 1f))
+                                overflowExpanded = false
                             },
                             enabled = bodyTextSizeSp > AndroidNoteTextSizePreferences.MIN_SP,
                             modifier = Modifier.testTag("editor-text-size-decrease")
@@ -586,6 +587,7 @@ private fun ActiveNoteEditor(
                             text = { Text("A+", fontWeight = FontWeight.SemiBold) },
                             onClick = {
                                 onNoteTextSizeSpChange(AndroidNoteTextSizePreferences.normalize(bodyTextSizeSp + 1f))
+                                overflowExpanded = false
                             },
                             enabled = bodyTextSizeSp < AndroidNoteTextSizePreferences.MAX_SP,
                             modifier = Modifier.testTag("editor-text-size-increase")
