@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -325,7 +326,7 @@ fun NotesFeedContent(
                         )
                     } else {
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            if (maxWidth < 336.dp) {
+                            if (LocalConfiguration.current.screenWidthDp < 360) {
                                 // A compact fixed-slot row avoids TopAppBar's title-slot
                                 // measurement squeezing the full product title on 320dp screens.
                                 Surface(

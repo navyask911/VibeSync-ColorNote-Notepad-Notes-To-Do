@@ -582,8 +582,15 @@ class NavigationShellRenderTest {
                         density = baseDensity.density * (maxWidth / targetWidthDp),
                         fontScale = baseDensity.fontScale
                     )
+                    // Simulate Android's window-width configuration as well as its logical density.
+                    val simulatedConfiguration = Configuration(
+                        androidx.compose.ui.platform.LocalConfiguration.current
+                    ).apply {
+                        screenWidthDp = widthDpState.intValue
+                    }
                     androidx.compose.runtime.CompositionLocalProvider(
-                        androidx.compose.ui.platform.LocalDensity provides simulatedDensity
+                        androidx.compose.ui.platform.LocalDensity provides simulatedDensity,
+                        androidx.compose.ui.platform.LocalConfiguration provides simulatedConfiguration
                     ) {
                         VibeSyncNavigationShell(
                             repository = repository,
